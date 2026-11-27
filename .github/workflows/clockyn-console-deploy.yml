@@ -34,13 +34,10 @@ jobs:
         env:
           CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
         run: |
-          node -e '
-            const url = process.env.CONSOLE_API_BASE_URL;
-            const logoUrl = "../assets/images/clockyn-logo.png";
-            const out = "const API_BASE = " + JSON.stringify(url) + ";\n"
-                      + "const LOGO_URL = " + JSON.stringify(logoUrl) + ";\n";
-            require("fs").writeFileSync("ClockynConsole/js/config.js", out);
-          '
+          cat > ClockynConsole/js/config.js << EOF
+          const API_BASE = "${CONSOLE_API_BASE_URL}";
+          const LOGO_URL = "../assets/images/clockyn-logo.png";
+          EOF
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
