@@ -42,7 +42,8 @@ export function openCheckout(options: CheckoutOptions): Promise<CheckoutResult> 
   });
 }
 
-const HTTP_LIKE = /^(https?:|about:|data:|blob:)/i;
+// data: and blob: URIs are excluded — allowing them would let injected scripts post fake payment results.
+const HTTP_LIKE = /^(https?:|about:)/i;
 
 export function CheckoutHost(): React.JSX.Element {
   const theme = useTheme();
@@ -127,7 +128,7 @@ export function CheckoutHost(): React.JSX.Element {
         {request ? (
           <WebView
             style={styles.web}
-            originWhitelist={['*']}
+            originWhitelist={['https://', 'about:blank']}
             source={{ html: request.html, baseUrl: CHECKOUT_ORIGIN }}
             javaScriptEnabled
             domStorageEnabled

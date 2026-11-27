@@ -53,6 +53,8 @@ export interface PunchInput {
   longitude?: number;
   /** Skip face verification (v1 fallback after a failed match); the punch is flagged for admin review. */
   forceAccept?: boolean;
+  /** True when expo-location reported the fix came from a mock provider (Android developer option). The backend should reject these. */
+  mocked?: boolean;
 }
 
 /**

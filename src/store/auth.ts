@@ -17,6 +17,7 @@ import type { RoleId } from '@/config/routes';
 import { ApiError, businessError } from '@/lib/api/errors';
 import { resetQueryCache } from '@/lib/query/queryClient';
 import { STORAGE_KEYS, clearSessionStorage, getString, setString, storageKeyFor } from '@/lib/storage';
+import { clearAllSecureTokens, readSecureAccessToken, saveSecureAccessToken } from '@/lib/secureTokens';
 
 import { resetBadges } from './badges';
 import { useUiStore, type SignOutReason } from './ui';
@@ -121,14 +122,31 @@ export const useAuthStore = create<AuthState>()(
       name: STORAGE_KEYS.auth,
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ session: state.session }),
+      // accessToken is intentionally excluded — it is stored in expo-secure-store (iOS Keychain / Android Keystore)
+      // and merged back after hydration in onRehydrateStorage. Never persist it in unencrypted AsyncStorage.
+      partialize: (state) => {
+        if (!state.session) return { session: null };
+        const { accessToken: _dropped, ...rest } = state.session;
+        return { session: rest };
+      },
       merge: (persisted, current) => ({
         ...current,
         session: sanitizeSession((persisted as { session?: unknown } | undefined)?.session),
       }),
-      // Runs after the read attempt, also when it failed (corrupt / unavailable storage): never leave the app on the splash.
-      onRehydrateStorage: () => () => {
-        useAuthStore.setState({ hydrated: true });
+      // Runs after the AsyncStorage read; then reads the access token from SecureStore before setting hydrated:true
+      // so the app never starts with a session missing its bearer token.
+      onRehydrateStorage: () => (state) => {
+        const session = state?.session ?? null;
+        if (session?.userId) {
+          readSecureAccessToken().then((token) => {
+            const merged = token ? { ...session, accessToken: token } : session;
+            useAuthStore.setState({ session: sanitizeSession(merged), hydrated: true });
+          }).catch(() => {
+            useAuthStore.setState({ hydrated: true });
+          });
+        } else {
+          useAuthStore.setState({ hydrated: true });
+        }
       },
     },
   ),
@@ -198,6 +216,7 @@ export function signIn(session: Session): void {
   useUiStore.getState().clearSignOutNotice();
   void setString(STORAGE_KEYS.lastLoginAt, String(Date.now()));
   if (next.roleId === 1) void setLastOrg(next.userId, next.orgId);
+  if (next.accessToken) void saveSecureAccessToken(next.accessToken);
 }
 
 /** Merge changes into the current session (company switch, plan refresh, deletion request …). No-op when signed out. */
@@ -208,6 +227,7 @@ export function patchSession(patch: Partial<Session>): void {
   if (!next) return;
   useAuthStore.setState({ session: next });
   if (next.roleId === 1 && next.orgId !== current.orgId) void setLastOrg(next.userId, next.orgId);
+  if (patch.accessToken && patch.accessToken !== current.accessToken) void saveSecureAccessToken(patch.accessToken);
 }
 
 // ─── teardown registry & sign out ───────────────────────────────────────────────────────────────
@@ -265,10 +285,11 @@ async function performSignOut(reason: SignOutReason): Promise<void> {
   useUiStore.getState().setSignOutNotice(reason === 'logout' || reason === 'expired' ? null : reason);
   useAuthStore.setState({ session: null });
 
-  // 3. Purge everything derived from the old session.
+  // 3. Purge everything derived from the old session, including the SecureStore tokens.
   resetBadges();
   await resetQueryCache();
   await clearSessionStorage();
+  await clearAllSecureTokens();
 }
 
 /**

@@ -14,6 +14,8 @@ import type { PunchAction } from '@/types/api/face';
 export interface Coords {
   latitude: number;
   longitude: number;
+  /** Forwarded from expo-location: true when the fix came from a mock provider (Android developer option). */
+  mocked?: boolean;
 }
 
 export type PunchDecision =

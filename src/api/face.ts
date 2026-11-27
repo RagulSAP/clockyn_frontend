@@ -44,11 +44,12 @@ export function failureOf(e: unknown): FaceFailureInfo {
  * Resolves `{allowed:false, message}` when the user is outside the branch radius (the message is
  * shown as-is); HTTP errors throw.
  */
-export async function checkPunchLocation(input: { userId: string; latitude: number; longitude: number }): Promise<LocationCheck> {
+export async function checkPunchLocation(input: { userId: string; latitude: number; longitude: number; mocked?: boolean }): Promise<LocationCheck> {
   const form = new FormData();
   form.append('user_id', input.userId);
   form.append('latitude', String(input.latitude));
   form.append('longitude', String(input.longitude));
+  if (input.mocked) form.append('mocked', 'true');
   const body = await api.post<unknown>('/face/check-location', form);
   return mapLocationCheck(body);
 }
@@ -76,6 +77,7 @@ export async function punch(input: PunchInput): Promise<PunchResult> {
         latitude: input.latitude,
         longitude: input.longitude,
         force_accept: input.forceAccept ? 'true' : undefined,
+        mocked: input.mocked ? 'true' : undefined,
       },
     },
     { timeoutMs: PUNCH_TIMEOUT_MS },

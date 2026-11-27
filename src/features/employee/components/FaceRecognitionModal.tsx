@@ -41,7 +41,7 @@ export interface FaceRecognitionModalProps {
   orgId: string;
   action: PunchAction;
   /** Coordinates the geofence check passed with; sent with the punch (no second GPS fix). */
-  coords?: { latitude: number; longitude: number };
+  coords?: { latitude: number; longitude: number; mocked?: boolean };
   /** Called with the server response as soon as a punch is accepted (before the user taps Done). */
   onSuccess?: (result: PunchResult, action: PunchAction) => void;
 }
@@ -119,7 +119,7 @@ function FaceRecognitionSession({ onClose, userId, orgId, action, coords, onSucc
     async (uri: string) => {
       const gen = generation.current;
       const alive = () => generation.current === gen;
-      const base = { userId, orgId, action, faceUri: uri, latitude: coords?.latitude, longitude: coords?.longitude };
+      const base = { userId, orgId, action, faceUri: uri, latitude: coords?.latitude, longitude: coords?.longitude, mocked: coords?.mocked };
       const accepted = (r: PunchResult, withTime: boolean) => {
         hapticNotification('success');
         onSuccess?.(r, action);

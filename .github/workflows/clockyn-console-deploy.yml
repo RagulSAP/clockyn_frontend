@@ -1,0 +1,66 @@
+name: Deploy Clockyn Console
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ClockynConsole/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        env:
+          CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
+          S3_BUCKET_CONSOLE: ${{ secrets.S3_BUCKET_CONSOLE }}
+        run: |
+          if [ -z "$CONSOLE_API_BASE_URL" ]; then
+            echo "::error::CONSOLE_API_BASE_URL secret is required to deploy the Console."
+            exit 1
+          fi
+          if [ -z "$S3_BUCKET_CONSOLE" ]; then
+            echo "::error::S3_BUCKET_CONSOLE secret is required to deploy the Console."
+            exit 1
+          fi
+
+      - name: Inject API base URL into config.js
+        # Overwrites the git-tracked template with the production value.
+        # Uses node + JSON.stringify so any characters in the URL are safely escaped.
+        env:
+          CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
+        run: |
+          node -e "
+            const url = process.env.CONSOLE_API_BASE_URL;
+            const out =
+              'const API_BASE = ' + JSON.stringify(url) + ';\n' +
+              \"const LOGO_URL = '../assets/images/clockyn-logo.png';\n\";
+            require('fs').writeFileSync('ClockynConsole/js/config.js', out);
+          "
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Upload Console to S3
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET_CONSOLE }}
+        run: aws s3 sync ./ClockynConsole "s3://${S3_BUCKET}" --delete
+
+      - name: Invalidate CloudFront Cache
+        if: ${{ secrets.CLOUDFRONT_DISTRIBUTION_CONSOLE != '' }}
+        env:
+          CLOUDFRONT_DISTRIBUTION: ${{ secrets.CLOUDFRONT_DISTRIBUTION_CONSOLE }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION" \
+            --paths "/*"

@@ -79,7 +79,7 @@ export function buildCheckoutHtml(o: CheckoutOptions): string {
     o.source = SRC;
     var s = JSON.stringify(o);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s);
-    else if (window.parent && window.parent !== window) window.parent.postMessage(s, '*');
+    else if (window.parent && window.parent !== window) window.parent.postMessage(s, window.location.origin);
   }
   var options = ${options};
   options.handler = function (r) {

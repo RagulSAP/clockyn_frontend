@@ -44,6 +44,12 @@ export function computeBackoff(attempt: number, opts: Partial<BackoffOptions> = 
 /**
  * Join the ws base URL and a path (`/ws/chat/1`). Accepts paths with or without a leading slash.
  * `token` (the session's bearer token) is appended as `?token=` — the browser WebSocket API cannot set headers.
+ *
+ * SECURITY NOTE: The token appears in the WebSocket upgrade URL, which is logged verbatim by nginx / ALB.
+ * Backend remediations required:
+ *  1. Mask the `token` query param in all access-log configurations (nginx log_format, ALB field filtering).
+ *  2. Long-term: implement `POST /ws-ticket` — a one-time 30-second ticket the client exchanges here
+ *     instead of the full session token, keeping the durable bearer out of logs entirely.
  */
 export function buildSocketUrl(path: string, base: string = wsBaseUrl, token?: string | null): string {
   const cleanBase = base.replace(/\/+$/, '');

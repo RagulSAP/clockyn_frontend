@@ -147,9 +147,9 @@ export function usePunchFlow(home: EmployeeHomeData, opts: { onAccepted?: (actio
         requestPermission,
         getPosition: async () => {
           const p = await getCurrentPosition();
-          return { latitude: p.latitude, longitude: p.longitude };
+          return { latitude: p.latitude, longitude: p.longitude, mocked: p.mocked };
         },
-        checkLocation: async (c) => faceApi.checkPunchLocation({ userId: h.userId, latitude: c.latitude, longitude: c.longitude }),
+        checkLocation: async (c) => faceApi.checkPunchLocation({ userId: h.userId, latitude: c.latitude, longitude: c.longitude, mocked: c.mocked }),
         errorMessage: (e) => getErrorMessage(e, 'Could not verify your location. Please try again.'),
       });
       await present(decision);
