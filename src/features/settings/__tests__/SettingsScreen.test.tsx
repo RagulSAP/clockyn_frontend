@@ -28,6 +28,11 @@ beforeEach(() => {
 });
 
 describe('SettingsScreen', () => {
+  it('names the company that provides the app at the bottom', async () => {
+    await renderScreen(<SettingsScreen />);
+    expect(screen.getByTestId('settings-powered-by').props.children).toBe('Clockyn · Powered by AuroCloud Technologies');
+  });
+
   it('renders every section in order under the company name, with Appearance', async () => {
     await renderScreen(<SettingsScreen />);
     expect(screen.getByText('Settings')).toBeTruthy();

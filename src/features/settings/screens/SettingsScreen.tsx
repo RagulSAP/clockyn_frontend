@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Screen, useBreakpoint } from '@/components/layout';
 import { BottomSheet, Card, ListItem, SegmentedControl, useConfirm, useToast, Text, Icon, Reveal } from '@/components/ui';
+import { brand } from '@/config/brand';
 import { useOrgPlan } from '@/hooks';
 import { useAppRouter } from '@/lib/navigation';
 import { signOut, useRole, useSession } from '@/store/auth';
@@ -139,6 +140,10 @@ export default function SettingsScreen() {
       ) : (
         <Reveal style={{ gap: spacing.md }}>{sections.map(renderSection)}</Reveal>
       )}
+
+      <Text variant="caption" color="textMuted" align="center" testID="settings-powered-by" style={{ paddingVertical: spacing.lg }}>
+        {`${brand.name} · ${brand.poweredBy}`}
+      </Text>
 
       <BottomSheet visible={incentiveOpen} onClose={() => setIncentiveOpen(false)} title="Select Incentive Type" size="sm" testID="incentive-sheet">
         <Card padding={0}>

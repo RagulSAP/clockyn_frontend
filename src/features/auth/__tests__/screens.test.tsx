@@ -64,6 +64,17 @@ beforeEach(() => {
   useAuthStore.setState({ session: null, hydrated: true });
 });
 
+describe('"Powered by" line on the public screens', () => {
+  it.each([
+    ['welcome', () => <WelcomeScreen />],
+    ['admin login', () => <AdminLoginScreen />],
+    ['staff login', () => <StaffLoginScreen />],
+  ])('%s names the company that provides the app', async (_name, ui) => {
+    await renderThemed(ui());
+    expect(screen.getByTestId('powered-by').props.children).toBe('Powered by AuroCloud Technologies');
+  });
+});
+
 describe('WelcomeScreen', () => {
   it('shows the role chooser and opens the matching login', async () => {
     await renderThemed(<WelcomeScreen />);

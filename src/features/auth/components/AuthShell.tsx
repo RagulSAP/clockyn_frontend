@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Screen, useBreakpoint } from '@/components/layout';
 import { BrandMark, GradientView, Icon, IconButton, Text, type IconName } from '@/components/ui';
+import { brand } from '@/config/brand';
 import { radii, spacing } from '@/theme';
 
 const TRUST_ITEMS: { icon: IconName; label: string }[] = [
@@ -75,9 +76,14 @@ export function AuthShell({ children, onBack, testID }: AuthShellProps) {
     <View style={{ gap: spacing.xl, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
       {children}
       {isDesktop ? null : <TrustRow />}
-      <Text variant="caption" color="textMuted" align="center">
-        {FOOTER_TEXT}
-      </Text>
+      <View style={{ gap: spacing.xxs }}>
+        <Text variant="caption" color="textMuted" align="center">
+          {FOOTER_TEXT}
+        </Text>
+        <Text variant="caption" color="textMuted" align="center" testID="powered-by">
+          {brand.poweredBy}
+        </Text>
+      </View>
     </View>
   );
 
