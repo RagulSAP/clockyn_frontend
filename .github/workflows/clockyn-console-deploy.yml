@@ -16,28 +16,12 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Validate required secrets
-        env:
-          CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
-          S3_BUCKET_CONSOLE: ${{ secrets.S3_BUCKET_CONSOLE }}
-        run: |
-          if [ -z "$CONSOLE_API_BASE_URL" ]; then
-            echo "::error::CONSOLE_API_BASE_URL secret is required to deploy the Console."
-            exit 1
-          fi
-          if [ -z "$S3_BUCKET_CONSOLE" ]; then
-            echo "::error::S3_BUCKET_CONSOLE secret is required to deploy the Console."
-            exit 1
-          fi
-
-      - name: Inject API base URL into config.js
+      - name: Write production config
         env:
           CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
         run: |
-          cat > ClockynConsole/js/config.js << EOF
-          const API_BASE = "${CONSOLE_API_BASE_URL}";
-          const LOGO_URL = "../assets/images/clockyn-logo.png";
-          EOF
+          printf 'const API_BASE = "%s";\nconst LOGO_URL = "../assets/images/clockyn-logo.png";\n' \
+            "$CONSOLE_API_BASE_URL" > ClockynConsole/js/config.js
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -46,7 +30,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Upload Console to S3
+      - name: Upload to S3
         env:
           S3_BUCKET: ${{ secrets.S3_BUCKET_CONSOLE }}
         run: aws s3 sync ./ClockynConsole "s3://${S3_BUCKET}" --delete
