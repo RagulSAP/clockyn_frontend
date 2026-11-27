@@ -31,18 +31,16 @@ jobs:
           fi
 
       - name: Inject API base URL into config.js
-        # Overwrites the git-tracked template with the production value.
-        # Uses node + JSON.stringify so any characters in the URL are safely escaped.
         env:
           CONSOLE_API_BASE_URL: ${{ secrets.CONSOLE_API_BASE_URL }}
         run: |
-          node -e "
+          node -e '
             const url = process.env.CONSOLE_API_BASE_URL;
-            const out =
-              'const API_BASE = ' + JSON.stringify(url) + ';\n' +
-              \"const LOGO_URL = '../assets/images/clockyn-logo.png';\n\";
-            require('fs').writeFileSync('ClockynConsole/js/config.js', out);
-          "
+            const logoUrl = "../assets/images/clockyn-logo.png";
+            const out = "const API_BASE = " + JSON.stringify(url) + ";\n"
+                      + "const LOGO_URL = " + JSON.stringify(logoUrl) + ";\n";
+            require("fs").writeFileSync("ClockynConsole/js/config.js", out);
+          '
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
