@@ -57,10 +57,11 @@ jobs:
         run: aws s3 sync ./ClockynConsole "s3://${S3_BUCKET}" --delete
 
       - name: Invalidate CloudFront Cache
-        if: ${{ secrets.CLOUDFRONT_DISTRIBUTION_CONSOLE != '' }}
         env:
           CLOUDFRONT_DISTRIBUTION: ${{ secrets.CLOUDFRONT_DISTRIBUTION_CONSOLE }}
         run: |
-          aws cloudfront create-invalidation \
-            --distribution-id "$CLOUDFRONT_DISTRIBUTION" \
-            --paths "/*"
+          if [ -n "$CLOUDFRONT_DISTRIBUTION" ]; then
+            aws cloudfront create-invalidation \
+              --distribution-id "$CLOUDFRONT_DISTRIBUTION" \
+              --paths "/*"
+          fi
