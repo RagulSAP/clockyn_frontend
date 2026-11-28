@@ -84,6 +84,7 @@
     "kb:check": "node scripts/check-kb.js",
     "check:routes": "node scripts/check-routes.js",
     "export:web": "expo export --platform web",
+    "build:app": "node scripts/eas-build.js",
     "verify": "npm run typecheck && npm run lint && npm run test -- --passWithNoTests && npm run check:brand && npm run kb:check",
     "e2e:build": "node e2e/build.js",
     "e2e": "playwright test -c e2e/playwright.config.ts",
