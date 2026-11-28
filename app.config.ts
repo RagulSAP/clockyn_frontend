@@ -107,9 +107,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // `defaultChannel` = FCM default channel: pushes shown by the OS while the app is closed use the MAX-importance channel created at runtime.
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#06C270', defaultChannel: 'attendance_notifications' }],
     // Platform-aware wrapper around the `@react-native-firebase/app` plugin: applies each half only when its file exists
-    // (the stock plugin throws for the platform without a file) and adds iOS `FirebaseApp.configure()` (the stock
-    // plugin cannot find its AppDelegate anchor in the SDK 58 template). See plugins/withFirebase.js.
-    ...(hasAndroidFirebase || hasIosFirebase ? [['./plugins/withFirebase', { android: hasAndroidFirebase, ios: hasIosFirebase }] as [string, object]] : []),
+    // (the stock plugin throws for the platform without a file), disables SPM for static CocoaPods linkage, and adds
+    // iOS `FirebaseApp.configure()` (the stock plugin cannot find its AppDelegate anchor in the SDK 58 template).
+    // See plugins/withFirebase.js.
+    ['./plugins/withFirebase', { android: hasAndroidFirebase, ios: hasIosFirebase }],
     // expo-task-manager's plugin force-adds the iOS `fetch` background mode; the app does not use it.
     './plugins/withIosBackgroundModes',
   ],

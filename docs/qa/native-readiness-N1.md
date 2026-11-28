@@ -28,6 +28,8 @@ Date: 2026-10-18. Scope: everything provable without a device or Mac/Android SDK
 7. **Notification permission without Firebase.** `registerForPush` only triggered the OS prompt through FCM `requestPermission()`. In builds without Firebase files (and Expo Go) Android 13+ never asked for POST_NOTIFICATIONS, so local notifications and the foreground-service notification were hidden. `src/lib/platform/notifications.native.ts` now asks through expo-notifications when Firebase is unavailable and `prompt !== false`.
 8. **Android map crash guard.** Google Maps throws "API key not found" natively when the manifest key meta-data is missing (cannot be caught in JS). `ClockynMap.native.tsx` now shows a placeholder on Android when the build has no key (Expo Go exempt). `app.config.ts` publishes `extra.googleMapsKeyConfigured` because `android.config` is stripped from the runtime manifest. The manifest meta-data is still emitted only when the key is set.
 9. **New files.** `eas.json`, `firebase.json`, `plugins/*.js`, `docs/RUNNING_ON_DEVICES.md`, README section.
+10. **RNFirebase SPM with static linkage.** RNFirebase 26 enables SPM by default, which is unsupported with the project's static CocoaPods linkage. `plugins/withFirebase.js` now disables RNFirebase SPM via its supported config plugin, including builds without an iOS Firebase plist.
+11. **Firebase Swift module import.** Static CocoaPods builds need a module map for `GoogleUtilities`, a dependency of `FirebaseCoreInternal`. The generated app target now marks only `GoogleUtilities` as using modular headers.
 
 ### Verified OK (baseline Android manifest)
 
@@ -57,7 +59,7 @@ Android 13+/14+: POST_NOTIFICATIONS requested at runtime (FCM or fallback, fix 7
 
 ## Remaining risks (cannot be proven without a device or Mac/SDK)
 
-1. No Gradle or Xcode build was run: manifest merge (item 3), CocoaPods/SPM resolution and link of Firebase on iOS are unverified. RNFB 26 uses SPM by default and documents it as requiring dynamic frameworks; if `pod install` or link fails, set `ios.useFrameworks: "dynamic"` (needs `expo-build-properties`) or `ios.disableSPM: true` in the Firebase plugin props (pass it through `plugins/withFirebase.js`, which currently drops props).
+1. No Gradle or Xcode build was run: manifest merge (item 3), CocoaPods resolution and iOS linking remain unverified. RNFirebase SPM is disabled and `GoogleUtilities` uses modular headers for static linkage, but the iOS build still needs validation on EAS or a Mac.
 2. `aps-environment` is generated as `development`; EAS distribution signing rewrites it for store/ad hoc builds, confirm in the first preview/production build. APNs key must be uploaded to Firebase.
 3. Background location survival across OEM battery optimisers, Android 14 FGS notification behaviour and the kill/wake path need the device script (items 5-7 in `docs/RUNNING_ON_DEVICES.md`).
 4. Razorpay in a WebView: UPI deep links (`upi:`/`intent:`) via `Linking.openURL` need real-device confirmation.

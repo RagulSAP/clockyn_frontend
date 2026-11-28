@@ -164,7 +164,7 @@ const heading = (m) => say(`\n== ${m}`);
 
 function checkConfigLoads(opts) {
   // Loads app.config.ts the way Expo does. EXPO_PUBLIC_API_BASE_URL is an EAS variable and is not expected here.
-  const r = run('npx', ['expo', 'config', '--type', 'public', '--json'], { env: { ...process.env, EAS_BUILD: '' } });
+  const r = run('npx', ['expo', 'config', '--type', 'public', '--json'], { env: { ...process.env, EAS_BUILD: 'false' } });
   if (r.status === 0) return null;
   return `app.config.ts could not be evaluated:\n${String(r.stderr || r.stdout).trim().split('\n').slice(-8).join('\n')}`;
 }
