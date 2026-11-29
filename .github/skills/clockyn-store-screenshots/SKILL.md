@@ -22,12 +22,15 @@ are added around them.
 | Google Play | 10-inch tablet | 1600 x 2560 | Optional |
 | Google Play | Feature graphic | 1024 x 500 | Required to publish |
 | Google Play | App icon | 512 x 512 | Required |
-| App Store | iPhone 6.9-inch (1 to 10 images) | 1320 x 2868 | Required for iPhone (Apple scales it to smaller iPhones) |
-| App Store | iPhone 6.5-inch | 1284 x 2778 | Optional |
+| App Store | iPhone 6.3-inch (1 to 10 images) | 1206 x 2622 | Required: this is the "iPhone with Dynamic Island (medium display)" slot of App Store Connect |
+| App Store | iPhone 6.1-inch | 1179 x 2556 | Same slot, the other size it accepts (upload one of the two) |
+| App Store | iPhone 6.9-inch / 6.5-inch | 1320 x 2868 / 1284 x 2778 | Optional, only for a larger-display slot if your page shows one |
 | App Store | iPad 13-inch | 2064 x 2752 | Required while `app.config.ts` has `ios.supportsTablet: true` |
 | App Store | iPad 11-inch | 1668 x 2420 | Optional |
+| App Store | **Header** (1 asset, landscape) | 5244 x 2950 or 3840 x 1646 | Optional: App Store Connect "Header and Search Results" tab. Made by `compose.mjs` from `appStoreHeader` (falls back to `featureGraphic`) |
 
 All in `scripts/targets.json`, the **one** place to edit when a store changes a rule (it records when it was last checked). Output is PNG without transparency.
+The "Search Results" asset of the same tab is NOT made yet: its sizes were not known when the Header was added. Open that tab in App Store Connect, read the "Supported sizes" line and add it to `targets.json` (`graphics`, with `"kind"` like the header ones) before asking for it.
 Re-check Apple's page before each release: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
 
 ## When NOT to use
@@ -141,6 +144,7 @@ Copy `scripts/config.example.json` (a complete working Clockyn set of 8) and edi
   "includeOptionalSizes": true,                     // false = only the required sizes
   "shots": [ ... ],                                 // in story order; see below
   "featureGraphic": { "headline": "...<em>..</em>", "sub": "...", "shots": ["punch","dashboard"] },   // Play 1024x500
+  "appStoreHeader": { "headline": "...<em>..</em>", "sub": "A | B | C", "shots": ["dashboard","location"] },   // App Store header (landscape); optional, same text as featureGraphic when omitted. Keep the sub-line short: it must fit on one line in the middle. Two phones frame the sides, the text sits in the centre column because Apple crops the header per device
   "listing": { "play": {...}, "appstore": {...} }   // draft text; the build checks the character limits
 }
 ```
@@ -197,7 +201,7 @@ Fix in `config.json` and run `-ComposeOnly`. Repeat. The compose step prints **C
 `$W\out\manifest.json` lists every set in upload order with the Console path. The first image is the most important one.
 
 - **Google Play Console:** Grow users > Store presence > Main store listing > Graphics: phone screenshots (`out\play\phone`), 7-inch and 10-inch tablet (`out\play\tablet-7`, `tablet-10`), feature graphic (`out\play\graphics\feature-graphic.png`), app icon (`app-icon-512.png`).
-- **App Store Connect:** your app > the version > Previews and Screenshots: iPhone 6.9-inch (`out\appstore\iphone-6.9`), iPad 13-inch (`out\appstore\ipad-13`). Apple scales these to the smaller devices, so 6.9 + 13 is the minimum; the 6.5 and 11-inch sets are only for when you want to control those sizes. The 1024 app icon comes from the app build (`assets/icon.png`).
+- **App Store Connect:** your app > the version > Previews and Screenshots: "iPhone with Dynamic Island (medium display)" takes `out\appstore\iphone-6.3` (1206x2622) or `iphone-6.1` (1179x2556); iPad 13-inch takes `out\appstore\ipad-13`. Header and Search Results > Header takes `out\appstore\graphics\header-5244x2950.png` or `header-3840x1646.png`. The 6.9 / 6.5 / 11-inch sets are only for slots that ask for them. The 1024 app icon comes from the app build (`assets/icon.png`). If the upload page rejects a size, read the "Supported sizes" line on that page and fix `targets.json`.
 - **Listing text:** `out\listing.md` has the draft title, short text, subtitle, promo text and keywords with character counts (Play title 30 / short description 80; App Store name 30 / subtitle 30 / promo 170 / keywords 100). Put the main benefit and 1 to 2 real search words in the title and subtitle; the first lines of the long description are what people read.
 
 ### 6. Tell the user what you did

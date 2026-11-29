@@ -304,6 +304,81 @@ function layoutFeature(P) {
   return {};
 }
 
+/** App Store "Header" asset (landscape, 5244x2950 or 3840x1646). Apple crops it differently per device and orientation, so everything that
+ *  must be read (icon, name, headline) sits in a narrow column in the MIDDLE; the two real app screens only decorate the sides and bleed off the bottom. */
+function headerHtml({ W, H, rawA, rawB, palette }) {
+  const u = H / 1000;
+  const p = palette;
+  const g = cfg.appStoreHeader ?? cfg.featureGraphic ?? {};
+  const logo = dataUri(logoFile, 'image/png');
+  const css = BASE_CSS + `
+.center{position:absolute;left:${W * 0.5}px;top:0;bottom:0;width:${W * 0.4}px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center}
+.inner{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
+.brandrow{display:flex;align-items:center;gap:${u * 34}px;margin-bottom:${u * 56}px}
+.brandrow img{width:${u * 160}px;height:${u * 160}px;border-radius:${u * 40}px;box-shadow:0 ${u * 20}px ${u * 60}px rgba(0,0,0,.4)}
+.brandrow span{font-weight:800;font-size:${u * 100}px;letter-spacing:-.01em;color:${p.text}}
+h1{font-size:${u * 118}px;color:${p.text};text-align:center}
+h1 em{color:${p.accent}}
+.sub{font-size:${u * 50}px;color:${p.muted};margin-top:${u * 44}px;text-align:center}
+`;
+  const body = `<div class="canvas">
+    <div style="position:absolute;inset:0;background:linear-gradient(110deg,${p.from},${p.to} 50%,${p.from})"></div>
+    <div class="blob" style="left:${W * 0.5 - H * 0.9}px;top:${-H * 0.35}px;width:${H * 1.8}px;height:${H * 1.8}px;background:${hex2rgba(p.glow, 0.26)}"></div>
+    <div class="blob" style="left:${-H * 0.5}px;top:${H * 0.5}px;width:${H * 1.2}px;height:${H * 1.2}px;background:${hex2rgba(p.glow, 0.16)}"></div>
+    <div class="blob" style="left:${W - H * 0.7}px;top:${H * 0.5}px;width:${H * 1.2}px;height:${H * 1.2}px;background:${hex2rgba(p.glow, 0.16)}"></div>
+    <div class="center"><div class="inner">
+      <div class="brandrow"><img src="${logo}"><span>${esc(cfg.app?.name ?? '')}</span></div>
+      <h1>${rich(g.headline ?? cfg.app?.tagline ?? '')}</h1>
+      ${g.sub ? `<div class="sub">${rich(g.sub)}</div>` : ''}
+    </div></div>
+    ${rawB ? deviceHtml({ id: 'dev-second', src: dataUri(rawB, 'image/png'), style: 'iphone' }) : ''}
+    ${deviceHtml({ id: 'dev-main', src: dataUri(rawA, 'image/png'), style: 'iphone' })}
+  </div>`;
+  const a = pngSize(rawA); const b = rawB ? pngSize(rawB) : null;
+  return { html: shell({ W, H, body, extraCss: css }), a: a.w / a.h, b: b ? b.w / b.h : 1 };
+}
+
+function layoutHeader(P) {
+  const { W, H, a, b, hasSecond } = P;
+  const $ = (s) => document.querySelector(s);
+  const warns = [];
+  const h1 = $('h1'); const inner = $('.inner');
+  let fs = parseFloat(getComputedStyle(h1).fontSize);
+  const lines = () => h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight);
+  let guard = 0;
+  while ((lines() > 3.05 || inner.getBoundingClientRect().height > H * 0.84) && guard++ < 50) { fs *= 0.96; h1.style.fontSize = fs + 'px'; }
+  if (lines() > 3.05) warns.push('header headline needs more than 3 lines: shorten it');
+  // the sub-line stays on ONE line (a break inside "Live location" reads badly) and inside the narrow clear area between the two tilted phones
+  // (their lower edges lean towards the middle): shrink it until it is no wider than 30% of the banner
+  const sub = $('.sub');
+  if (sub) {
+    sub.style.whiteSpace = 'nowrap';
+    let sf = parseFloat(getComputedStyle(sub).fontSize);
+    let g2 = 0;
+    while (sub.getBoundingClientRect().width > W * 0.3 && g2++ < 60) { sf *= 0.97; sub.style.fontSize = sf + 'px'; }
+  }
+
+  const bez = 0.026;
+  const place = (el, sw, ar, left, top, rot, z) => {
+    const oh = sw / ar + 2 * bez * sw; const ow = sw + 2 * bez * sw; const r = 0.125 * sw;
+    Object.assign(el.style, { width: ow + 'px', height: oh + 'px', left: left + 'px', top: top + 'px', zIndex: z, transform: `rotate(${rot}deg)` });
+    el.querySelector('.shell').style.borderRadius = r + bez * sw + 'px'; el.querySelector('.shell').style.padding = bez * sw + 'px'; el.querySelector('.scr').style.borderRadius = r + 'px';
+    window.applySb(el, sw / ar, false);
+    return { ow, oh };
+  };
+  // a phone is about 1.0 x the banner height (the lower part bleeds off the bottom); its centre sits at 15% / 85% of the width, clear of the middle column
+  const swFor = (ar) => (H * 0.98) / (1 / ar + 2 * bez);
+  const swA = swFor(a);
+  const boxA = place($('#dev-main'), swA, a, W * 0.15 - (swA * (1 + 2 * bez)) / 2, H * 0.1, -6, 2);
+  if (hasSecond) {
+    const swB = swFor(b);
+    place($('#dev-second'), swB, b, W * 0.85 - (swB * (1 + 2 * bez)) / 2, H * 0.17, 6, 2);
+  }
+  const col = $('.center').getBoundingClientRect();
+  if (boxA && W * 0.15 + (swA * (1 + 2 * bez)) / 2 > col.left) warns.push('header: the left phone reaches into the middle column');
+  return { warns };
+}
+
 // ───────────────────────────────────────────────────────────────────────────── run
 const sizesOf = (store) => store.targets.filter((t) => (onlyTargets ? onlyTargets.includes(t.id) : cfg.includeOptionalSizes === false ? t.required : true));
 const allShots = cfg.shots.filter((s) => (onlyShots ? onlyShots.includes(s.id) : true));
@@ -366,6 +441,23 @@ if (!flag('no-graphics')) {
       await render({ W: 1024, H: 500, html, runner: layoutFeature, runnerArgs: { W: 1024, H: 500, a, b, hasSecond: !!(rawB && fs.existsSync(rawB)) }, file });
       made.push(path.relative(work, file)); console.log('Google Play feature graphic 1024x500');
     } else problems.push('feature graphic skipped: raw phone picture missing');
+  }
+  // App Store "Header and Search Results" > Header: one landscape banner, made at every header size in targets.json
+  const hdr = cfg.appStoreHeader ?? cfg.featureGraphic;
+  if (hdr && (!cfg.stores || cfg.stores.includes('appstore'))) {
+    const [idA, idB] = hdr.shots ?? [allShots[0]?.id, allShots[1]?.id];
+    const rawA = path.join(work, 'raw', 'phone', `${idA}.png`);
+    const rawB = idB ? path.join(work, 'raw', 'phone', `${idB}.png`) : null;
+    for (const g of (TARGETS.stores.appstore.graphics ?? []).filter((x) => x.kind === 'header')) {
+      if (onlyTargets && !onlyTargets.includes(g.id)) continue;
+      if (!fs.existsSync(rawA)) { problems.push(`${g.label} skipped: raw phone picture ${idA} missing`); continue; }
+      const second = rawB && fs.existsSync(rawB) ? rawB : null;
+      const { html, a, b } = headerHtml({ W: g.width, H: g.height, rawA, rawB: second, palette: p0 });
+      const file = path.join(OUT, 'appstore', 'graphics', `${g.id}.png`);
+      const res = await render({ W: g.width, H: g.height, html, runner: layoutHeader, runnerArgs: { W: g.width, H: g.height, a, b, hasSecond: !!second }, file });
+      for (const w of res.warns ?? []) problems.push(`appstore/${g.id}: ${w}`);
+      made.push(path.relative(work, file)); console.log(`App Store ${g.label}`);
+    }
   }
   for (const [store, id, size] of [['play', 'app-icon-512', 512], ['appstore', 'app-icon-1024', 1024]]) {
     if (cfg.stores && !cfg.stores.includes(store)) continue;

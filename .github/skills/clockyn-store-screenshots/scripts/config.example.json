@@ -164,6 +164,14 @@
       "dashboard"
     ]
   },
+  "appStoreHeader": {
+    "headline": "Attendance and payroll, <em>simplified</em>",
+    "sub": "Face punch  |  Live location  |  Payroll",
+    "shots": [
+      "dashboard",
+      "location"
+    ]
+  },
   "listing": {
     "play": {
       "title": "Clockyn: Attendance & Payroll",
