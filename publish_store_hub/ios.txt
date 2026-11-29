@@ -76,3 +76,21 @@ NOTES
 - Every feature named above is in the iPhone app today. 'Fine / Deduction' is still 'Coming soon' in Settings, so it is not mentioned.
 - Location tracking in the background is Android-only, so the text says locations are recorded when staff punch and while the app is open.
 - No prices, rankings, awards or names of other companies' products (App Store review guideline 2.3).
+
+==============================================================================
+NOTES FOR APP REVIEW  (App Store Connect > the version > Review Information > Notes)
+==============================================================================
+Clockyn uses email-based sign-in with a one-time code (OTP). To allow review without SMS or a live mail server, the accounts below accept the static code 123456.
+
+Demo accounts:
+
+  Role             Email                        OTP     Notes
+  ───────────────────────────────────────────────────────────────────
+  Admin            demo-admin1@clockyn.in       123456  Active org — full access to all features
+  Admin            demo-admin2@clockyn.in       123456  Expired org — shows the subscription-expired state
+  Employee         demo-emp1@clockyn.in         123456  Active org — employee view (punch, leave, chat)
+  Employee         demo-emp2@clockyn.in         123456  Expired org — shows the subscription-expired state
+
+On the sign-in screen, tap "Sign in with Email", enter the address above, tap Send Code, then enter 123456 when prompted.
+
+The Admin account (demo-admin1@clockyn.in) gives access to the full owner/HR dashboard: attendance, salary, leave approvals, team chat and settings. The Employee account (demo-emp1@clockyn.in) shows the staff view: face punch, leave requests and chat.
