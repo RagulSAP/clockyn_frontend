@@ -1,0 +1,78 @@
+CLOCKYN - APP STORE LISTING TEXT (App Store Connect > the version > Promotional Text, Description, Keywords)
+Each block below is ready to paste. The number in brackets is its length against the App Store limit.
+
+==============================================================================
+PROMOTIONAL TEXT  [170 / 170]   (can be changed at any time without a new app version)
+==============================================================================
+Run attendance, payroll and leave approvals from your phone. Face-verified punch, team locations on a map and salary sheets made for you. Start with a 1-month free trial.
+
+==============================================================================
+DESCRIPTION  [2209 / 4000]
+==============================================================================
+Attendance, payroll and team management for growing businesses.
+
+Clockyn helps business owners and HR teams run attendance, salary and leave from one app. No paper registers, no messy spreadsheets, no chasing people by phone for their hours.
+
+FACE-VERIFIED ATTENDANCE
+- Staff punch in and out with one tap.
+- Face verification and a location check make sure the right person is at the right place.
+- Set up branches, departments, shifts and holidays your way.
+- See who is present, late and absent at a glance, every day.
+
+SEE WHERE YOUR TEAM IS
+- View staff locations on a map.
+- Locations are recorded when staff punch and while the app is open.
+
+SALARY SHEETS MADE FOR YOU
+- Salary sheets built from real attendance.
+- Wages, overtime, incentives and bonus in one place.
+- Track expenses, allowances and reimbursements.
+
+LEAVE AND REQUESTS IN ONE TAP
+- Staff request leave, permission and shift changes from their phone.
+- Owners and managers approve or reject in one tap.
+- Device change requests keep attendance honest.
+
+REPORTS READY TO SHARE
+- Attendance and salary reports you can download and share.
+
+TEAM CHAT AND ANNOUNCEMENTS
+- One-to-one and group chat for your whole team.
+- Send announcements that everyone sees.
+
+LEADS AND FOLLOW-UPS
+- Keep track of leads and customer follow-ups in the built-in CRM.
+
+OWNERS, MANAGERS AND STAFF
+- Add managers and decide what each one can do.
+- Owners, managers and staff each get the screens that fit their role.
+- Light and dark appearance.
+
+HELP WHEN YOU NEED IT
+- Chat with our support team inside the app (company admins).
+- Help guides and short videos.
+
+REFER AND EARN
+- Share your referral code. You and your friend both get a discount on eligible plans.
+
+START IN MINUTES
+Create your company, add your branches and invite your team. Every new company starts with a 1-month free trial, then you choose the plan that fits your team.
+
+YOUR DATA
+- Sign in with a one-time code.
+- Each staff account is tied to one registered device, so nobody can punch in for someone else.
+- Location and camera are used for attendance and photos you choose to share. Read our privacy policy in the app under More options.
+
+Clockyn is provided by AuroCloud Technologies.
+
+==============================================================================
+KEYWORDS  [98 / 100]   (comma-separated, no spaces)
+==============================================================================
+staff,employee,hrms,leave,salary,face,gps,shift,timesheet,workforce,punch,field,hr,clock,biometric
+
+NOTES
+- Keywords leave out 'attendance', 'payroll' and 'team' on purpose: the App Store already searches the app name and the subtitle
+  ('Attendance, payroll & team'), so repeating those words wastes keyword space. If you change the subtitle, revisit this list.
+- Every feature named above is in the iPhone app today. 'Fine / Deduction' is still 'Coming soon' in Settings, so it is not mentioned.
+- Location tracking in the background is Android-only, so the text says locations are recorded when staff punch and while the app is open.
+- No prices, rankings, awards or names of other companies' products (App Store review guideline 2.3).
