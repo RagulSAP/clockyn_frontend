@@ -76,6 +76,12 @@ describe('useAppRouter', () => {
     const { result } = await renderHook(() => useAppRouter());
     expect(() => result.current.dismissAll()).not.toThrow();
   });
+  it('does not dismiss when there is no navigation history', async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    const { result } = await renderHook(() => useAppRouter());
+    result.current.dismissAll();
+    expect(mockRouter.dismissAll).not.toHaveBeenCalled();
+  });
   it('goHome routes by role', async () => {
     const { result } = await renderHook(() => useAppRouter());
     result.current.goHome(1);

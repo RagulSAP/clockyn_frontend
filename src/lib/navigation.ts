@@ -44,7 +44,8 @@ export interface AppRouter {
   goHome: (role: number | null | undefined) => void;
 }
 
-function safeDismissAll(r: { dismissAll: () => void }): void {
+function safeDismissAll(r: { canGoBack: () => boolean; dismissAll: () => void }): void {
+  if (!r.canGoBack()) return;
   try {
     r.dismissAll();
   } catch {
