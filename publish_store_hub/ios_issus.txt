@@ -1,0 +1,9 @@
+We noticed one or more issues with a recent submission for App Store review for the following app:
+
+Clockyn: Attendance & Payroll
+App Apple ID 6840534744
+Version 1.0.0
+Build 2
+Please correct the following issues and upload a new binary to App Store Connect.
+
+ITMS-90118: Invalid routing app setting: To upload a routing app coverage file on App Store Connect, you must define the app binary as a routing app.
