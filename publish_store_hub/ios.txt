@@ -94,3 +94,6 @@ Demo accounts:
 On the sign-in screen, tap "Sign in with Email", enter the address above, tap Send Code, then enter 123456 when prompted.
 
 The Admin account (demo-admin1@clockyn.in) gives access to the full owner/HR dashboard: attendance, salary, leave approvals, team chat and settings. The Employee account (demo-emp1@clockyn.in) shows the staff view: face punch, leave requests and chat.
+
+Plans, free trial and upgrades:
+Clockyn is a business-to-business workforce tool. Each company starts with a 1-month free trial. The iPhone app has NO purchase, upgrade or renewal feature: there is no plan picker, no checkout, no prices and no link to buy anywhere in the iPhone app. The Subscription / Plan Status screen is read-only and shows only the company's current plan and its valid-till date. When a free trial has ended, or a company wants to move to a new plan, the company contacts the Clockyn support team directly (support e-mail shown on that screen, or Live Chat in the app for company admins) and the team arranges the plan with the company outside the app. To see the expired state, sign in with demo-admin2@clockyn.in or demo-emp2@clockyn.in.
