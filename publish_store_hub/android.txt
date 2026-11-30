@@ -1,0 +1,29 @@
+CLOCKYN - GOOGLE PLAY CONSOLE CONTENT RATING
+Play Console > Policy and programs > App content > Content ratings
+
+USER CONTENT SHARING
+
+Does the app natively allow users to interact or exchange content with other users through voice communication, text, or sharing images/audio?
+  YES - users can send text messages and photo/file attachments in one-to-one and organization group chats.
+
+Is shared, user-generated content the primary source of content in the app?
+  NO - Clockyn is primarily a workforce-management app; chat is one feature.
+
+Does the app permit the public sharing of nudity?
+  NO - chats are for conversations within an organization; the app has no public content-sharing feed.
+
+Does the app permit the public sharing of real-world, graphic violence outside of a newsworthy context?
+  NO - chats are for conversations within an organization; the app has no public content-sharing feed.
+
+Does the app include the ability to block users or user-generated content?
+  NO - the app has no user-blocking feature. Deleting a chat is not the same as blocking a user.
+
+Does the app include chat moderation?
+  NO - the app has no in-app tools for reviewing or moderating chat content.
+  
+Can interactions in the app be limited to invited friends only?
+  YES - interactions are limited to authenticated users invited or added to an organization. These are coworkers/organization members, not public social interactions.
+
+
+These answers reflect the current app features. Confirm that the production backend/service does not
+provide additional public sharing, blocking, or moderation capabilities before submitting.
