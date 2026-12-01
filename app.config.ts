@@ -71,7 +71,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.VIBRATE',
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.CAMERA',
-      'android.permission.READ_MEDIA_IMAGES',
+      // No READ_MEDIA_IMAGES: photos are picked with the system photo picker, which needs no permission (expo-image-picker asks for none on
+      // Android 13+, and uses READ_EXTERNAL_STORAGE up to Android 12 that the library declares itself). Declaring it would also trigger
+      // Google Play's photo and video permissions declaration form.
     ],
     config: GOOGLE_MAPS_API_KEY ? { googleMaps: { apiKey: GOOGLE_MAPS_API_KEY } } : undefined,
   },

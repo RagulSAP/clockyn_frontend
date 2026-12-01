@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { modalClosed, modalOpened } from '@/lib/platform/modalGate';
 
 /**
  * Tracks which overlays (Modal / BottomSheet) are open so the toast layer can render *inside* the
@@ -21,11 +22,14 @@ export function allocOverlayId(): number {
 export function pushOverlay(id: number): void {
   if (stack.includes(id)) return;
   stack = [...stack, id];
+  modalOpened();
   emit();
 }
 
 export function popOverlay(id: number): void {
+  if (!stack.includes(id)) return;
   stack = stack.filter((x) => x !== id);
+  modalClosed();
   emit();
 }
 

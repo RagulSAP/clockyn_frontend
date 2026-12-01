@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Modal as RNModal, View } from 'react-native';
 import { elevation, radii, spacing, useTheme } from '@/theme';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
-import { allocOverlayId, popOverlay, pushOverlay } from './internal/overlayStore';
-import { ToastLayer } from './internal/ToastLayer';
 
 export type LoadingOverlayProps = {
   visible: boolean;
@@ -29,13 +27,11 @@ export function LoadingOverlay({ visible, message, timeoutMs, onTimeout, testID 
     return () => clearTimeout(t);
   }, [visible, timeoutMs]);
 
-  const [overlayId] = useState(allocOverlayId);
-  useEffect(() => {
-    if (!visible) return undefined;
-    pushOverlay(overlayId);
-    return () => popOverlay(overlayId);
-  }, [visible, overlayId]);
-
+  // This overlay deliberately does NOT register as an overlay and does NOT host a toast layer (unlike Modal / BottomSheet).
+  // A save typically ends with "toast + navigate back + overlay closes" within a few milliseconds. When the success toast was
+  // drawn INSIDE this native Modal, its native-driver animation started in a window that was torn down at once, which can
+  // crash the Android app. The toast now mounts in the root layer (behind this overlay for the instant it is still open,
+  // in front of the screen right after), and lives on after the overlay is gone.
   if (!visible) return null;
   return (
     <RNModal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
@@ -66,7 +62,6 @@ export function LoadingOverlay({ visible, message, timeoutMs, onTimeout, testID 
             </Text>
           ) : null}
         </View>
-        <ToastLayer scope={overlayId} />
       </View>
     </RNModal>
   );

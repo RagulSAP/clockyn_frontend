@@ -1,7 +1,8 @@
 import React from 'react';
 import { Text as RNText } from 'react-native';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BottomSheet, Button, ConfirmDialog, ImageViewer, LoadingOverlay, Modal, ToastProvider, toast, useConfirm, useToast } from '@/components/ui';
+import { openModalCount } from '@/lib/platform/modalGate';
 import { renderThemed } from '../testing/testUtils';
 
 describe('Modal / BottomSheet', () => {
@@ -94,6 +95,27 @@ describe('ConfirmDialog / useConfirm', () => {
   });
 });
 
+describe('overlays tell the picker gate (iOS cannot show a system picker over an open sheet)', () => {
+  it('an open BottomSheet counts as an open modal and stops counting after it closed', async () => {
+    const before = openModalCount();
+    const { rerender } = await renderThemed(
+      <BottomSheet visible onClose={() => {}} title="Attach">
+        <RNText>menu</RNText>
+      </BottomSheet>,
+    );
+    expect(openModalCount()).toBe(before + 1);
+    await rerender(
+      <BottomSheet visible={false} onClose={() => {}} title="Attach">
+        <RNText>menu</RNText>
+      </BottomSheet>,
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400)); // the exit animation, then it unmounts
+    });
+    expect(openModalCount()).toBe(before);
+  });
+});
+
 describe('Toast', () => {
   afterEach(async () => {
     await act(async () => {
@@ -163,6 +185,23 @@ describe('LoadingOverlay / ImageViewer', () => {
     await rerender(<LoadingOverlay visible={false} message="Saving…" />);
     expect(screen.queryByText('Saving…')).toBeNull();
     jest.useRealTimers();
+  });
+
+  it('a toast fired while the overlay is open lives OUTSIDE it and survives the overlay closing (a save ends with toast + back + close)', async () => {
+    await renderThemed(
+      <ToastProvider>
+        <LoadingOverlay visible message="Updating Staff..." testID="loading" />
+      </ToastProvider>,
+    );
+    await act(async () => {
+      toast.success('Staff updated successfully!');
+    });
+    // not drawn inside the overlay's own window: that Modal is torn down a moment later and took the toast's native animation with it
+    expect(within(screen.getByTestId('loading')).queryByText('Staff updated successfully!')).toBeNull();
+    expect(screen.getAllByText('Staff updated successfully!').length).toBe(1);
+    await act(async () => {
+      toast.clear();
+    });
   });
 
   it('ImageViewer renders controls and closes', async () => {

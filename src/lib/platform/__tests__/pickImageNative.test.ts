@@ -1,5 +1,6 @@
 /** `pickImage` (native): every picked / captured image leaves as JPEG / PNG; non-image documents are unaffected. */
 import { pickDocument, pickImage } from '../media.native';
+import { modalClosed, modalOpened } from '../modalGate';
 
 const mockLibrary = jest.fn();
 const mockCamera = jest.fn();
@@ -76,3 +77,41 @@ describe('pickDocument (native)', () => {
     expect(mockManipulate).not.toHaveBeenCalled();
   });
 });
+
+describe('picker while a sheet is open (iOS cannot present it on top of a modal: the screen looks frozen)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('pickImage waits until the sheet has closed and settled, then opens the library', async () => {
+    jest.useFakeTimers();
+    modalOpened(); // the "Attach" sheet is still showing / closing
+    const pending = pickImage();
+    await jest.advanceTimersByTimeAsync(1500);
+    expect(mockLibrary).not.toHaveBeenCalled();
+    modalClosed(); // the sheet is gone
+    await jest.advanceTimersByTimeAsync(300);
+    expect(mockLibrary).not.toHaveBeenCalled(); // UIKit may still be dismissing it
+    await jest.advanceTimersByTimeAsync(400);
+    expect(mockLibrary).toHaveBeenCalledTimes(1);
+    await expect(pending).resolves.toMatchObject({ mimeType: 'image/jpeg' });
+  });
+
+  it('pickDocument waits the same way', async () => {
+    jest.useFakeTimers();
+    modalOpened();
+    let done = false;
+    void pickDocument().then(() => {
+      done = true;
+    });
+    await jest.advanceTimersByTimeAsync(1500);
+    expect(done).toBe(false);
+    modalClosed();
+    await jest.advanceTimersByTimeAsync(800);
+    expect(done).toBe(true);
+  });
+
+  it('opens at once when no sheet is open', async () => {
+    await pickImage();
+    expect(mockLibrary).toHaveBeenCalledTimes(1);
+  });
+});
+

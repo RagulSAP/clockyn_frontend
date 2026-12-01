@@ -1,6 +1,7 @@
 /**
  * Media — NATIVE implementation (expo-image-picker, expo-document-picker).
  */
+import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { mimeFromFileName } from './fileNames';
@@ -13,11 +14,21 @@ import {
   type PickedDocument,
   type PickedImage,
 } from './media.types';
+import { waitForModalsToClose } from './modalGate';
 import { requestPermission } from './permissions.native';
 
 export * from './media.types';
 
+/**
+ * iOS cannot present a system picker while one of our sheets / dialogs is still on screen or being dismissed (the picker never
+ * appears and the screen looks frozen). Menus close their sheet and start the picker in the same tap, so wait for the sheet first.
+ */
+async function beforeNativePicker(): Promise<void> {
+  if (Platform.OS === 'ios') await waitForModalsToClose();
+}
+
 export async function pickImage(opts: PickImageOptions = {}): Promise<PickedImage | null> {
+  await beforeNativePicker();
   const source = opts.source ?? 'library';
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
@@ -47,6 +58,7 @@ export async function pickImage(opts: PickImageOptions = {}): Promise<PickedImag
 }
 
 export async function pickDocument(opts: PickDocumentOptions = {}): Promise<PickedDocument | null> {
+  await beforeNativePicker();
   const result = await DocumentPicker.getDocumentAsync({
     type: opts.type ?? '*/*',
     copyToCacheDirectory: true,
