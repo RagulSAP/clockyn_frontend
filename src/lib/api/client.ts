@@ -202,6 +202,15 @@ const isRawBody = (b: unknown): boolean =>
   (typeof URLSearchParams !== 'undefined' && b instanceof URLSearchParams) ||
   (typeof ArrayBuffer !== 'undefined' && b instanceof ArrayBuffer);
 
+/**
+ * The phone apps tell OUR server what they are (`X-Client-Platform: android | ios`), so it issues them the long phone token lifetime (a
+ * phone must not sign its user out by the calendar). Sent only from Android / iOS and only to our own API: never from a browser (no extra
+ * CORS preflight header) and never to a foreign host (presigned storage URLs, CDN links).
+ */
+export function clientPlatformHeader(os: string, path: string): HeaderMap {
+  return (os === 'android' || os === 'ios') && serverPath(path) !== null ? { 'X-Client-Platform': os } : {};
+}
+
 async function resolveHeaders(extra?: HeaderMap, auth?: { path: string; accessToken?: string }): Promise<HeaderMap> {
   let hook: HeaderMap | undefined;
   try {
@@ -210,7 +219,8 @@ async function resolveHeaders(extra?: HeaderMap, auth?: { path: string; accessTo
     hook = undefined;
   }
   const bearer = auth ? bearerFor(auth.path, auth.accessToken) : undefined;
-  return { Accept: 'application/json', ...(bearer ? { Authorization: bearer } : {}), ...(hook ?? {}), ...(extra ?? {}) };
+  const client = auth ? clientPlatformHeader(Platform.OS, auth.path) : {};
+  return { Accept: 'application/json', ...client, ...(bearer ? { Authorization: bearer } : {}), ...(hook ?? {}), ...(extra ?? {}) };
 }
 
 function emit(error: ApiError): ApiError {

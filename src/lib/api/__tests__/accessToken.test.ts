@@ -1,7 +1,7 @@
 import { env } from '@/config/env';
 import { useAuthStore, type Session } from '@/store/auth';
 
-import { api, authHeadersFor, configureApi, isPublicPath, resetApiConfig } from '../client';
+import { api, authHeadersFor, clientPlatformHeader, configureApi, isPublicPath, resetApiConfig } from '../client';
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit]>;
 
@@ -176,5 +176,30 @@ describe('401 handling', () => {
     configureApi({ onUnauthorized: () => { throw new Error('boom'); } });
     useAuthStore.setState({ session: session({ accessToken: 'again' }) });
     await expect(api.get('/a')).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('X-Client-Platform (tells our server this is a phone app, so it issues the long phone token lifetime)', () => {
+  it('is sent on requests to our API from a phone build, public paths included (login is public)', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, {}));
+    await api.post('/auth/verify-device-token', { contact: '9876543210' });
+    useAuthStore.setState({ session: session() });
+    await api.get('/home/branches');
+    // jest-expo runs as iOS by default
+    expect(sentHeaders(0)['X-Client-Platform']).toBe('ios');
+    expect(sentHeaders(1)['X-Client-Platform']).toBe('ios');
+  });
+
+  it('is never sent to a foreign host (presigned storage URLs, CDN links)', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, {}));
+    await api.get('https://bucket.s3.amazonaws.com/file.png?X-Amz-Signature=abc');
+    expect(sentHeaders(0)['X-Client-Platform']).toBeUndefined();
+  });
+
+  it('is only for the phone apps and only for our own API (a browser and foreign hosts never get it)', () => {
+    expect(clientPlatformHeader('ios', '/home/branches')).toEqual({ 'X-Client-Platform': 'ios' });
+    expect(clientPlatformHeader('android', '/auth/verify-device-token')).toEqual({ 'X-Client-Platform': 'android' });
+    expect(clientPlatformHeader('web', '/home/branches')).toEqual({});
+    expect(clientPlatformHeader('ios', 'https://bucket.s3.amazonaws.com/file.png')).toEqual({});
   });
 });
