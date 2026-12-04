@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { groupChatApi } from '@/api';
 import { useToast } from '@/components/ui';
 import { getErrorMessage } from '@/lib/api/errors';
+import { playChatSound } from '@/lib/platform/chatSounds';
 import { useLatestRef } from '@/lib/realtime/useLatestRef';
 import { useGroupSocket } from '@/lib/realtime/socket';
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -121,6 +122,7 @@ export function useGroupConversation(groupId: string): GroupConversationState {
         dispatch({ type: 'incoming', item: chatItemFromGroup(m, userId) });
         if (m.senderId !== userId && !handledIncoming.current.has(m.id)) {
           handledIncoming.current.add(m.id);
+          playChatSound('receive'); // once per message (handledIncoming), never for my own
           badges.incrementChatForMessage('group', m.id);
           badges.markChatRead('group', 1);
           markRead();
@@ -173,6 +175,7 @@ export function useGroupConversation(groupId: string): GroupConversationState {
               });
         const confirmed = chatItemFromGroup(sent, userId);
         dispatch({ type: 'confirmed', clientId, item: confirmed.id ? confirmed : { ...confirmed, id: clientId } });
+        if (retry.kind === 'file') playChatSound('send'); // a photo / file: the tone when the upload is done (text plays it on tap)
       } catch (e) {
         dispatch({ type: 'failed', clientId });
         toast.error(getErrorMessage(e, retry.kind === 'text' ? 'Failed to send message' : 'Upload failed'));
@@ -194,6 +197,7 @@ export function useGroupConversation(groupId: string): GroupConversationState {
       if (!text || !userId || !groupId) return;
       const item = createOptimisticItem({ clientId: newClientId(), senderId: userId, text, type: 'text', retry: { kind: 'text' } });
       dispatch({ type: 'optimistic', item });
+      playChatSound('send');
       previewSent(text, item.sentAt);
       await deliver(item);
     },

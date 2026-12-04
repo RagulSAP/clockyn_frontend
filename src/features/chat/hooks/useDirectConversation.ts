@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi, chatApi } from '@/api';
 import { useToast } from '@/components/ui';
 import { getErrorMessage } from '@/lib/api/errors';
+import { playChatSound } from '@/lib/platform/chatSounds';
 import { useLatestRef } from '@/lib/realtime/useLatestRef';
 import { useChatSocket } from '@/lib/realtime/socket';
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -200,6 +201,7 @@ export function useDirectConversation(peerId: string): DirectConversationState {
           dispatch({ type: 'incoming', item });
           if (m.senderId !== userId && !handledIncoming.current.has(m.id)) {
             handledIncoming.current.add(m.id);
+            playChatSound('receive'); // once per message (handledIncoming), never for my own
             // the global socket counts it as unread; this conversation is open, so it is read right away
             badges.incrementChatForMessage('individual', m.id);
             badges.markChatRead('individual', 1);
@@ -251,6 +253,7 @@ export function useDirectConversation(peerId: string): DirectConversationState {
               });
         const confirmed = chatItemFromDirect(sent, userId);
         dispatch({ type: 'confirmed', clientId, item: confirmed.id ? confirmed : { ...confirmed, id: clientId } });
+        if (retry.kind === 'file') playChatSound('send'); // a photo / file: the tone when the upload is done (text plays it on tap)
         updateListPreview({ text: sent.text || item.text, type: sent.type, at: sent.sentAt });
       } catch (e) {
         dispatch({ type: 'failed', clientId });
@@ -266,6 +269,7 @@ export function useDirectConversation(peerId: string): DirectConversationState {
       if (!text || !userId || !peerId) return;
       const item = createOptimisticItem({ clientId: newClientId(), senderId: userId, text, type: 'text', retry: { kind: 'text' } });
       dispatch({ type: 'optimistic', item });
+      playChatSound('send');
       updateListPreview({ text, type: 'text', at: item.sentAt });
       await deliver(item);
     },

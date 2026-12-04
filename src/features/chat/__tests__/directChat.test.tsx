@@ -2,10 +2,12 @@ import React from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { badges } from '@/store/badges';
+import { playChatSound } from '@/lib/platform/chatSounds';
 import type { ChatContact, ChatMessage, ChatSearchResult } from '@/types/api/chat';
 import AdminDirectChatScreen from '../screens/AdminDirectChatScreen';
 import StaffDirectChatScreen from '../screens/StaffDirectChatScreen';
 import { isoMinutesAgo, renderChat, signInAs } from '../testing/testHarness';
+const mockPlay = playChatSound as jest.Mock; // jest.setup.ts replaces the real player with a spy
 
 const mockParams: { current: Record<string, string | undefined> } = { current: {} };
 const mockPush = jest.fn();
@@ -207,14 +209,16 @@ describe('admin individual conversation', () => {
     await fireEvent.press(screen.getByLabelText('Send message'));
     expect(await screen.findByText('On my way')).toBeTruthy();
     expect(screen.getByLabelText('Sending')).toBeTruthy();
+    expect(mockPlay.mock.calls).toEqual([['send']]); // the pop plays on tap, once
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ senderId: 'me', receiverId: 'u1', message: 'On my way' }));
     expect(screen.getByTestId('chat-input').props.value).toBe('');
     await act(async () => resolveSend(message({ id: 'srv1', senderId: 'me', receiverId: 'u1', text: 'On my way' })));
     await waitFor(() => expect(screen.queryByLabelText('Sending')).toBeNull());
     expect(screen.getAllByText('On my way')).toHaveLength(1);
-    // the socket echo of the same message adds nothing
+    // the socket echo of the same message adds nothing, and is not a "received" chime either
     await act(async () => mockSockets.chat?.(frame(message({ id: 'srv1', senderId: 'me', receiverId: 'u1', text: 'On my way' }))));
     expect(screen.getAllByText('On my way')).toHaveLength(1);
+    expect(mockPlay.mock.calls).toEqual([['send']]);
   });
 
   it('a failed send shows a failed marker with Retry, a toast, and retrying succeeds', async () => {
@@ -237,15 +241,18 @@ describe('admin individual conversation', () => {
     await screen.findByText('Good morning');
     await act(async () => mockSockets.chat?.(frame(message({ id: 'x1', senderId: 'u2', receiverId: 'me', text: 'For another chat' }))));
     expect(screen.queryByText('For another chat')).toBeNull();
+    expect(mockPlay).not.toHaveBeenCalled(); // another conversation's message is not this window's chime
     mockMarkRead.mockClear();
     await act(async () => mockSockets.chat?.(frame(message({ id: 'x2', senderId: 'u1', receiverId: 'me', text: 'Right here' }))));
     expect(await screen.findByText('Right here')).toBeTruthy();
+    expect(mockPlay.mock.calls).toEqual([['receive']]);
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith('u1', 'me'));
     // a repeated delivery is neither duplicated nor marked read twice
     mockMarkRead.mockClear();
     await act(async () => mockSockets.chat?.(frame(message({ id: 'x2', senderId: 'u1', receiverId: 'me', text: 'Right here' }))));
     expect(screen.getAllByText('Right here')).toHaveLength(1);
     expect(mockMarkRead).not.toHaveBeenCalled();
+    expect(mockPlay.mock.calls).toEqual([['receive']]); // a repeated delivery does not chime again
   });
 
   it('read receipts only mark my messages when the open peer is the reader', async () => {

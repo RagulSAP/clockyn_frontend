@@ -3,10 +3,12 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { badges } from '@/store/badges';
+import { playChatSound } from '@/lib/platform/chatSounds';
 import type { GroupMember, GroupMessage, GroupSummary } from '@/types/api/groupChat';
 import AdminGroupChatScreen from '../screens/AdminGroupChatScreen';
 import StaffGroupChatScreen from '../screens/StaffGroupChatScreen';
 import { isoMinutesAgo, renderChat, signInAs } from '../testing/testHarness';
+const mockPlay = playChatSound as jest.Mock; // jest.setup.ts replaces the real player with a spy
 
 const mockParams: { current: Record<string, string | undefined> } = { current: {} };
 const mockPush = jest.fn();
@@ -215,14 +217,17 @@ describe('admin group conversation', () => {
     await screen.findByText('Shift swap?');
     await act(async () => mockSockets.group?.(groupFrame(gmsg({ id: 'x1', groupId: 'g2', text: 'Other group chatter' }))));
     expect(screen.queryByText('Other group chatter')).toBeNull();
+    expect(mockPlay).not.toHaveBeenCalled(); // another group's message is not this window's chime
     mockMarkRead.mockClear();
     await act(async () => mockSockets.group?.(groupFrame(gmsg({ id: 'x2', text: 'Fresh in g1' }))));
     expect(await screen.findByText('Fresh in g1')).toBeTruthy();
+    expect(mockPlay.mock.calls).toEqual([['receive']]);
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith('g1', 'me'));
     mockMarkRead.mockClear();
     await act(async () => mockSockets.group?.(groupFrame(gmsg({ id: 'x2', text: 'Fresh in g1' }))));
     expect(screen.getAllByText('Fresh in g1')).toHaveLength(1);
     expect(mockMarkRead).not.toHaveBeenCalled();
+    expect(mockPlay.mock.calls).toEqual([['receive']]); // a repeated delivery does not chime again
   });
 
   it('read receipts: all members read -> read tick; another group or a 1:1 receipt is ignored', async () => {
@@ -244,6 +249,7 @@ describe('admin group conversation', () => {
     await fireEvent.changeText(screen.getByTestId('chat-input'), 'On it');
     await fireEvent.press(screen.getByLabelText('Send message'));
     expect(await screen.findByText('Failed to send')).toBeTruthy();
+    expect(mockPlay.mock.calls).toEqual([['send']]); // the pop plays on tap, once (a retry is silent)
     expect(mockSend).toHaveBeenCalledWith('g1', 'me', 'On it');
     expect(await screen.findByText('Not a member')).toBeTruthy();
     await fireEvent.press(screen.getByText('Retry'));

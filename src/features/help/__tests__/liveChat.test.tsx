@@ -5,9 +5,11 @@ import type { LiveChatHistory, LiveChatMessage } from '@/types/api/liveChat';
 import { liveChatSession } from '@/lib/realtime/liveChatSession';
 import { queryKeys } from '@/lib/query/queryKeys';
 import { badges, resetBadges } from '@/store/badges';
+import { playChatSound } from '@/lib/platform/chatSounds';
 
 import { renderScreen, signInTestAdmin } from '../../settings/__tests__/testHelpers';
 import LiveChatScreen from '../screens/LiveChatScreen';
+const mockPlay = playChatSound as jest.Mock; // jest.setup.ts replaces the real player with a spy
 
 const mockRedirect = jest.fn();
 const mockFocus = { value: true, listeners: new Set<() => void>() };
@@ -236,12 +238,14 @@ describe('LiveChatScreen', () => {
     await fireEvent.press(screen.getByLabelText('Send message'));
     expect(await screen.findByText('Need a hand')).toBeTruthy();
     expect(screen.getByLabelText('Sending')).toBeTruthy();
+    expect(mockPlay.mock.calls).toEqual([['send']]); // the pop plays on tap, once
     expect(mockSend).toHaveBeenCalledWith({ orgId: 'org-1', userId: 'user-1', message: 'Need a hand' });
     const sent = live({ id: 'srv1', senderType: 'org', senderId: 'user-1', senderName: 'Owner', text: 'Need a hand' });
     await act(async () => resolveSend(sent));
     await waitFor(() => expect(screen.queryByLabelText('Sending')).toBeNull());
     await act(async () => mockSockets.chat?.(messageFrame(sent)));
     expect(screen.getAllByText('Need a hand')).toHaveLength(1);
+    expect(mockPlay.mock.calls).toEqual([['send']]); // my own message echoed by the socket is not a "received" chime
   });
 
   it('a failed send shows Retry and the retry goes through', async () => {
@@ -279,10 +283,12 @@ describe('LiveChatScreen', () => {
     expect(await screen.findByText('Fixed on our side')).toBeTruthy();
     expect(screen.getByText('Arjun')).toBeTruthy();
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith('org-1', 'user-1'));
+    expect(mockPlay.mock.calls).toEqual([['receive']]);
     mockMarkRead.mockClear();
     await act(async () => mockSockets.chat?.(messageFrame(reply)));
     expect(screen.getAllByText('Fixed on our side')).toHaveLength(1);
     expect(mockMarkRead).not.toHaveBeenCalled();
+    expect(mockPlay.mock.calls).toEqual([['receive']]); // a repeated delivery does not chime again
   });
 
   it('a reply that lands while the screen is mounted but hidden is not marked read; coming back clears it', async () => {
@@ -293,6 +299,7 @@ describe('LiveChatScreen', () => {
     mockMarkRead.mockClear();
     await act(async () => mockSockets.chat?.(messageFrame(live({ id: 'm10', text: 'While you were away' }))));
     expect(mockMarkRead).not.toHaveBeenCalled();
+    expect(mockPlay).not.toHaveBeenCalled(); // the chat window is not on screen: no chime (the push notification handles that)
     badges.set('liveChat', 1); // what the global socket does while the screen is not focused
     await setScreenFocus(true);
     expect(liveChatSession.isOpen()).toBe(true);
@@ -368,6 +375,7 @@ describe('LiveChatScreen', () => {
     await waitFor(() => expect(mockSendFile).toHaveBeenCalled());
     expect(mockSendFile).toHaveBeenCalledWith(expect.objectContaining({ orgId: 'org-1', userId: 'user-1', fileUri: 'file:///tmp/p.jpg', fileName: 'p.jpg', mimeType: 'image/jpeg' }));
     await waitFor(() => expect(screen.queryByTestId('attachment-preview')).toBeNull());
+    await waitFor(() => expect(mockPlay.mock.calls).toEqual([['send']])); // a photo plays the pop when the upload is done
   });
 
   it('Cancel in the attachment preview discards the pick and sends nothing', async () => {

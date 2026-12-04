@@ -8,6 +8,7 @@ import type { ChatItem } from '@/features/chat/types';
 import type { PickedAttachment } from '@/features/chat/hooks/usePickAttachment';
 import { createOptimisticItem, messageLogReducer, newClientId } from '@/features/chat/utils/messageLog';
 import { getErrorMessage } from '@/lib/api/errors';
+import { playChatSound } from '@/lib/platform/chatSounds';
 import { removeLiveChatMessageFromCache } from '@/lib/realtime/liveChatCache';
 import { liveChatSession } from '@/lib/realtime/liveChatSession';
 import { useChatSocket } from '@/lib/realtime/socket';
@@ -96,6 +97,7 @@ export function useLiveChat(): LiveChatState {
         // read right away only while the conversation is on screen; otherwise the focus effect marks it read on return
         if (!item.fromMe && liveChatSession.isOpen() && !handledIncoming.current.has(item.id)) {
           handledIncoming.current.add(item.id);
+          playChatSound('receive'); // support's reply while the chat is on screen, once per message
           markRead();
         }
         return;
@@ -136,6 +138,7 @@ export function useLiveChat(): LiveChatState {
               });
         const confirmed = chatItemFromLive(sent);
         dispatch({ type: 'confirmed', clientId, item: confirmed.id ? confirmed : { ...confirmed, id: clientId } });
+        if (retry.kind === 'file') playChatSound('send'); // a photo / file: the tone when the upload is done (text plays it on tap)
         setReopenedAt(dataUpdatedAtRef.current);
         void queryClient.invalidateQueries({ queryKey: queryKeys.liveChat.unread(userId, orgId) });
       } catch (e) {
@@ -152,6 +155,7 @@ export function useLiveChat(): LiveChatState {
       if (!text || !enabled) return;
       const item = createOptimisticItem({ clientId: newClientId(), senderId: userId, text, type: 'text', retry: { kind: 'text' } });
       dispatch({ type: 'optimistic', item });
+      playChatSound('send');
       await deliver(item);
     },
     [enabled, userId, deliver],
