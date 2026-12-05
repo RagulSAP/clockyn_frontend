@@ -8,19 +8,26 @@ import { pngFile, snapBoth } from '../support/q1';
 const UNREGISTERED = '9222200001';
 
 test.describe('Q1 welcome', () => {
-  test('welcome shows both portals and routes to each login; back returns to welcome', async ({ page }, testInfo) => {
+  test('landing offers both logins and routes to each; back returns to the landing page', async ({ page }, testInfo) => {
     await visit(page, '/');
-    await expect(page.getByTestId('welcome-card')).toBeVisible();
-    await expect(page.getByText('Admin Portal')).toBeVisible();
-    await expect(page.getByText('Employee Access')).toBeVisible();
+    await expect(page.getByTestId('landing-page')).toBeVisible();
+    await expect(page.getByTestId('portal-admin')).toHaveText('Admin Login');
     await snapBoth(page, testInfo, 'auth-welcome');
     await page.getByTestId('portal-admin').click();
     await expect(page.getByTestId('admin-login')).toBeVisible();
     await snapBoth(page, testInfo, 'auth-admin-login');
     await page.getByTestId('auth-back').click();
-    // regression (Q1-D1): back must pop to the existing welcome screen, not stack a second copy under it
-    await expect(page.getByTestId('welcome-card')).toHaveCount(1);
-    await page.getByTestId('portal-staff').click();
+    // regression (Q1-D1): back must pop to the existing landing page, not stack a second copy under it
+    await expect(page.getByTestId('landing-page')).toHaveCount(1);
+    await expect(page.getByTestId('landing-page')).toBeVisible();
+    // Employee login: in the nav bar on wide screens, inside the hamburger menu on phones
+    const staff = page.getByTestId('portal-staff');
+    if (await staff.isVisible()) {
+      await staff.click();
+    } else {
+      await page.getByTestId('nav-menu').click();
+      await page.getByTestId('menu-staff-login').click();
+    }
     await expect(page.getByTestId('login-card')).toBeVisible();
     await snapBoth(page, testInfo, 'auth-staff-login');
   });

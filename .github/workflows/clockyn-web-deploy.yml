@@ -37,6 +37,10 @@ jobs:
           # Baked into the web bundle at build time. Empty / unset = the app hides that link (privacy page shows "unavailable").
           EXPO_PUBLIC_PRIVACY_POLICY_URL: ${{ secrets.EXPO_PUBLIC_PRIVACY_POLICY_URL }}
           EXPO_PUBLIC_SUPPORT_EMAIL: ${{ secrets.EXPO_PUBLIC_SUPPORT_EMAIL }}
+          # Landing page: real Google Play / App Store buttons (empty = a disabled "Coming soon" button) and the optional sales contact.
+          EXPO_PUBLIC_ANDROID_STORE_URL: ${{ secrets.EXPO_PUBLIC_ANDROID_STORE_URL }}
+          EXPO_PUBLIC_IOS_STORE_URL: ${{ secrets.EXPO_PUBLIC_IOS_STORE_URL }}
+          EXPO_PUBLIC_SALES_EMAIL: ${{ secrets.EXPO_PUBLIC_SALES_EMAIL }}
         run: |
           if [ -z "$EXPO_PUBLIC_API_BASE_URL" ]; then
             echo "EXPO_PUBLIC_API_BASE_URL secret is required to build the web app."

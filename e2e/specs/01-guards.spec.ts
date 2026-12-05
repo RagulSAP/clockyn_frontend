@@ -8,17 +8,18 @@ const pathname = (url: string): string => new URL(url).pathname;
 
 test.describe('signed-out visitor', () => {
   for (const p of ['/admin/home', '/admin/staff', '/admin/payroll/payslips', '/admin/billing', '/staff/home', '/staff/requests/leave', '/staff/attendance']) {
-    test(`deep link ${p} lands on the welcome screen`, async ({ page }) => {
+    test(`deep link ${p} lands on the landing page`, async ({ page }) => {
       expect(await visit(page, p)).toBe('/');
-      await expect(page.getByTestId('welcome-card')).toBeVisible();
-      await expect(page.getByText('Get Started')).toBeVisible();
+      await expect(page.getByTestId('landing-page')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
   }
 
-  test('welcome offers both portals', async ({ page }) => {
+  test('landing offers both portals', async ({ page }) => {
     await visit(page, '/');
     await expect(page.getByTestId('portal-admin')).toBeVisible();
-    await expect(page.getByTestId('portal-staff')).toBeVisible();
+    // the Employee login link (browser-test build only) is hidden below 1240px (it lives in the menu there), so check it exists
+    await expect(page.getByTestId('portal-staff')).toHaveCount(1);
   });
 });
 

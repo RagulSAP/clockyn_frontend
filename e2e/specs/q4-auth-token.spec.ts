@@ -90,7 +90,7 @@ test.describe('bearer token (requireAuth on)', () => {
     await expect.poll(() => pathOf(page.url()), { timeout: 20_000 }).toBe('/');
     await expectToast(page, EXPIRED);
     await expect(page.getByText(EXPIRED)).toHaveCount(1); // once, however many requests failed
-    await expect(page.getByTestId('welcome-card')).toBeVisible();
+    await expect(page.getByTestId('landing-page')).toBeVisible();
     expect(await readSession(page)).toBeNull();
     expect(await page.evaluate((k) => window.localStorage.getItem(k), deviceKey)).toBeTruthy(); // trusted-device token survives
 

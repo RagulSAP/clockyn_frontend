@@ -173,14 +173,15 @@ export interface LoginViaUiOptions {
 }
 
 /**
- * Real UI login: welcome -> portal card -> mobile -> "Get OTP" -> OTP -> "Verify & Continue".
- * Admin uses the Admin Portal; manager / staff / fieldStaff use Employee Access.
+ * Real UI login: login screen -> mobile -> "Get OTP" -> OTP -> "Verify & Continue".
+ * Admin uses /admin-login; manager / staff / fieldStaff use /staff-login. On the web `/` is the marketing landing page (the
+ * landing -> Admin Login click is covered by 04-landing.spec.ts / q1-auth), so this helper opens the login route directly:
+ * it works the same on the phone project, where the Employee login link lives inside the hamburger menu.
  */
 export async function loginViaUi(page: Page, role: Role, opts: LoginViaUiOptions = {}): Promise<void> {
   const u = USERS[role];
   const admin = u.roleId === 1;
-  await page.goto('/');
-  await page.getByTestId(admin ? 'portal-admin' : 'portal-staff').click();
+  await page.goto(admin ? '/admin-login' : '/staff-login');
   await expect(page.getByTestId('login-card')).toBeVisible();
   await page.getByTestId('mobile-input').fill(opts.mobile ?? u.mobile);
   await page.getByTestId('login-action').click(); // Get OTP
