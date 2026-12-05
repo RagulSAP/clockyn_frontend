@@ -24,7 +24,7 @@ import { DownloadModal } from './components/DownloadModal';
 import { Icon } from './components/Icon';
 import { Nav } from './components/Nav';
 import { absoluteAsset } from './links';
-import { scrollToSection } from './useLandingNav';
+import { scrollMemo, scrollToSection } from './useLandingNav';
 import { Benefits } from './sections/Benefits';
 import { Faq } from './sections/Faq';
 import { FinalCta } from './sections/FinalCta';
@@ -48,9 +48,10 @@ function useDocumentScroll(focused: boolean): void {
     if (!focused) return undefined;
     const html = document.documentElement;
     html.classList.add('lp-doc');
-    if (saved.current > 0) window.scrollTo(0, saved.current);
+    if (saved.current > 0) window.scrollTo({ top: saved.current, behavior: 'instant' }); // no animated slide on the way back
     return () => {
-      saved.current = window.scrollY;
+      saved.current = scrollMemo.y ?? window.scrollY;
+      scrollMemo.y = null;
       html.classList.remove('lp-doc');
     };
   }, [focused]);

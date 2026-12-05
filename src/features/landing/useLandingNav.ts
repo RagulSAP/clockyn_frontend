@@ -20,6 +20,9 @@ export function isModifiedClick(e: Pick<ReactMouseEvent, 'metaKey' | 'ctrlKey' |
   return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 }
 
+/** Scroll position captured the moment a link leaves the landing (the document collapses while the next screen mounts, so reading it later is too late). */
+export const scrollMemo: { y: number | null } = { y: null };
+
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -53,6 +56,7 @@ export function useLandingNav(): LandingNav {
     (route: typeof routes.adminLogin | typeof routes.staffLogin) => (e: ReactMouseEvent<HTMLElement>) => {
       if (isModifiedClick(e)) return;
       e.preventDefault();
+      scrollMemo.y = window.scrollY;
       router.push(route);
     },
     [router],

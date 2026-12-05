@@ -133,7 +133,10 @@ test.describe('landing: navigation robustness', () => {
     await page.waitForTimeout(500);
     const before = await page.evaluate(() => window.scrollY);
     expect(before).toBeGreaterThan(1500);
-    await page.getByTestId('portal-admin').click();
+    // a real pointer click: Playwright's locator.click() scrolls sticky elements "into view", which would move the page first
+    const box = (await page.getByTestId('portal-admin').boundingBox())!;
+    if (page.viewportSize()!.width < 640 && (await page.evaluate(() => 'ontouchstart' in window))) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.getByTestId('admin-login')).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId('landing-page')).toBeVisible();
