@@ -319,7 +319,7 @@ export const faqCopy = {
       id: 'support',
       question: 'How do I get help?',
       answer: [
-        'Company admins can chat with our support team inside the app, in the Support tab under Live Chat. The team is in Mon to Fri, 10 AM to 6 PM IST.',
+        'Company admins can chat with our support team inside the app, in the Support tab under Live Chat. The team is available Mon to Fri, 10 AM to 6 PM IST.',
       ],
       supportEmail: true,
     },
