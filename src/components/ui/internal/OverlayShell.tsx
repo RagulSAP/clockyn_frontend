@@ -130,6 +130,12 @@ export function OverlayShell({
   const panelBase: ViewStyle = {
     backgroundColor: colors.surfaceElevated,
     overflow: 'hidden',
+    // The panel has a fixed height (a share of the window), but the space it sits in shrinks when the keyboard opens (the
+    // KeyboardAvoidingView below pads by the keyboard height). React Native's flexShrink defaults to 0, so a tall sheet
+    // (e.g. staff "Add New Lead") kept its full height, was pushed up and lost its top edge above the screen: the first fields
+    // could not be reached and the form seemed not to scroll. Letting it shrink keeps the whole panel above the keyboard and
+    // the body (a ScrollView with flexShrink 1) scrolls inside it.
+    flexShrink: 1,
     ...elevation.lg(colors.shadow),
   };
 

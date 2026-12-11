@@ -11,6 +11,7 @@ import { setString, STORAGE_KEYS } from '@/lib/storage';
 import { signIn } from '@/store/auth';
 
 import { clearDeviceToken, getDeviceToken, setDeviceToken } from '../utils/deviceToken';
+import { EMPLOYEE_MOBILE_ONLY_MESSAGE, isRoleBlockedOnPlatform } from '../utils/employeeAccess';
 import {
   initialLoginState,
   interpretDeviceVerify,
@@ -155,6 +156,12 @@ export function useLoginFlow(portal: LoginPortalKind, mode: UserAuthMode = 'otp'
         }
 
         const { session } = await loginAndBuildSession(portal, mobile, { deviceToken, accessToken, expiresIn });
+        if (isRoleBlockedOnPlatform(session.roleId)) {
+          // Only admins may sign in on the web: no session is created for a manager / staff account here.
+          end = { type: 'loginEnded', backToNumber: true };
+          toast.error(EMPLOYEE_MOBILE_ONLY_MESSAGE);
+          return;
+        }
         // Grace window for the single-device session check (must exist before the watcher starts).
         await setString(STORAGE_KEYS.lastLoginAt, String(Date.now()));
         signIn(session);

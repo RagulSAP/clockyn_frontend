@@ -3,8 +3,9 @@
  */
 import { create } from 'zustand';
 
-/** `expired`: the server rejected the session token (401); the app shows a toast, not a welcome-screen notice. */
-export type SignOutReason = 'logout' | 'forced' | 'deleted' | 'expired';
+/** `expired`: the server rejected the session token (401); the app shows a toast, not a welcome-screen notice.
+ *  `mobile_only`: a manager / staff session was found in a browser (only admins may use the web): signed out, the landing page says why. */
+export type SignOutReason = 'logout' | 'forced' | 'deleted' | 'expired' | 'mobile_only';
 
 interface UiState {
   /** Why the last sign-out happened — the welcome screen shows a notice for `forced` / `deleted`, then clears it. */
@@ -26,6 +27,8 @@ export function signOutNoticeMessage(reason: SignOutReason | null): string | nul
       return 'You were signed out because your account was used on another device.';
     case 'deleted':
       return 'Your account has been removed.';
+    case 'mobile_only':
+      return 'Employee Access works only in the Clockyn mobile app on Android and iOS. Only admins can sign in on the web.';
     default:
       return null;
   }

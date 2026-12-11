@@ -6,6 +6,7 @@ import { STORAGE_KEYS } from '@/lib/storage';
 import {
   getAccessToken,
   patchSession,
+  persistedSession,
   sanitizeSession,
   sessionFromAdminLogin,
   sessionFromRegistration,
@@ -84,12 +85,33 @@ describe('sessions built from login / registration carry the token', () => {
 });
 
 describe('persistence (same storage as the session)', () => {
-  it('signIn stores the token inside the persisted auth blob and getAccessToken reads it', async () => {
+  it('on a phone signIn keeps the token OUT of the persisted blob (it lives in the secure store) and getAccessToken still reads it', async () => {
     signIn({ ...base, accessToken: 'tok-p', tokenExpiresAt: 99 });
     expect(getAccessToken()).toBe('tok-p');
     await new Promise((r) => setTimeout(r, 0));
     const raw = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.auth)) as string) as { state: { session: Session } };
-    expect(raw.state.session).toMatchObject({ userId: 'u1', accessToken: 'tok-p', tokenExpiresAt: 99 });
+    expect(raw.state.session).toMatchObject({ userId: 'u1' });
+    expect(raw.state.session).not.toHaveProperty('accessToken');
+  });
+
+  it('persistedSession: phones drop the token, the web keeps it (a browser has no secure store, so a refresh would lose the session\'s token)', () => {
+    const s: Session = { ...base, accessToken: 'tok-w', tokenExpiresAt: 99 };
+    expect(persistedSession(s, 'web')).toEqual(s);
+    expect(persistedSession(s, 'ios')).not.toHaveProperty('accessToken');
+    expect(persistedSession(s, 'android')).not.toHaveProperty('accessToken');
+    expect(persistedSession(s, 'ios')).toMatchObject({ userId: 'u1', tokenExpiresAt: 99 });
+    expect(persistedSession(null, 'web')).toBeNull();
+    expect(persistedSession(null, 'ios')).toBeNull();
+  });
+
+  it('web page refresh: a persisted session WITH its token comes back with the token (no 401, no "session expired")', async () => {
+    useAuthStore.setState({ session: null }); // the app after a refresh starts empty (and this write to storage must finish first)
+    await new Promise((r) => setTimeout(r, 0));
+    await AsyncStorage.setItem(STORAGE_KEYS.auth, JSON.stringify({ state: { session: persistedSession({ ...base, accessToken: 'tok-web' }, 'web') }, version: 1 }));
+    await useAuthStore.persist.rehydrate();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getAccessToken()).toBe('tok-web');
+    expect(useAuthStore.getState().session?.userId).toBe('u1');
   });
 
   it('hydration restores it; a corrupt value is ignored without losing the session', async () => {

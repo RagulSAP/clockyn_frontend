@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text as RNText } from 'react-native';
+import { StyleSheet, Text as RNText } from 'react-native';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BottomSheet, Button, ConfirmDialog, ImageViewer, LoadingOverlay, Modal, ToastProvider, toast, useConfirm, useToast } from '@/components/ui';
 import { openModalCount } from '@/lib/platform/modalGate';
@@ -92,6 +92,18 @@ describe('ConfirmDialog / useConfirm', () => {
     await expect(confirm({ title: 'x' })).resolves.toBe(false);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('sheet layout', () => {
+  it('the panel can shrink: when the keyboard takes space a tall sheet stays on screen and its body scrolls (RN flexShrink defaults to 0)', async () => {
+    await renderThemed(
+      <BottomSheet visible onClose={() => {}} title="Add New Lead" snap="full">
+        <RNText>form</RNText>
+      </BottomSheet>,
+    );
+    const panel = screen.getByLabelText('Add New Lead', { hidden: true });
+    expect(StyleSheet.flatten(panel.props.style).flexShrink).toBe(1);
   });
 });
 

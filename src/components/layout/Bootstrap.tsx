@@ -14,6 +14,7 @@ import { usePlanStatusRefresh } from './bootstrap/usePlanStatusRefresh';
 import { usePushRegistration } from './bootstrap/usePushRegistration';
 import { useSessionExpiry } from './bootstrap/useSessionExpiry';
 import { useSessionWatcher } from './bootstrap/useSessionWatcher';
+import { useWebEmployeeBlock } from './bootstrap/useWebEmployeeBlock';
 
 /**
  * Runtime systems of the app, mounted once by the root layout (inside the providers, next to the navigator).
@@ -23,6 +24,7 @@ import { useSessionWatcher } from './bootstrap/useSessionWatcher';
  *  - push: token registration + refresh (start / foreground), foreground messages, notification-tap routing
  *  - session watcher: single-device `check-session` poll for roles 2/3 + FCM `force_logout`
  *  - session expiry: a 401 on a protected request (expired / revoked bearer token) signs out once, toast + welcome screen
+ *  - web employee block: a manager / staff session in a browser is signed out (only admins may use the web)
  *  - global realtime socket feeding the badge store
  *  - announcement unread sync (staff / managers: seen-ids -> Chat tab badge + hub cards)
  *  - chat unread seed (individual + group totals -> Chat tab badge before the hub is opened)
@@ -42,6 +44,7 @@ export function Bootstrap() {
   useLiveChatBadgeSeed();
   useSessionWatcher();
   useSessionExpiry();
+  useWebEmployeeBlock();
   usePlanStatusRefresh();
   usePushRegistration();
   usePushEvents();

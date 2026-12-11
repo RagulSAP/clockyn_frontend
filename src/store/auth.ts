@@ -10,6 +10,7 @@
  *   the session, badges, query cache and persisted per-user data, and preserves `lastOrg` per user and the device token.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -107,6 +108,21 @@ export function tokenFields(accessToken?: string | null, expiresInSec?: number |
     : { accessToken: token };
 }
 
+/**
+ * What goes into the persisted blob (AsyncStorage / localStorage).
+ *
+ * Phones keep the bearer token OUT of plain storage: it lives in the Keychain / Keystore (expo-secure-store) and is merged back after
+ * hydration. A BROWSER has no secure store (expo-secure-store has no web implementation: nothing can be saved or read back), so on the
+ * web the token stays in the persisted session, exactly as before. Without this, a page refresh restored the session WITHOUT its token,
+ * the first request was answered 401 and the app signed the admin out with "Your session expired".
+ */
+export function persistedSession(session: Session | null, os: string = Platform.OS): Session | null {
+  if (!session) return null;
+  if (os === 'web') return session;
+  const { accessToken: _dropped, ...rest } = session;
+  return rest;
+}
+
 // ─── store ─────────────────────────────────────────────────────────────────────────────────────
 
 interface AuthState {
@@ -122,13 +138,10 @@ export const useAuthStore = create<AuthState>()(
       name: STORAGE_KEYS.auth,
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      // accessToken is intentionally excluded — it is stored in expo-secure-store (iOS Keychain / Android Keystore)
-      // and merged back after hydration in onRehydrateStorage. Never persist it in unencrypted AsyncStorage.
-      partialize: (state) => {
-        if (!state.session) return { session: null };
-        const { accessToken: _dropped, ...rest } = state.session;
-        return { session: rest };
-      },
+      // Phones: accessToken is intentionally NOT persisted here, it is kept in expo-secure-store (iOS Keychain / Android Keystore) and
+      // merged back after hydration in onRehydrateStorage. Web: there is no secure store, so the token stays in the persisted session
+      // (see persistedSession).
+      partialize: (state) => ({ session: persistedSession(state.session) }),
       merge: (persisted, current) => ({
         ...current,
         session: sanitizeSession((persisted as { session?: unknown } | undefined)?.session),
