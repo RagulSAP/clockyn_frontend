@@ -157,3 +157,19 @@ Reading order for a new owner: `docs/MIGRATION_COVERAGE.md`, then `docs/DEFERRED
 - **Unit / component** — `npm test` (jest-expo, `@testing-library/react-native`). Tests are colocated as `*.test.ts(x)` or in `__tests__/` folders; only files matching `*.test.*` are collected, so shared helpers (for example `src/api/testUtils/apiMock.ts`) live in `testUtils` folders. `AsyncStorage` is mocked globally in `jest.setup.ts`.
 - **Static gates** — `npm run verify`, `npm run check:routes`.
 - **E2E (web)** — Playwright against a mock backend lives in `e2e/` and is excluded from the Jest run.
+
+
+npm install
+npx playwright install chromium
+
+npm run e2e:build
+
+npm run e2e:mock      # fake backend on http://127.0.0.1:8787
+node e2e/serve.js     # the built web app on http://127.0.0.1:8788
+
+
+Role	Mobile number	Name
+Admin	9000000001	Anita Desai
+Manager	9000000002	Meera Iyer
+Staff	9000000003	Aarav Sharma
+Field staff	9000000004	Bhavna Rao
