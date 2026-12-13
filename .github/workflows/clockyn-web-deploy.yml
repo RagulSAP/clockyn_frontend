@@ -25,7 +25,8 @@ jobs:
       - name: Set Up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Expo 58 / React Native 0.88 / Metro 0.87 need Node ^22.13 or newer (Node 20 fails the web export)
+          node-version: 22
           cache: npm
 
       - name: Install Dependencies
