@@ -3,7 +3,7 @@ title: Broadcasts: send a marketing message to the app
 summary: How to write a broadcast (picture and link optional), pick who gets it with filters, send it now or schedule it in Indian time, follow read and unread counts, edit, cancel or delete it.
 category: Billing & growth
 audience: operator
-tags: broadcast, marketing, notification, push, offer, new year, announcement, filters, audience, schedule, read, unread, edit, delete, recipients
+tags: broadcast, marketing, export, excel, pdf, report, notification, push, offer, new year, announcement, filters, audience, schedule, read, unread, edit, delete, recipients
 page: broadcasts.html
 updated: 2026-12-13
 related: referrals-c2c, subscriptions-and-plans, live-chat, roles-and-permissions
@@ -37,6 +37,7 @@ Under **Delivery** choose **Send now**, or **Schedule for later** and pick a dat
 Each row shows the status (Scheduled, Sending, Sent, Missed or Cancelled), the audience, the time, the recipients, how many read it and how many have not (with a read-rate bar), and how many pushes failed or had no device. While something is Sending the list refreshes by itself. A Missed broadcast was more than 6 hours late and was not sent.
 
 - **View recipients** lists the people, with tabs All, Read, Unread, Failed and No device, a search box and paging.
+- **Export** (on every message that has recipients) downloads one file as **Excel (.xlsx)** or **PDF**. It holds the message (title, text, link, who it was sent to), the filters that were used, the result counts (recipients, read, unread, read rate, sent, failed, no device) and every recipient with company, name, role, mobile, e-mail, notification status, and read or unread with the time. The Excel file also has separate Read and Unread sheets. The PDF cannot draw emoji or non-Latin letters (they show as ?); the Excel file keeps the full text. The file is built in your browser, so a very long list can take a moment.
 - **Edit** opens the message in Compose. If it was already sent, saving sends the notification again to the same people and marks it unread for them; the audience cannot change. A scheduled, missed or cancelled message can change everything and be sent now or scheduled again.
 - **Cancel schedule** stops a scheduled message. It stays in the list as Cancelled.
 - **Delete** removes it from the list and from the app inbox. A notification that has already reached a phone cannot be taken back.

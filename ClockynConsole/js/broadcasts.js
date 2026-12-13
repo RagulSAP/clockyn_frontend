@@ -45,7 +45,11 @@
     ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
-    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    sheet: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+    filetext: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>'
   };
   function ico(name, cls) { return '<svg class="ico ' + (cls || 'ico-sm') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
 
@@ -1071,6 +1075,9 @@
       '<div>' + whenBlock(b) + '</div><div>' + statsBlock(b) + '</div>' +
       '<div class="bc-actions">' +
       (rec || b.status === 'sent' || b.status === 'sending' ? '<button type="button" class="btn btn-ghost" data-act="recipients" data-id="' + id + '">' + ico('eye') + 'View recipients</button>' : '') +
+      (rec || b.status === 'sent' ? '<div class="export-wrap"><button type="button" class="btn btn-ghost" data-act="export-toggle" data-id="' + id + '" aria-haspopup="true" aria-expanded="false"' + (busy ? ' disabled title="It is being sent right now. Export it when sending has finished."' : '') + '>' + ico('download') + 'Export' + ico('chevron') + '</button>' +
+        '<div class="export-menu" role="menu"><button type="button" role="menuitem" data-act="export-xlsx" data-id="' + id + '">' + ico('sheet') + 'Excel (.xlsx)</button>' +
+        '<button type="button" role="menuitem" data-act="export-pdf" data-id="' + id + '">' + ico('filetext') + 'PDF</button></div></div>' : '') +
       '<button type="button" class="btn btn-ghost" data-act="edit" data-id="' + id + '"' + (busy ? ' disabled title="It is being sent right now. Edit it when sending has finished."' : '') + '>' + ico('pencil') + 'Edit</button>' +
       (b.status === 'scheduled' ? '<button type="button" class="btn btn-ghost" data-act="cancel" data-id="' + id + '">' + ico('ban') + 'Cancel schedule</button>' : '') +
       '<button type="button" class="btn btn-ghost btn-danger-ghost" data-act="delete" data-id="' + id + '">' + ico('trash') + 'Delete</button></div></li>';
@@ -1129,12 +1136,244 @@
   }
   function findItem(id) { return S.list.items.filter(function (b) { return b.broadcast_id === id; })[0]; }
 
+  /* ───────────────────────── export (Excel / PDF) ─────────────────────────
+   * One file per sent message: the message, the filters that were used, the result counts and EVERY recipient with their notification
+   * and read state. Built in the browser (SheetJS + jsPDF + AutoTable, like the other console pages) from GET /{id} and the paged
+   * GET /{id}/recipients, so it always matches what the recipients window shows. */
+  var EXPORT_PAGE = 500, EXPORT_MAX = 200000;
+  var PUSH_LABEL = { sent: 'Sent', failed: 'Failed', no_device: 'No device' };
+  var exporting = {};
+
+  function closeExportMenus(except) {
+    Array.prototype.forEach.call(document.querySelectorAll('.export-menu.open'), function (m) {
+      if (m === except) return;
+      m.classList.remove('open');
+      var t = m.parentNode && m.parentNode.querySelector('[data-act="export-toggle"]');
+      if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  }
+  function toggleExportMenu(btn) {
+    var menu = btn.parentNode.querySelector('.export-menu'), open = !menu.classList.contains('open');
+    closeExportMenus(open ? menu : null);
+    menu.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { var first = menu.querySelector('button'); if (first) first.focus(); }
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.export-wrap')) closeExportMenus(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var open = document.querySelector('.export-menu.open');
+    if (!open) return;
+    var t = open.parentNode.querySelector('[data-act="export-toggle"]');
+    closeExportMenus();
+    if (t) t.focus();
+  });
+
+  function fetchAllRecipients(id, onProgress) {
+    var items = [], total = null;
+    function next() {
+      return api('GET', '/' + encodeURIComponent(id) + '/recipients?state=all&limit=' + EXPORT_PAGE + '&offset=' + items.length).then(function (d) {
+        var page = (d && Array.isArray(d.items)) ? d.items : [];
+        if (total === null) total = Number(d && d.total || 0);
+        items = items.concat(page);
+        if (onProgress) onProgress(items.length, total);
+        if (page.length && items.length < total && items.length < EXPORT_MAX) return next();
+        return { items: items, total: total };
+      });
+    }
+    return next();
+  }
+
+  /* a readable name for a stored filter key (a district key is "state|district": never show the raw key) */
+  function exportLabel(key, k) {
+    var l = labelOf(key, k);
+    if (String(l) === String(k) && String(k).indexOf('|') > 0) l = String(k).split('|').slice(1).join('|');
+    return l;
+  }
+  /* EVERY filter that was used, in full (the on-screen summary shortens long lists) */
+  function filterRowsFull(f) {
+    f = f && typeof f === 'object' ? f : {};
+    var rows = [];
+    var list = function (v) { return Array.isArray(v) ? v.filter(function (x) { return x !== 'ALL' && x !== null && x !== undefined && x !== ''; }) : []; };
+    var names = function (key, v) { return list(v).map(function (k) { return exportLabel(key, k); }).join(', '); };
+    rows.push(['Clients', ORG_STATUS_LABEL[f.org_status || 'active'] || String(f.org_status)]);
+    if (list(f.states).length) rows.push(['State', names('states', f.states)]);
+    if (list(f.districts).length) rows.push(['District', names('districts', f.districts)]);
+    if (list(f.pincodes).length) rows.push(['Pincode', names('pincodes', f.pincodes)]);
+    if (list(f.plan_states).length) rows.push(['Plan state', list(f.plan_states).map(function (k) { return PLAN_STATE_LABEL[k] || k; }).join(', ')]);
+    if (list(f.plan_ids).length) rows.push(['Plan', list(f.plan_ids).map(planLabel).join(', ')]);
+    if (isInt(f.ends_within_days)) rows.push(['Plan ends within', f.ends_within_days + ' days']);
+    if (isInt(f.expired_within_days)) rows.push(['Plan ended in the last', f.expired_within_days + ' days']);
+    if (f.has_paid === 'yes') rows.push(['Payments', 'Has paid before']); else if (f.has_paid === 'no') rows.push(['Payments', 'Never paid']);
+    if (isInt(f.registered_within_days)) rows.push(['Registered in the last', f.registered_within_days + ' days']);
+    if (f.registered_from) rows.push(['Registered from', f.registered_from]);
+    if (f.registered_to) rows.push(['Registered until', f.registered_to]);
+    if (isInt(f.active_within_days)) rows.push(['Active in the last', f.active_within_days + ' days']);
+    if (isInt(f.inactive_for_days)) rows.push(['No activity for', f.inactive_for_days + ' days']);
+    if (isInt(f.staff_min) && isInt(f.staff_max)) rows.push(['Number of staff', f.staff_min + ' to ' + f.staff_max]);
+    else if (isInt(f.staff_min)) rows.push(['Number of staff', f.staff_min + ' or more']);
+    else if (isInt(f.staff_max)) rows.push(['Number of staff', 'up to ' + f.staff_max]);
+    if (isInt(f.branches_min)) rows.push(['Branches', f.branches_min + ' or more']);
+    if (list(f.business_categories).length) rows.push(['Business category', names('business_categories', f.business_categories)]);
+    if (f.has_gst === 'yes') rows.push(['GST', 'With GST number']); else if (f.has_gst === 'no') rows.push(['GST', 'Without GST number']);
+    if (f.referral === 'referred') rows.push(['Referral', 'Joined by referral']); else if (f.referral === 'not_referred') rows.push(['Referral', 'Not referred']);
+    if (f.field_staff === 'yes') rows.push(['Staff type', 'Field staff only']); else if (f.field_staff === 'no') rows.push(['Staff type', 'Office staff only']);
+    if (list(f.platforms).length) rows.push(['Platform', list(f.platforms).map(function (p) { return p === 'ios' ? 'iOS' : p === 'android' ? 'Android' : p; }).join(', ')]);
+    if (f.only_with_device === true) rows.push(['Device', 'Has a device that can get notifications']);
+    if (list(f.app_versions).length) rows.push(['App version', names('app_versions', f.app_versions)]);
+    if (list(f.install_sources).length) rows.push(['Installed from', names('install_sources', f.install_sources)]);
+    if (list(f.include_org_ids).length) rows.push(['Only these organisation IDs', list(f.include_org_ids).join(', ')]);
+    if (list(f.exclude_org_ids).length) rows.push(['Left out organisation IDs', list(f.exclude_org_ids).join(', ')]);
+    if (rows.length === 1) rows.push(['Other filters', 'None: ' + (f.org_status === 'inactive' ? 'every inactive client' : f.org_status === 'all' ? 'every client' : 'every active client') + ' matched']);
+    return rows;
+  }
+
+  function exportModel(b, recips) {
+    var rows = recips.items, total = rows.length;
+    var read = 0, cnt = { sent: 0, failed: 0, no_device: 0, pending: 0 };
+    rows.forEach(function (r) {
+      if (r.read_at) read++;
+      if (r.push_status === 'sent' || r.push_status === 'failed' || r.push_status === 'no_device') cnt[r.push_status]++; else cnt.pending++;
+    });
+    var st = STATUS[b.status] ? STATUS[b.status].label : String(b.status || '');
+    var message = [
+      ['Title', b.title || ''],
+      ['Message', b.body || ''],
+      ['Link', b.link_url || 'None'],
+      ['Link button label', b.link_url ? (b.link_label || 'Open link') : 'None'],
+      ['Picture', b.image_url || b.image_key ? 'Yes' : 'No'],
+      ['Sent to', ROLE_LABEL[b.audience_role] || b.audience_role || ''],
+      ['Status', st],
+      ['Created by', b.created_by || ''],
+      ['Scheduled for', b.scheduled_at ? fmtIST(b.scheduled_at) : 'Sent straight away'],
+      ['Last sent', b.last_sent_at ? fmtIST(b.last_sent_at) : 'Not sent'],
+      ['Times sent', Number(b.send_count || 0) > 1 ? b.send_count + ' (edited and sent again)' : String(Number(b.send_count || 0))]
+    ];
+    var complete = total >= Number(recips.total || 0);
+    var result = [
+      ['Recipients', total], ['Read', read], ['Unread', total - read], ['Read rate', (total ? Math.round(100 * read / total) : 0) + '%'],
+      ['Notification sent', cnt.sent], ['Failed', cnt.failed], ['No device', cnt.no_device], ['Pending', cnt.pending]
+    ];
+    var cols = ['#', 'Company', 'Name', 'Role', 'Mobile', 'Email', 'Notification', 'Sent at (IST)', 'Read status', 'Read at (IST)'];
+    var ist = function (v) { return fmtIST(v).replace(/ IST$/, ''); };            /* the column headings already say (IST) */
+    var line = function (r, i) {
+      return [i + 1, r.org_name || '', r.name || '', ROLE_NAME[r.role_id] || '', r.mobile_number || '', r.email || '', PUSH_LABEL[r.push_status] || 'Pending',
+        ist(r.pushed_at), r.read_at ? 'Read' : 'Unread', ist(r.read_at)];
+    };
+    return { b: b, message: message, result: result, filters: filterRowsFull(b.filters), cols: cols, complete: complete, total: Number(recips.total || 0),
+      all: rows.map(line), read: rows.filter(function (r) { return r.read_at; }).map(line), unread: rows.filter(function (r) { return !r.read_at; }).map(line), counts: result };
+  }
+  function exportFileName(b) {
+    var t = String(b.title || 'message').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) || 'message';
+    return 'Broadcast - ' + t + ' - ' + istDateStr(Date.now());
+  }
+
+  function buildExcel(m) {
+    var now = fmtIST(new Date().toISOString());
+    var summary = [['Clockyn broadcast report'], ['Exported on', now], [], ['MESSAGE']].concat(m.message).concat([[], ['RESULT']]).concat(m.result)
+      .concat(m.complete ? [] : [['Note', 'Only the first ' + num(EXPORT_MAX) + ' of ' + num(m.total) + ' recipients are in this file.']])
+      .concat([[], ['FILTERS USED']]).concat(m.filters);
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet(summary);
+    ws['!cols'] = [{ wch: 30 }, { wch: 100 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+    var widths = [{ wch: 5 }, { wch: 30 }, { wch: 24 }, { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 14 }, { wch: 24 }, { wch: 12 }, { wch: 24 }];
+    [['All recipients', m.all], ['Read', m.read], ['Unread', m.unread]].forEach(function (sh) {
+      var rows = sh[1].map(function (r, i) { var c = r.slice(); c[0] = i + 1; return c; });
+      var s = XLSX.utils.aoa_to_sheet([m.cols].concat(rows));
+      s['!cols'] = widths;
+      s['!autofilter'] = { ref: 'A1:' + String.fromCharCode(64 + m.cols.length) + Math.max(1, rows.length + 1) };
+      XLSX.utils.book_append_sheet(wb, s, sh[0]);
+    });
+    XLSX.writeFile(wb, exportFileName(m.b) + '.xlsx');
+  }
+
+  /* the PDF fonts only know Latin letters: smart quotes, dashes and the rupee sign are mapped, anything else (emoji, Tamil, Hindi ...) becomes "?" */
+  function pdfSafe(s, flag) {
+    var o = String(s == null ? '' : s).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '\uFFFD').replace(/[\u00a0\u2007\u2009\u202f]/g, ' ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/\u20b9/g, 'Rs.').replace(/\u2022/g, '-');
+    var unsupported = /[^\x09\x0A\x0D\x20-\x7E\xA1-\xFF]/g;
+    if (flag && unsupported.test(o)) flag.changed = true;
+    return o.replace(unsupported, '?');
+  }
+  function buildPdf(m) {
+    var doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40, flag = { changed: false };
+    var t = function (s) { return pdfSafe(s, flag); };
+    var head = { fillColor: [30, 40, 60], textColor: 255, fontStyle: 'bold' };
+    var margin = { left: M, right: M, bottom: 54 };
+    doc.setFontSize(17); doc.setTextColor(30, 30, 30); doc.text('Broadcast report', M, 42);
+    doc.setFontSize(10); doc.setTextColor(110, 110, 110);
+    doc.text(doc.splitTextToSize(t(m.b.title || '') + '   |   Exported ' + fmtIST(new Date().toISOString()), W - 2 * M), M, 58);
+    var y = 72;
+    var kv = function (title, rows) {
+      doc.autoTable({ startY: y, head: [[{ content: title, colSpan: 2 }]], body: rows.map(function (r) { return [t(r[0]), t(r[1])]; }), theme: 'grid',
+        styles: { fontSize: 9, cellPadding: 4, overflow: 'linebreak', lineColor: [220, 224, 230] }, headStyles: head,
+        columnStyles: { 0: { cellWidth: 150, fontStyle: 'bold', fillColor: [245, 247, 250] } }, margin: margin });
+      y = doc.lastAutoTable.finalY + 14;
+    };
+    kv('Message', m.message);
+    doc.autoTable({ startY: y, head: [m.counts.map(function (r) { return t(r[0]); })], body: [m.counts.map(function (r) { return t(r[1]); })], theme: 'grid',
+      styles: { fontSize: 11, cellPadding: 6, halign: 'center', lineColor: [220, 224, 230] }, headStyles: head, margin: margin });
+    y = doc.lastAutoTable.finalY + 14;
+    kv('Filters used', m.filters);
+    if (y > H - 130) { doc.addPage(); y = 44; }
+    doc.setFontSize(12); doc.setTextColor(30, 30, 30);
+    doc.text('Recipients (' + num(m.all.length) + (m.complete ? '' : ' of ' + num(m.total)) + ')', M, y + 6);
+    doc.autoTable({ startY: y + 14, head: [m.cols.map(t)], body: m.all.map(function (r) { return r.map(function (c, i) { return i === 0 ? c : t(c) || '-'; }); }),
+      styles: { fontSize: 7.5, cellPadding: 3.5, overflow: 'linebreak' }, headStyles: head, alternateRowStyles: { fillColor: [245, 247, 250] }, margin: margin,
+      columnStyles: { 0: { cellWidth: 24 }, 1: { cellWidth: 108 }, 2: { cellWidth: 88 }, 3: { cellWidth: 44 }, 4: { cellWidth: 60 }, 5: { cellWidth: 126 }, 6: { cellWidth: 52 }, 7: { cellWidth: 84 }, 8: { cellWidth: 50 }, 9: { cellWidth: 84 } }, showHead: 'everyPage',
+      didParseCell: function (d) {
+        if (d.section === 'body' && d.column.index === 8) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.textColor = d.cell.raw === 'Read' ? [22, 128, 60] : [180, 83, 9]; }
+      } });
+    var n = doc.internal.getNumberOfPages();
+    for (var i = 1; i <= n; i++) {
+      doc.setPage(i); doc.setFontSize(8); doc.setTextColor(130, 130, 130);
+      doc.text('Clockyn broadcast report', M, H - 18);
+      doc.text('Page ' + i + ' of ' + n, W - M, H - 18, { align: 'right' });
+      if (i === n && (flag.changed || !m.complete)) {
+        var note = (flag.changed ? 'Some characters (emoji or non-Latin letters) cannot be shown in a PDF and appear as "?". The Excel file has the full text. ' : '') +
+          (m.complete ? '' : 'Only the first ' + num(EXPORT_MAX) + ' of ' + num(m.total) + ' recipients are listed.');
+        doc.text(doc.splitTextToSize(note, W - 2 * M), M, H - 34);
+      }
+    }
+    doc.save(exportFileName(m.b) + '.pdf');
+  }
+
+  function runExport(item, kind, menuBtn) {
+    var id = item.broadcast_id;
+    if (exporting[id]) return;
+    var lib = kind === 'xlsx' ? (typeof XLSX !== 'undefined') : (typeof jspdf !== 'undefined' && jspdf && jspdf.jsPDF && typeof jspdf.jsPDF.API.autoTable === 'function');
+    closeExportMenus();
+    if (!lib) { showToast('The export tool could not be loaded. Check your internet connection, reload the page and try again.', false); return; }
+    var toggle = menuBtn.closest('.export-wrap').querySelector('[data-act="export-toggle"]');
+    exporting[id] = true; toggle.disabled = true; toggle.classList.add('is-loading');
+    showToast('Preparing the ' + (kind === 'xlsx' ? 'Excel' : 'PDF') + ' file…', true);
+    var optsP = S.opts ? Promise.resolve() : loadOptions();
+    optsP.then(function () { return api('GET', '/' + encodeURIComponent(id)); }).then(function (b) {
+      b = b || {};
+      if (!b.broadcast_id) b.broadcast_id = id;
+      return fetchAllRecipients(id, function (have, total) { if (total > EXPORT_PAGE) showToast('Preparing the file… ' + num(have) + ' of ' + num(total) + ' recipients', true); })
+        .then(function (r) {
+          var m = exportModel(b, r);
+          if (kind === 'xlsx') buildExcel(m); else buildPdf(m);
+          showToast((kind === 'xlsx' ? 'Excel' : 'PDF') + ' file downloaded (' + plural(m.all.length, 'recipient', 'recipients') + ').', true);
+        });
+    }).catch(function (e) {
+      showToast(e && e.status === 404 ? 'This broadcast no longer exists.' : 'Could not create the file: ' + (e && e.message ? e.message : 'unknown error'), false);
+      if (e && e.status === 404) loadList({ silent: true });
+    }).then(function () { delete exporting[id]; toggle.disabled = false; toggle.classList.remove('is-loading'); });
+  }
+
   function onListClick(e) {
     var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
     if (!btn || btn.disabled) return;
     var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id'), item = findItem(id);
     if (!item) return;
     if (act === 'recipients') openRecipients(item, btn);
+    else if (act === 'export-toggle') toggleExportMenu(btn);
+    else if (act === 'export-xlsx') runExport(item, 'xlsx', btn);
+    else if (act === 'export-pdf') runExport(item, 'pdf', btn);
     else if (act === 'edit') startEdit(id, btn);
     else if (act === 'cancel') confirmCancel(item, btn);
     else if (act === 'delete') confirmDelete(item, btn);

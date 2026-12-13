@@ -7,6 +7,10 @@
   <meta name="color-scheme" content="light dark" />
   <script src="../js/theme.js"></script>
   <link rel="stylesheet" href="../css/dashboard.css" />
+  <!-- Excel / PDF export of a sent message (same libraries as the other console pages; the file is built in the browser) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     /* ── icons (Lucide, inline) ── */
     .ico { width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
@@ -246,6 +250,10 @@
     .bc-actions .btn { height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-sm); gap: 6px; }
     .bc-actions .btn-danger-ghost { color: var(--danger); }
     .bc-actions .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+    .bc-actions .export-wrap { position: relative; display: inline-flex; }
+    .bc-actions .export-menu { left: 0; right: auto; top: calc(100% + 6px); }
+    .bc-actions .export-menu button .ico { color: var(--text-muted); }
+    .bc-actions .export-wrap .btn[aria-expanded="true"] { background: var(--surface-muted); }
     .bc-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
     .bc-pager .btns { display: flex; gap: 8px; }
     .sk-stack { display: grid; gap: 18px; padding: 24px 20px; }
@@ -299,6 +307,8 @@
       .page-header-actions { width: 100%; }
       .cf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .bc-actions .btn { flex: 1 1 auto; justify-content: center; }
+      .bc-actions .export-wrap { flex: 1 1 auto; }
+      .bc-actions .export-wrap > .btn { width: 100%; justify-content: center; }
       .rc-box thead { display: none; }
       .rc-table, .rc-table tbody { display: block; width: 100%; }
       .rc-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; }

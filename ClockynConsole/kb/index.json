@@ -1717,6 +1717,10 @@
       "tags": [
         "broadcast",
         "marketing",
+        "export",
+        "excel",
+        "pdf",
+        "report",
         "notification",
         "push",
         "offer",
@@ -1797,7 +1801,7 @@
           "id": "why-does-the-number-change-between-the-preview-and-the-send"
         }
       ],
-      "words": 866,
+      "words": 976,
       "order": 18
     },
     {

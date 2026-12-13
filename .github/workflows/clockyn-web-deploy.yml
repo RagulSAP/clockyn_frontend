@@ -30,7 +30,8 @@ jobs:
           cache: npm
 
       - name: Install Dependencies
-        run: npm ci
+        # Errors only: hides the npm "deprecated" notices of build / test tools and skips the audit and funding lines.
+        run: npm ci --no-audit --no-fund --loglevel=error
 
       - name: Build Web App
         env:
