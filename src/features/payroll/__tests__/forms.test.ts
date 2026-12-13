@@ -146,7 +146,7 @@ describe('bonus form', () => {
   });
 });
 
-describe('count basis form', () => {
+describe('target basis form', () => {
   const items = [count('a', '1', 10, 5, 100), count('b', '2', 20, 8, 250.5)];
   const ctx = { items, editing: null };
 

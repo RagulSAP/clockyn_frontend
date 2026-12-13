@@ -78,3 +78,20 @@ describe('createOpenDeduper', () => {
     expect(isDup(msg({ type: 'a' }, { messageId: '2' }))).toBe(false);
   });
 });
+
+describe('resolveTapTarget: broadcasts', () => {
+  const data = { type: 'broadcast', broadcast_id: 'bc-9' };
+  it('opens the message in the area of the role, for every role', () => {
+    expect(resolveTapTarget({ data }, { roleId: 1 })).toEqual({ route: routes.admin.updates.detail, params: { id: 'bc-9' } });
+    expect(resolveTapTarget({ data }, { roleId: 2 })).toEqual({ route: routes.staff.updates.detail, params: { id: 'bc-9' } });
+    expect(resolveTapTarget({ data }, { roleId: 3 })).toEqual({ route: routes.staff.updates.detail, params: { id: 'bc-9' } });
+  });
+  it('a tap while signed out opens nothing (sign in first)', () => {
+    expect(resolveTapTarget({ data }, null)).toBeNull();
+  });
+  it('the cold-start and the local re-display of the same push are one tap', () => {
+    const isDup = createOpenDeduper();
+    expect(isDup(msg(data, { messageId: 'fcm-1' }))).toBe(false);
+    expect(isDup(msg(data, { messageId: 'fcm-1', source: 'local' }))).toBe(true);
+  });
+});

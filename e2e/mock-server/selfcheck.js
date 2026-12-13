@@ -351,6 +351,19 @@ async function main() {
   await call('GET', `/live-chat/messages/${ORG}?user_id=${ADM}`, { check: (j) => (j.status === 'closed' && j.messages.length === 2 ? null : 'closed thread with 2 messages') });
   await call('POST', '/live-chat/send', { body: { org_id: ORG, user_id: ADM, message: 'Still there?' }, check: isOk });
   await call('GET', `/live-chat/messages/${ORG}?user_id=${ADM}`, { check: (j) => (j.status === 'open' ? null : 'an org message reopens the thread') });
+  // marketing broadcasts ("Offers & Updates"): every role reads its own inbox
+  await call('GET', `/broadcasts/unread-count?user_id=${STF}&org_id=${ORG}`, { check: (j) => (j.unread === 2 ? null : `2 unread expected, got ${j.unread}`) });
+  await call('GET', '/broadcasts/unread-count?user_id=nobody&org_id=' + ORG, { expect: 403 });
+  const inbox1 = await call('GET', `/broadcasts/inbox?user_id=${STF}&org_id=${ORG}&limit=2`, { check: (j) => (j.items.length === 2 && j.next_before_id && j.items[0].read === false && j.items[0].image_url && j.items[0].link_url ? null : 'first page (newest first, next_before_id, picture + link on the newest)') });
+  await call('GET', `/broadcasts/inbox?user_id=${STF}&org_id=${ORG}&limit=30&before_id=${inbox1 && inbox1.next_before_id}`, { check: (j) => (j.items.length === 3 && j.next_before_id === null && j.items.some((x) => x.edited) ? null : 'second page (3 older messages, one edited, no more pages)') });
+  await call('PUT', '/broadcasts/read', { body: { user_id: STF, org_id: ORG, broadcast_id: inbox1 && inbox1.items[0].broadcast_id }, check: isOk });
+  await call('PUT', '/broadcasts/read', { body: { user_id: STF, org_id: ORG, broadcast_id: 'unknown' }, expect: 404 });
+  await call('PUT', '/broadcasts/read-all', { body: { user_id: STF, org_id: ORG }, check: (j) => (j.success && j.updated === 1 ? null : `read-all updated 1 expected, got ${j.updated}`) });
+  await call('GET', `/broadcasts/unread-count?user_id=${ADM}&org_id=${ORG}`, { check: (j) => (j.unread === 2 ? null : 'another user keeps its own read state') });
+  await call('POST', '/__test/broadcasts/inject', { body: { title: 'Selfcheck', audience_role: 'admins' }, check: (j) => (j.ok && j.recipients === 1 ? null : 'inject reaches the admins only') });
+  await call('GET', `/broadcasts/unread-count?user_id=${STF}&org_id=${ORG}`, { check: (j) => (j.unread === 0 ? null : 'staff is not in an admins-only audience') });
+  await call('POST', '/__test/broadcasts/clear', { body: {}, check: (j) => (j.ok ? null : 'clear') });
+  await call('GET', `/broadcasts/inbox?user_id=${ADM}&org_id=${ORG}`, { check: (j) => (j.items.length === 0 && j.next_before_id === null ? null : 'empty inbox') });
   await call('GET', '/version/check?platform=android&version=1.0.0', { check: (j) => (j.update_required === false ? null : 'ver') });
   await call('POST', '/company/suggest-feature', { body: { org_id: ORG, subject: 's', content: 'c', company_name: 'x', user_email: 'a@b.test' }, check: isOk });
   await call('POST', `/company/request-deletion/${ADM}`, { check: isOk });

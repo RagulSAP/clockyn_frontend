@@ -38,6 +38,8 @@ export const IDS: {
   pendingShift: string;
   pendingDevice: string;
   announcement: string;
+  broadcast: string;
+  broadcastEdited: string;
 } = raw.IDS;
 export const GEO: { latitude: number; longitude: number } = raw.GEO;
 

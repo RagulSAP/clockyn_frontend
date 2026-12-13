@@ -6,7 +6,7 @@ import { findDuplicate } from './templates';
 const INVALID = 'Must be a valid number';
 
 /* ------------------------------------------------------------------------------------------------ */
-/* Count basis                                                                                       */
+/* Target basis                                                                                       */
 /* ------------------------------------------------------------------------------------------------ */
 
 export interface CountFormValues {

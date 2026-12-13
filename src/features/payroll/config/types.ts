@@ -55,7 +55,7 @@ export interface AssignConfig<T extends TemplateBase> {
 
 /**
  * Everything that differs between the six "numbered template" screens (daily wages, hourly charges, overtime, bonus,
- * count basis, turnover basis). `TemplateListScreen` renders the shared page from one of these.
+ * target basis, turnover basis). `TemplateListScreen` renders the shared page from one of these.
  */
 export interface TemplateTypeConfig<T extends TemplateBase, F extends object> {
   kind: PayrollKind;

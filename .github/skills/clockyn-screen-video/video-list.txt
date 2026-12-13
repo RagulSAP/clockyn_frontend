@@ -219,7 +219,7 @@ V28  Where do I get help? (FAQ, videos, live chat and feature requests)
 LATER / ONLY IF ASKED (do not make now)
 =============================================================================================
   - Staff Location live map and field-staff trail (needs real GPS data)
-  - Overtime and count-basis / turnover payroll types in detail
+  - Overtime and target-basis / turnover payroll types in detail
   - Reports in detail: Late Report, Overtime Report, Employee Shifts report, Employee Details
   - Company profile edit, theme (Light / Dark / System), account deletion request, privacy policy
   - Bulk staff import, multiple companies

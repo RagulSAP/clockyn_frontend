@@ -177,6 +177,34 @@ export class MockClient {
     }
   }
 
+  /**
+   * Marketing broadcast sent from the console to this tenant's users ("Offers & Updates"). `count` > 1 adds "title 1".."title n".
+   * Default audience: everyone; `audience_role` 'admins' | 'admins_managers' | 'everyone', or explicit `user_ids`.
+   */
+  injectBroadcast(opts: { title?: string; body?: string; image?: boolean; link_url?: string; link_label?: string; edited?: boolean; read?: boolean; audience_role?: 'admins' | 'admins_managers' | 'everyone'; user_ids?: string[]; count?: number } = {}): Promise<{ ok: boolean; items: { broadcast_id: string; title: string }[]; recipients: number }> {
+    return this.call('POST', '/__test/broadcasts/inject', opts);
+  }
+
+  /** A SENT broadcast is edited in the console: everybody gets it again as unread, flagged `edited`. */
+  editBroadcast(broadcastId: string, patch: { title?: string; body?: string; image?: boolean; link_url?: string; link_label?: string } = {}): Promise<{ ok: boolean }> {
+    return this.call('POST', '/__test/broadcasts/edit', { broadcast_id: broadcastId, ...patch });
+  }
+
+  /** A broadcast is deleted in the console: it leaves every inbox. */
+  removeBroadcast(broadcastId: string): Promise<{ ok: boolean }> {
+    return this.call('POST', '/__test/broadcasts/remove', { broadcast_id: broadcastId });
+  }
+
+  /** No broadcasts at all (empty inbox). */
+  clearBroadcasts(): Promise<{ ok: boolean }> {
+    return this.call('POST', '/__test/broadcasts/clear', {});
+  }
+
+  /** Server-side view of the broadcasts and the read state (`read_at`) of every recipient row, or of one user's. */
+  broadcasts(userId?: string): Promise<{ items: { broadcast_id: string; title: string; deleted: boolean }[]; rows: { id: number; broadcast_id: string; user_id: string; read_at: string | null }[] }> {
+    return this.call('GET', `/__test/broadcasts${userId ? `?user_id=${encodeURIComponent(userId)}` : ''}`);
+  }
+
   /** Push a WebSocket frame to one user's open socket(s): `mock.push('adm-0001', { type: 'request_submitted' })`. */
   push(userId: string | string[], event: unknown): Promise<{ delivered: number; targets: number }> {
     return this.call('POST', '/__test/push', Array.isArray(userId) ? { userIds: userId, event } : { userId, event });

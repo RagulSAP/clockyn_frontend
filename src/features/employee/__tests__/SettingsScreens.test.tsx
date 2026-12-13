@@ -2,7 +2,7 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { companyApi } from '@/api';
+import { broadcastsApi, companyApi } from '@/api';
 import { ApiError, networkError, timeoutError } from '@/lib/api/errors';
 import { openAppSettings, getPermissionDetail, requestPermission } from '@/lib/platform/permissions';
 import { signOut } from '@/store/auth';
@@ -14,7 +14,7 @@ import { managerSession, renderScreen, routerPush, signInAs, staffSession, mockO
 
 jest.mock('expo-router', () => require('./harness').routerMock());
 jest.mock('@/components/layout', () => require('./harness').layoutMock());
-jest.mock('@/api', () => ({ companyApi: { deleteAccount: jest.fn() } }));
+jest.mock('@/api', () => ({ companyApi: { deleteAccount: jest.fn() }, broadcastsApi: { getUnreadCount: jest.fn() } }));
 jest.mock('@/lib/platform/permissions', () => ({
   getPermissionDetail: jest.fn(),
   requestPermission: jest.fn(),
@@ -28,6 +28,7 @@ jest.mock('@/store/auth', () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (broadcastsApi.getUnreadCount as jest.Mock).mockResolvedValue(0);
 });
 
 describe('StaffSettingsScreen', () => {
@@ -41,6 +42,28 @@ describe('StaffSettingsScreen', () => {
     expect(screen.getByText('More Options')).toBeTruthy();
     expect(screen.getByText('Logout')).toBeTruthy();
     expect(screen.queryByText('Admin Settings')).toBeNull();
+  });
+
+  it.each([
+    ['staff', staffSession],
+    ['a manager with no permissions at all', { ...managerSession, managerPermissions: [] }],
+  ])('%s: the Offers & Updates row is there (no permission needed), opens the staff list and shows the unread count', async (_label, session) => {
+    (broadcastsApi.getUnreadCount as jest.Mock).mockResolvedValue(4);
+    signInAs(session);
+    await renderScreen(<StaffSettingsScreen />);
+    expect(screen.getByText('Offers & Updates')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('row-updates-badge').props.accessibilityLabel).toBe('4'));
+    expect(screen.getByTestId('row-updates').props.accessibilityLabel).toBe('Offers & Updates, 4 unread');
+    await fireEvent.press(screen.getByTestId('row-updates'));
+    expect(routerPush).toHaveBeenLastCalledWith('/staff/updates');
+    expect(broadcastsApi.getUnreadCount).toHaveBeenCalledWith(session.userId, session.orgId);
+  });
+
+  it('has no badge when there is nothing unread', async () => {
+    signInAs(staffSession);
+    await renderScreen(<StaffSettingsScreen />);
+    await waitFor(() => expect(broadcastsApi.getUnreadCount).toHaveBeenCalled());
+    expect(screen.queryByTestId('row-updates-badge')).toBeNull();
   });
 
   it('shows a manager exactly the granted shortcuts and opens sub-menus before navigating', async () => {

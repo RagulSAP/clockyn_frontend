@@ -143,7 +143,7 @@ V14  How do I add a bonus, an advance or an incentive?
      FLOW: Payroll > Bonus / Advance > pick staff > amount and note > save > it shows in that month's salary.
            Then Incentive and Overtime in one sentence each.
      CAN RECORD: yes     STATUS: DONE
-     FILES: C:\POC\clockyn_videos\week1-setup\V14-bonus-advance-incentive.mp4 (real app: an advance is added per person on Staff Details > Advance tab (Add Advance / View Advance), amount and date, no note field; Bonus, Overtime and Incentive are templates under Settings > Salary Structure > Incentive / OT / Bonus: Bonus = % of Basic Salary for a month and year, Overtime = duration plus amount, Incentive = Count Basis or Turnover Basis; each is then assigned to staff). Company shown as AuroCloud.
+     FILES: C:\POC\clockyn_videos\week1-setup\V14-bonus-advance-incentive.mp4 (real app: an advance is added per person on Staff Details > Advance tab (Add Advance / View Advance), amount and date, no note field; Bonus, Overtime and Incentive are templates under Settings > Salary Structure > Incentive / OT / Bonus: Bonus = % of Basic Salary for a month and year, Overtime = duration plus amount, Incentive = Target Basis or Turnover Basis; each is then assigned to staff). Company shown as AuroCloud.
 
 V15  How do I review my team's expense claims?
      SLUG: review-expenses     WHO: Admin     ROLE: admin     LENGTH: ~25 to 60 s      PRIORITY: P3
@@ -329,7 +329,7 @@ V29  Clockyn end-to-end walkthrough (admin setup > employee daily use > manager 
 LATER / ONLY IF ASKED (do not make now)
 =============================================================================================
   - Staff Location live map and field-staff trail (needs real GPS data)
-  - Overtime and count-basis / turnover payroll types in detail
+  - Overtime and target-basis / turnover payroll types in detail
   - Reports in detail: Late Report, Overtime Report, Employee Shifts report, Employee Details
   - Company profile edit, theme (Light / Dark / System), account deletion request, privacy policy
   - Bulk staff import, multiple companies

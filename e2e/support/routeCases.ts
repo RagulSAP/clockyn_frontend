@@ -17,6 +17,8 @@ export interface RouteCase {
   params?: RouteParams;
   /** Short note for the report. */
   note?: string;
+  /** Concrete URL to visit when `path` is a dynamic pattern such as `/admin/updates/[id]`. */
+  url?: string;
 }
 
 /** Flatten the registry into `[key, path]` pairs. */
@@ -78,6 +80,13 @@ export function roleFor(key: string, path: string): Role | null {
 
 /** One base case per registry path + the optional-parameter variants. */
 export function buildRouteCases(today: string): RouteCase[] {
-  const base: RouteCase[] = registryEntries().map(({ key, path }) => ({ key, path, role: roleFor(key, path), params: paramsFor(key, today) }));
+  const base: RouteCase[] = registryEntries().map(({ key, path }) => ({
+    key,
+    path,
+    role: roleFor(key, path),
+    params: paramsFor(key, today),
+    // dynamic segments (`[id]`) are filled with the seeded row the screen needs
+    ...(path.includes('[id]') ? { url: path.replace('[id]', IDS.broadcast) } : {}),
+  }));
   return [...base, ...variants(today)];
 }

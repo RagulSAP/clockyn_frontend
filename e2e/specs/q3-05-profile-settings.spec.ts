@@ -242,7 +242,7 @@ test.describe('manager shortcuts (role 2)', () => {
     ['Shift Management', null, '/admin/shifts'],
     ['Leads Management', 'Enter Leads', '/admin/crm/leads/edit'],
     ['Leads Management', 'Assign Leads', '/admin/crm/leads'],
-    ['Incentive Management', 'Count Basis', '/admin/payroll/count-basis'],
+    ['Incentive Management', 'Target Basis', '/admin/payroll/count-basis'],
     ['Incentive Management', 'Turnover Basis', '/admin/payroll/turnover'],
     ['Incentive Management', 'OT', '/admin/payroll/overtime'],
     ['Incentive Management', 'Bonus', '/admin/payroll/bonus'],

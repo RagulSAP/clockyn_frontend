@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Screen } from '@/components/layout';
-import { BottomSheet, Button, Card, ListItem, SectionHeader, SegmentedControl, useConfirm, useToast } from '@/components/ui';
+import { BottomSheet, Button, Card, CountBadge, Icon, ListItem, SectionHeader, SegmentedControl, useConfirm, useToast } from '@/components/ui';
+import { useBroadcastUnreadCount } from '@/features/broadcasts';
 import { getErrorMessage } from '@/lib/api/errors';
 import { routes, useAppRouter, type AppRoute } from '@/lib/navigation';
 import { signOut, useManagerPermissions, useRole } from '@/store/auth';
@@ -26,6 +27,7 @@ export default function StaffSettingsScreen() {
   const toast = useToast();
   const role = useRole();
   const permissions = useManagerPermissions();
+  const updates = useBroadcastUnreadCount();
   const { preference, setPreference } = useThemePreference();
   const [menu, setMenu] = useState<AdminShortcut | null>(null);
 
@@ -78,6 +80,22 @@ export default function StaffSettingsScreen() {
           <SectionHeader title="General Settings" />
           <Card padding={0}>
             <ListItem testID="row-profile" icon="user" iconTone="primary" title="Profile Settings" onPress={() => router.push(routes.staff.profile)} divider />
+            <ListItem
+              testID="row-updates"
+              icon="megaphone"
+              iconTone="primary"
+              title="Offers & Updates"
+              subtitle="News and offers from Clockyn"
+              right={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <CountBadge count={updates.count} testID="row-updates-badge" />
+                  <Icon name="chevron-right" size={18} color="textMuted" />
+                </View>
+              }
+              accessibilityLabel={updates.count > 0 ? `Offers & Updates, ${updates.count} unread` : 'Offers & Updates'}
+              onPress={() => router.push(routes.staff.updates.list)}
+              divider
+            />
             <ListItem testID="row-permissions" icon="shield-check" iconTone="primary" title="App Permissions" onPress={() => router.push(routes.staff.permissions)} divider />
             <ListItem testID="row-appearance" icon="palette" iconTone="primary" title="Appearance" subtitle="Choose a light, dark or system theme" />
             <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>

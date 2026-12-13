@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { useAnnouncementUnreadSync } from '@/features/announcements';
+import { useBroadcastUnreadSync } from '@/features/broadcasts';
 import { useChatBadgeSeed } from '@/features/chat';
 import { useCrmBadgeSync } from '@/features/crm';
 import { useLiveChatBadgeSeed } from '@/features/help';
@@ -29,6 +30,7 @@ import { useWebEmployeeBlock } from './bootstrap/useWebEmployeeBlock';
  *  - announcement unread sync (staff / managers: seen-ids -> Chat tab badge + hub cards)
  *  - chat unread seed (individual + group totals -> Chat tab badge before the hub is opened)
  *  - Live Chat unread seed (admins: unread support messages -> Support tab badge)
+ *  - "Offers & Updates" unread count (every role: polling + foreground refresh -> Settings tab / menu row badge)
  *  - plan status freshness (re-read on foreground when older than 5 min: renewals / expiry mid-session)
  *  - app-update check (start / foreground) and its modal
  *  - location resume for field staff (roles 2/3) who are still punched in
@@ -42,6 +44,7 @@ export function Bootstrap() {
   useAnnouncementUnreadSync();
   useChatBadgeSeed();
   useLiveChatBadgeSeed();
+  useBroadcastUnreadSync();
   useSessionWatcher();
   useSessionExpiry();
   useWebEmployeeBlock();

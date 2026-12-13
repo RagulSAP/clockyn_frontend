@@ -1,5 +1,6 @@
 'use strict';
 const { faqSeed } = require('./faqSeed');
+const { seedBroadcasts } = require('./broadcastSeed');
 /**
  * In-memory, stateful fixture database of the mock backend. `createState()` builds a fresh, deterministic seed
  * (relative to the mock clock's "today"); `POST /__test/reset` simply replaces the live state with a new one.
@@ -420,6 +421,8 @@ function createState() {
     { invoice_number: 'INV-2026-0001', payment_date: `${T.addDays(todayStr, -60)}T10:00:00`, plan_name: 'Elite', staff_count: 50, total_amount: 3538.82, valid_till: T.addDays(todayStr, 120), user_id: 'adm-0001', org_id: F.ORG.id },
     { invoice_number: 'INV-2026-0002', payment_date: `${T.addDays(todayStr, -150)}T10:00:00`, plan_name: 'Prime', staff_count: 25, total_amount: 2358.82, valid_till: T.addDays(todayStr, -60), user_id: 'adm-0001', org_id: F.ORG.id },
   );
+
+  seedBroadcasts(s); // marketing broadcasts ("Offers & Updates"): 5 messages for every active user, the two newest unread
 
   s.todayStr = todayStr;
   return s;

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clockyn — Broadcasts</title>
+  <meta name="color-scheme" content="light dark" />
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <style>
+    /* ── icons (Lucide, inline) ── */
+    .ico { width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ico-sm { width: 15px; height: 15px; }
+    .ico-xs { width: 13px; height: 13px; }
+    .muted { color: var(--text-muted); }
+    .nowrap { white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .tabs-row { margin-bottom: 20px; }
+    .tab .tab-n { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-muted); }
+    .tab.active .tab-n { background: var(--primary-soft); color: var(--text-secondary); }
+
+    /* ── banners ── */
+    .bc-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md); margin-bottom: 20px; font-size: 14px; line-height: 1.5; border: 1px solid transparent; }
+    .bc-banner .ico { margin-top: 2px; }
+    .bc-banner b { font-weight: 700; }
+    .bc-banner .bc-banner-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .bc-banner.warn { background: var(--warning-soft); color: var(--text); border-color: rgba(var(--warning-rgb), .35); }
+    .bc-banner.warn .ico { color: var(--warning); }
+    .bc-banner.info { background: var(--info-soft); color: var(--text); border-color: rgba(var(--info-rgb), .3); }
+    .bc-banner.info .ico { color: var(--info); }
+    .bc-banner.danger { background: var(--danger-soft); color: var(--text); border-color: rgba(var(--danger-rgb), .35); }
+    .bc-banner.danger .ico { color: var(--danger); }
+
+    /* ── compose layout ── */
+    .bc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+    .bc-grid > * { min-width: 0; }
+    .bc-side { position: sticky; top: calc(var(--topbar-height) + 16px); display: grid; gap: 16px; max-height: calc(100vh - var(--topbar-height) - 32px); overflow-y: auto; padding: 1px; scrollbar-gutter: stable; }
+    .bc-card { overflow: visible; }
+    .bc-card + .bc-card { margin-top: 20px; }
+    .bc-side .bc-card + .bc-card { margin-top: 0; }
+    .bc-card .card-header h3 { display: flex; align-items: center; gap: 10px; }
+    .bc-step { width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+    .bc-card .form-group:last-child { margin-bottom: 0; }
+    .label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+    .label-row label { margin-bottom: 0 !important; }
+    .bc-count { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bc-count.warn { color: var(--warning); font-weight: 600; }
+    .bc-count.over { color: var(--danger); font-weight: 700; }
+    .bc-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 14px; }
+    .bc-two .form-group { min-width: 0; }
+    .bc-two input { width: 100%; }
+    .req { color: var(--danger); }
+    textarea#bc-body { min-height: 120px; width: 100%; }
+
+    /* picture */
+    .bc-image { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .bc-filebtn { position: relative; cursor: pointer; }
+    .bc-filebtn:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+    .bc-filebtn.is-busy { opacity: .6; pointer-events: none; }
+    .bc-thumb { display: none; width: 168px; height: 94px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-muted); }
+    .bc-thumb.on { display: block; }
+    .bc-image-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .bc-image-meta { font-size: 12.5px; color: var(--text-muted); }
+
+    /* radios as segmented control / cards */
+    .bc-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--surface-muted); border-radius: var(--radius-pill); padding: 3px; max-width: 100%; border: 0; min-width: 0; }
+    .bc-seg label { position: relative; display: inline-flex; margin: 0; }
+    .bc-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+    .bc-seg span { padding: 6px 14px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; transition: background-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease); }
+    .bc-seg input:hover + span { color: var(--text); }
+    .bc-seg input:checked + span { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+    .bc-seg input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+    .bc-seg input:disabled + span { opacity: .55; cursor: not-allowed; }
+
+    .bc-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border: 0; min-width: 0; }
+    .bc-role { position: relative; display: block; min-width: 0; }
+    .bc-role input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; z-index: 1; }
+    .bc-role .bc-role-box { display: block; height: 100%; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); transition: border-color var(--motion-fast) var(--ease), background-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease); }
+    .bc-role b { display: block; font-size: 14px; color: var(--text); }
+    .bc-role small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .bc-role input:hover + .bc-role-box { border-color: var(--border-strong); }
+    .bc-role input:checked + .bc-role-box { border-color: var(--text); background: var(--primary-soft); }
+    .bc-role input:focus-visible + .bc-role-box { outline: 2px solid var(--text); outline-offset: 2px; }
+    .bc-role input:disabled + .bc-role-box { opacity: .65; }
+    fieldset.bc-plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+    legend.field-label { padding: 0; display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+    fieldset:disabled .bc-role input, fieldset:disabled .bc-seg input, fieldset:disabled .bc-chk input { cursor: not-allowed; }
+
+    /* ── filter panel ── */
+    .bc-fhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin: 22px 0 10px; }
+    .bc-fhead h4 { font-size: 14px; font-weight: 700; }
+    .bc-fsummary { font-size: 13px; color: var(--text-secondary); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 12px; overflow-wrap: anywhere; line-height: 1.5; }
+    .bc-fsummary.none { color: var(--text-muted); }
+    .bc-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+    .bc-group + .bc-group { margin-top: 10px; }
+    .bc-group > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 14px; font-weight: 700; border-radius: var(--radius-md); }
+    .bc-group > summary::-webkit-details-marker { display: none; }
+    .bc-group > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg) translate(-2px, -2px); transition: transform var(--motion-fast) var(--ease); flex: none; }
+    .bc-group[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+    .bc-group > summary:hover { background: var(--surface-muted); }
+    .bc-group > summary:focus-visible { outline-offset: -2px; }
+    .bc-group[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 1px solid var(--border); }
+    .bc-gcount { font-size: 11px; font-weight: 700; min-width: 20px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); text-align: center; }
+    .bc-gcount[hidden] { display: none; }
+    .bc-gbody { padding: 16px; display: grid; gap: 18px; }
+    .bc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .bc-fields.geo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bc-field { min-width: 0; }
+    .bc-field > label, .bc-field > .field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .bc-field input[type="number"], .bc-field input[type="date"], .bc-field textarea { width: 100%; }
+    .bc-field textarea { min-height: 72px; font-family: var(--font-mono); font-size: 13px; }
+    .bc-field .form-hint { margin-top: 5px; }
+    .bc-field .field-error { min-height: 0; }
+    .bc-field.has-error input { border-color: var(--danger); }
+    .bc-chks { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bc-chk { position: relative; display: inline-flex; margin: 0; }
+    .bc-chk input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+    .bc-chk span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease); }
+    .bc-chk input:hover + span { background: var(--surface-muted); border-color: var(--border-strong); }
+    .bc-chk input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .bc-chk input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+    .bc-chk input:disabled + span { opacity: .55; }
+    .bc-switch { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+    .bc-switch input { margin-top: 3px; flex: none; }
+    .bc-switch small { display: block; color: var(--text-muted); font-size: 12px; }
+    .bc-opt-error { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--danger); margin-bottom: 4px; }
+
+    /* multi-select dropdown */
+    .ms { position: relative; min-width: 0; }
+    .ms-trigger { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease); }
+    .ms-trigger:hover:not(:disabled) { border-color: var(--border-strong); }
+    .ms-trigger:focus-visible, .ms.open .ms-trigger { border-color: var(--text-muted); box-shadow: 0 0 0 3px var(--ring); outline: none; }
+    .ms-trigger:disabled { opacity: .6; cursor: not-allowed; background: var(--surface-muted); }
+    .ms-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-value.is-all { color: var(--text-muted); }
+    .ms-caret { width: 8px; height: 8px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg) translate(-2px, -2px); flex: none; }
+    .ms.open .ms-caret { transform: rotate(-135deg) translate(-2px, -2px); }
+    .ms-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: max(100%, 250px); max-width: min(360px, calc(100vw - 32px)); background: var(--surface-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md), inset 0 1px 0 var(--highlight); outline: none; }
+    .ms-panel[hidden] { display: none; }
+    .ms-panel.ms-right { left: auto; right: 0; }
+    .ms-search { margin: 8px 8px 0; width: calc(100% - 16px); min-height: 36px; font-size: 13.5px; }
+    .ms-list { max-height: 250px; overflow-y: auto; padding: 6px; }
+    .ms-opt { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; margin: 0; }
+    .ms-opt:hover, .ms-opt:focus-within { background: var(--surface-muted); }
+    .ms-opt input { flex: none; }
+    .ms-opt .lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ms-opt .cnt { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; flex: none; }
+    .ms-opt.is-special .lbl { font-weight: 600; }
+    .ms-note { padding: 6px 10px 8px; font-size: 12px; color: var(--text-muted); }
+    .ms-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px; border-top: 1px solid var(--border); }
+    .ms-hint { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+
+    /* ── audience summary ── */
+    .bc-sum-body { display: grid; gap: 14px; }
+    .bc-sum-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .bc-sum-big > div { background: var(--surface-muted); border-radius: var(--radius-md); padding: 12px 14px; min-width: 0; }
+    .bc-sum-big .v { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .bc-sum-big .l { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.1px; color: var(--text-muted); margin-top: 4px; }
+    .bc-sum-rows { display: grid; gap: 8px; font-size: 13.5px; }
+    .bc-sum-rows > div { display: flex; justify-content: space-between; gap: 12px; }
+    .bc-sum-rows dt { color: var(--text-secondary); }
+    .bc-sum-rows dd { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .bc-sum-samples { font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+    .bc-sum-samples b { color: var(--text-secondary); font-weight: 600; }
+    .bc-sum-empty { text-align: center; padding: 18px 8px; display: grid; gap: 6px; justify-items: center; }
+    .bc-sum-empty .empty-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--warning-soft); color: var(--warning); display: flex; align-items: center; justify-content: center; }
+    .bc-sum-empty h4 { font-size: 15px; }
+    .bc-sum-empty p { font-size: 13px; color: var(--text-muted); max-width: 280px; }
+    .bc-sum-err { color: var(--danger); font-size: 13.5px; display: grid; gap: 8px; justify-items: start; }
+    .bc-sum.is-loading .bc-sum-body { opacity: .55; transition: opacity var(--motion-fast); }
+    .bc-sum-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .bc-sum-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .bc-sum.is-loading .bc-sum-live::before { background: var(--warning); animation: ck-spin .9s linear infinite; border-radius: 2px; }
+    .bc-sum.is-ready .bc-sum-live::before { background: var(--success); }
+
+    /* ── delivery ── */
+    .bc-when-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .bc-when-fields input { width: 100%; }
+    .bc-when-echo { margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+    #bc-send-err { min-height: 0; margin-top: 0 !important; }
+    #bc-send-err:not(:empty) { margin-top: 10px !important; }
+    .bc-actions-col { display: grid; gap: 8px; margin-top: 16px; }
+    .bc-actions-col .btn { width: 100%; }
+    .bc-sent-note { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+
+    /* ── phone preview ── */
+    .bc-phone { width: 250px; margin: 14px auto 0; padding: 7px; border-radius: 34px; background: var(--gradient-end); box-shadow: var(--shadow-md); }
+    .bc-screen { border-radius: 27px; overflow: hidden; background: linear-gradient(165deg, rgba(var(--info-rgb), .55), rgba(var(--purple-rgb), .5)), var(--surface-muted); min-height: 330px; padding: 16px 10px 14px; position: relative; color: var(--text); }
+    .bc-screen.inapp { background: var(--background); padding: 0; }
+    .bc-notch { width: 70px; height: 16px; border-radius: 10px; background: var(--gradient-end); margin: -6px auto 14px; }
+    .bc-clock { text-align: center; color: var(--on-gradient); margin-bottom: 14px; }
+    .bc-clock b { display: block; font-size: 38px; font-weight: 300; letter-spacing: -1px; line-height: 1; }
+    .bc-clock span { font-size: 11px; opacity: .85; }
+    .bc-notif { background: var(--surface); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow-md); color: var(--text); text-align: left; }
+    .bc-notif-top { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+    .bc-notif-top img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
+    .bc-notif-top .when { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .bc-notif-title { font-size: 13px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .bc-notif-body { font-size: 12.5px; line-height: 1.4; color: var(--text-secondary); margin-top: 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .bc-notif img.pic { display: block; width: 100%; max-height: 110px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
+    .is-placeholder { color: var(--text-muted) !important; font-weight: 500 !important; }
+    .bc-app-bar { padding: 12px 14px 10px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .bc-app-card { margin: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .bc-app-card img.pic { display: block; width: 100%; max-height: 120px; object-fit: cover; }
+    .bc-app-card .in { padding: 11px 12px 12px; }
+    .bc-app-title { font-size: 13.5px; font-weight: 700; overflow-wrap: anywhere; }
+    .bc-app-date { font-size: 11px; color: var(--text-muted); margin: 2px 0 6px; }
+    .bc-app-body { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 190px; overflow: hidden; }
+    .bc-app-link { display: block; margin-top: 10px; text-align: center; padding: 8px 10px; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .bc-prev-tabs { display: flex; justify-content: center; }
+    .bc-prev-note { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 12px; }
+
+    /* ── sent & scheduled ── */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+    .search-box { position: relative; flex: 1 1 260px; min-width: 0; max-width: 420px; }
+    .search-box .ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; width: 16px; height: 16px; }
+    .search-box input { width: 100%; height: 40px; min-height: 0; padding: 0 14px 0 36px; font-size: 14px; border-radius: var(--radius-md); }
+    .filter-select { height: 40px; min-height: 0; width: auto; border-radius: var(--radius-md); padding: 0 14px; font-size: 14px; font-weight: 500; }
+    .toolbar .toolbar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .bc-live { font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+    .bc-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); animation: ck-spin 1s linear infinite; border-radius: 2px; }
+    .bc-live[hidden] { display: none; }
+    ul.bc-list { list-style: none; }
+    .bc-item { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px 22px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .bc-item:last-child { border-bottom: 0; }
+    .bc-item:hover { background: var(--row-hover); }
+    .bc-item > div { min-width: 0; }
+    .bc-main { display: flex; gap: 12px; align-items: flex-start; }
+    .bc-main .bc-thumb-sm { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex: none; background: var(--surface-muted); }
+    .bc-title { font-size: 14.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+    .bc-snippet { font-size: 13px; color: var(--text-secondary); margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+    .bc-aud { font-size: 12px; color: var(--text-muted); margin-top: 6px; overflow-wrap: anywhere; line-height: 1.45; }
+    .bc-aud b { color: var(--text-secondary); font-weight: 600; }
+    .bc-whenc .badge { margin-bottom: 6px; }
+    .bc-time { font-size: 13.5px; color: var(--text); font-weight: 600; }
+    .bc-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.45; overflow-wrap: anywhere; }
+    .bc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .bc-nums .n { font-size: 20px; font-weight: 800; letter-spacing: -.4px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); display: block; }
+    .bc-nums .l { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); display: block; margin-top: 2px; }
+    .bc-nums .read .n { color: var(--success); }
+    .bc-bar { height: 6px; border-radius: var(--radius-pill); background: var(--surface-muted); overflow: hidden; margin: 10px 0 4px; }
+    .bc-bar i { display: block; height: 100%; background: var(--success); border-radius: var(--radius-pill); }
+    .bc-issues { color: var(--danger); font-weight: 600; }
+    .bc-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    .bc-actions .btn { height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-sm); gap: 6px; }
+    .bc-actions .btn-danger-ghost { color: var(--danger); }
+    .bc-actions .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+    .bc-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
+    .bc-pager .btns { display: flex; gap: 8px; }
+    .sk-stack { display: grid; gap: 18px; padding: 24px 20px; }
+    .sk-stack .skeleton-line { height: 14px; }
+    .empty-state .empty-icon .ico { width: 24px; height: 24px; }
+    .empty-icon.is-error { background: var(--danger-soft); color: var(--danger); }
+
+    /* ── dialogs ── */
+    .modal-sub { font-size: 14px; color: var(--text-secondary); line-height: 1.55; overflow-wrap: anywhere; }
+    .modal-sub b { color: var(--text); font-weight: 600; }
+    .modal-note { margin-top: 10px; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .cf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cf-grid > div { background: var(--surface-muted); border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0; }
+    .cf-grid .v { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.4px; }
+    .cf-grid .l { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+    .cf-msg { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13.5px; overflow-wrap: anywhere; }
+    .cf-msg b { display: block; }
+    .cf-msg span { color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; overflow: hidden; }
+    .modal-box.rc-box { max-width: 920px; }
+    .rc-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .rc-top .search-box { max-width: none; flex: 1 1 220px; }
+    .rc-tabs { margin-bottom: 14px; }
+    .rc-tabs .tab .tab-n { font-variant-numeric: tabular-nums; }
+    .rc-table { min-width: 0; table-layout: auto; }
+    .rc-table td { vertical-align: top; overflow-wrap: anywhere; }
+    .rc-wrap { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: auto; max-height: min(52vh, 460px); }
+    .rc-name { font-weight: 600; color: var(--text); }
+    .rc-sub { font-size: 12px; color: var(--text-muted); }
+
+    #toast { position: fixed; bottom: 20px; right: 20px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 18px; font-size: 13.5px; font-weight: 600; z-index: 9999; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+
+    @media (max-width: 1180px) {
+      .bc-grid { grid-template-columns: minmax(0, 1fr); }
+      .bc-side { position: static; max-height: none; overflow: visible; padding: 0; }
+      .bc-sum-big { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1000px) {
+      .bc-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .bc-item .bc-main { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .bc-roles { grid-template-columns: minmax(0, 1fr); }
+      .bc-fields.geo { grid-template-columns: minmax(0, 1fr); }
+      .bc-two { grid-template-columns: minmax(0, 1fr); }
+      .bc-item { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+      .toolbar { padding: 12px 16px; }
+      .search-box { flex-basis: 100%; max-width: none; }
+      .filter-select { flex: 1 1 140px; }
+      .toolbar .toolbar-end { margin-left: 0; width: 100%; justify-content: space-between; }
+      .bc-pager { padding: 12px 16px; }
+      .page-header-actions { width: 100%; }
+      .cf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .bc-actions .btn { flex: 1 1 auto; justify-content: center; }
+      .rc-box thead { display: none; }
+      .rc-table, .rc-table tbody { display: block; width: 100%; }
+      .rc-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; }
+      .rc-table td { display: block; padding: 0; }
+      .rc-table td.c-contact, .rc-table td.c-read { grid-column: 1 / -1; }
+      .rc-table td.c-push { grid-row: 1; grid-column: 2; justify-self: end; }
+    }
+    @media (max-width: 460px) {
+      .card-body { padding: 16px; }
+      .bc-gbody { padding: 14px; }
+      .bc-thumb { width: 100%; height: auto; max-height: 160px; }
+      .bc-seg { border-radius: var(--radius-md); }
+      .bc-seg span { padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar" id="app-sidebar" data-active="broadcasts"></aside>
+  <script src="../js/layout.js"></script>
+
+  <!-- Confirm dialog: send / schedule / save and send again / cancel / delete -->
+  <div id="cf-modal" class="modal-overlay">
+    <div class="modal-box modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-desc">
+      <div class="modal-header">
+        <h2 id="cf-title">Confirm</h2>
+        <button type="button" class="modal-close" id="cf-x" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" id="cf-body"></div>
+      <div class="field-error" id="cf-err" role="alert"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cf-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="cf-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recipients of a sent broadcast: All / Read / Unread / Failed / No device -->
+  <div id="rc-modal" class="modal-overlay">
+    <div class="modal-box modal-lg rc-box" role="dialog" aria-modal="true" aria-labelledby="rc-title">
+      <div class="modal-header">
+        <h2 id="rc-title">Recipients</h2>
+        <button type="button" class="modal-close" id="rc-x" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="rc-top">
+        <div class="search-box">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <input type="search" id="rc-search" placeholder="Search name, organisation, phone or e-mail…" aria-label="Search recipients" autocomplete="off" />
+        </div>
+      </div>
+      <div class="tabs rc-tabs" role="tablist" aria-label="Recipient filter" id="rc-tabs"></div>
+      <div id="rc-panel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger-btn" type="button" onclick="toggleSidebar()" title="Menu" aria-label="Open menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+      <span class="topbar-title">Broadcasts</span>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></button>
+        <div class="topbar-user-pill">
+          <div class="avatar" id="topbar-avatar">SA</div>
+          <div class="topbar-user-info">
+            <div class="topbar-user-name" id="topbar-user-name">Super Admin</div>
+            <div class="topbar-user-role" id="topbar-user-role">Super Admin</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <div class="page-header">
+        <div>
+          <h1>Broadcasts</h1>
+          <p>Send a marketing message (new year wishes, offers, "follow us on Instagram") to the Clockyn app: an in-app inbox message plus a push notification.</p>
+        </div>
+      </div>
+
+      <div class="tabs tabs-row" role="tablist" aria-label="Broadcasts">
+        <button type="button" class="tab active" id="tab-compose" role="tab" aria-selected="true" aria-controls="pane-compose">Compose</button>
+        <button type="button" class="tab" id="tab-sent" role="tab" aria-selected="false" aria-controls="pane-sent" tabindex="-1">Sent &amp; scheduled<span class="tab-n" id="tab-sent-n" hidden></span></button>
+      </div>
+
+      <!-- ═════════ Compose ═════════ -->
+      <div id="pane-compose" role="tabpanel" aria-labelledby="tab-compose">
+        <div id="edit-banner" class="bc-banner hidden" role="status"></div>
+
+        <div class="bc-grid">
+          <div class="bc-main-col">
+
+            <section class="card bc-card" aria-labelledby="h-msg">
+              <div class="card-header"><h3 id="h-msg"><span class="bc-step" aria-hidden="true">1</span>Message</h3></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <div class="label-row"><label for="bc-title">Title <span class="req" aria-hidden="true">*</span></label><span class="bc-count" id="bc-title-count" aria-live="off">0 / 100</span></div>
+                  <input type="text" id="bc-title" maxlength="100" autocomplete="off" placeholder="e.g. Happy New Year from Clockyn" style="width:100%" aria-describedby="bc-title-err" />
+                  <div class="field-error" id="bc-title-err" role="alert"></div>
+                </div>
+                <div class="form-group">
+                  <div class="label-row"><label for="bc-body">Message <span class="req" aria-hidden="true">*</span></label><span class="bc-count" id="bc-body-count" aria-live="off">0 / 1000</span></div>
+                  <textarea id="bc-body" maxlength="1000" rows="5" placeholder="Write the message your clients will read." aria-describedby="bc-body-hint bc-body-err"></textarea>
+                  <div class="form-hint" id="bc-body-hint">The push notification shows the first 180 characters; the full text is in the app inbox.</div>
+                  <div class="field-error" id="bc-body-err" role="alert"></div>
+                </div>
+                <div class="form-group">
+                  <span class="field-label" id="bc-image-label" style="display:block;font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Picture (optional)</span>
+                  <div class="bc-image">
+                    <img class="bc-thumb" id="bc-thumb" alt="Selected picture preview" />
+                    <div class="bc-image-actions">
+                      <label class="btn btn-ghost btn-sm bc-filebtn" id="bc-filebtn" for="bc-image-input">
+                        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                        <span id="bc-filebtn-text">Choose picture</span>
+                        <input type="file" id="bc-image-input" class="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="bc-image-hint bc-image-err" />
+                      </label>
+                      <button type="button" class="btn btn-ghost btn-sm hidden" id="bc-image-remove"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Remove picture</button>
+                    </div>
+                  </div>
+                  <div class="form-hint" id="bc-image-hint">PNG, JPEG, WebP or GIF, up to 5 MB. A wide picture (2:1) looks best.</div>
+                  <div class="field-error" id="bc-image-err" role="alert"></div>
+                </div>
+                <div class="bc-two">
+                  <div class="form-group">
+                    <label for="bc-link">Link (optional)</label>
+                    <input type="url" id="bc-link" maxlength="500" autocomplete="off" placeholder="https://instagram.com/clockyn" aria-describedby="bc-link-err" />
+                    <div class="field-error" id="bc-link-err" role="alert"></div>
+                  </div>
+                  <div class="form-group">
+                    <label for="bc-link-label">Button text</label>
+                    <input type="text" id="bc-link-label" maxlength="60" autocomplete="off" placeholder="Join us" aria-describedby="bc-link-label-err" />
+                    <div class="field-error" id="bc-link-label-err" role="alert"></div>
+                  </div>
+                </div>
+                <div class="form-hint" style="margin-top:-6px">Only secure (https) links. It opens from a button inside the message, never automatically.</div>
+              </div>
+            </section>
+
+            <section class="card bc-card" aria-labelledby="h-aud">
+              <div class="card-header"><h3 id="h-aud"><span class="bc-step" aria-hidden="true">2</span>Audience</h3></div>
+              <div class="card-body">
+                <fieldset id="bc-aud-fs" class="bc-plain">
+                  <fieldset class="bc-plain bc-roles" id="bc-roles" aria-label="Send to">
+                    <legend class="field-label">Send to</legend>
+                    <label class="bc-role"><input type="radio" name="bc-role" value="admins" checked /><span class="bc-role-box"><b>Admins only</b><small>The owner of each organisation</small></span></label>
+                    <label class="bc-role"><input type="radio" name="bc-role" value="admins_managers" /><span class="bc-role-box"><b>Admins + managers</b><small>Owners and their managers</small></span></label>
+                    <label class="bc-role"><input type="radio" name="bc-role" value="everyone" /><span class="bc-role-box"><b>Everyone</b><small>Owners, managers and staff</small></span></label>
+                  </fieldset>
+
+                  <div class="bc-fhead">
+                    <h4 id="h-filters">Filters</h4>
+                    <button type="button" class="btn btn-ghost btn-sm" id="bc-clear-filters">Clear all filters</button>
+                  </div>
+                  <div class="bc-fsummary" id="bc-fsummary" aria-live="polite"></div>
+                  <div id="bc-filters" aria-labelledby="h-filters"></div>
+                </fieldset>
+              </div>
+            </section>
+          </div>
+
+          <aside class="bc-side" aria-label="Summary and delivery">
+            <section class="card bc-card bc-sum" id="bc-sum" aria-labelledby="h-sum">
+              <div class="card-header"><h3 id="h-sum">Who will get this</h3><span class="bc-sum-live" id="bc-sum-live">Checking…</span></div>
+              <div class="card-body" id="bc-summary" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="card bc-card" aria-labelledby="h-when">
+              <div class="card-header"><h3 id="h-when"><span class="bc-step" aria-hidden="true">3</span>Delivery</h3></div>
+              <div class="card-body">
+                <div id="bc-when-box">
+                  <fieldset class="bc-plain" id="bc-mode">
+                    <legend class="sr-only">When to send</legend>
+                    <div class="bc-seg">
+                      <label><input type="radio" name="bc-mode" value="now" checked /><span>Send now</span></label>
+                      <label><input type="radio" name="bc-mode" value="schedule" /><span>Schedule for later</span></label>
+                    </div>
+                  </fieldset>
+                  <div id="bc-schedule" class="hidden">
+                    <div class="bc-when-fields">
+                      <div><label class="field-label" for="bc-date" style="display:block;font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Date</label><input type="date" id="bc-date" aria-describedby="bc-when-err bc-when-echo" /></div>
+                      <div><label class="field-label" for="bc-time" style="display:block;font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Time (IST)</label><input type="time" id="bc-time" step="60" aria-describedby="bc-when-err bc-when-echo" /></div>
+                    </div>
+                    <div class="bc-when-echo" id="bc-when-echo">Indian Standard Time (IST, UTC+05:30)</div>
+                    <div class="field-error" id="bc-when-err" role="alert"></div>
+                  </div>
+                </div>
+                <p class="bc-sent-note hidden" id="bc-sent-note"></p>
+                <div class="field-error" id="bc-send-err" role="alert" style="margin-top:10px"></div>
+                <div class="bc-actions-col">
+                  <button type="button" class="btn btn-primary btn-lg" id="bc-send"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span id="bc-send-text">Send now</span></button>
+                  <button type="button" class="btn btn-ghost hidden" id="bc-reset">Cancel editing</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card bc-card" aria-labelledby="h-prev">
+              <div class="card-header"><h3 id="h-prev">Preview</h3>
+                <div class="bc-seg" role="radiogroup" aria-label="Preview type" id="bc-prev-mode">
+                  <label><input type="radio" name="bc-prev" value="push" checked /><span>Notification</span></label>
+                  <label><input type="radio" name="bc-prev" value="app" /><span>In app</span></label>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="bc-phone" aria-hidden="false"><div class="bc-screen" id="bc-screen"></div></div>
+                <div class="bc-prev-note" id="bc-prev-note">How it looks on a phone. Approximate.</div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ═════════ Sent & scheduled ═════════ -->
+      <div id="pane-sent" class="hidden" role="tabpanel" aria-labelledby="tab-sent">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" style="display:flex;align-items:center;gap:10px;"><h3>Sent &amp; scheduled</h3><span id="sent-count" class="badge badge-gray" hidden></span></div>
+            <div class="card-actions"><button type="button" class="btn btn-primary btn-sm" id="sent-new"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New broadcast</button></div>
+          </div>
+          <div class="toolbar">
+            <div class="search-box">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+              <input type="search" id="sent-search" placeholder="Search title or message…" aria-label="Search broadcasts" autocomplete="off" />
+            </div>
+            <select class="filter-select" id="sent-status" aria-label="Status">
+              <option value="all">All statuses</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="sending">Sending</option>
+              <option value="sent">Sent</option>
+              <option value="missed">Missed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <div class="toolbar-end">
+              <span class="bc-live" id="sent-live" hidden role="status">Sending… updating automatically</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="sent-refresh"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Refresh</button>
+            </div>
+          </div>
+          <div id="sent-body" aria-live="polite"></div>
+          <div class="bc-pager hidden" id="sent-pager">
+            <span id="sent-range"></span>
+            <span class="btns"><button type="button" class="btn btn-ghost btn-sm" id="sent-prev">Previous</button><button type="button" class="btn btn-ghost btn-sm" id="sent-next">Next</button></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/operator-session.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/broadcasts.js"></script>
+</body>
+</html>

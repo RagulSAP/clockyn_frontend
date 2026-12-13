@@ -264,10 +264,10 @@ describe('PayslipEditScreen', () => {
 });
 
 describe('IncentiveChooserScreen', () => {
-  it('offers Count Basis and Turnover Basis only and navigates through routes', async () => {
+  it('offers Target Basis and Turnover Basis only and navigates through routes', async () => {
     await renderPayrollScreen(<IncentiveChooserScreen />);
     expect(screen.getByText('Select Incentive Type')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Count Basis'));
+    await fireEvent.press(screen.getByText('Target Basis'));
     expect(mockRouter.push).toHaveBeenLastCalledWith(routes.admin.payroll.countBasis);
     await fireEvent.press(screen.getByText('Turnover Basis'));
     expect(mockRouter.push).toHaveBeenLastCalledWith(routes.admin.payroll.turnover);

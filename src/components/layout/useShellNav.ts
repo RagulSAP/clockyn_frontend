@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { usePathname, useRouter, type Href } from 'expo-router';
 
 import { useToast } from '@/components/ui';
+import { useBroadcastUnreadCount } from '@/features/broadcasts';
 import { useOrgPlan } from '@/hooks';
 import { useRole } from '@/store/auth';
 import { useBadges } from '@/store/badges';
@@ -39,7 +40,9 @@ export function useShellNav(): { variant: ShellVariant; items: ShellNavItem[]; a
   const router = useRouter();
   const toast = useToast();
   const plan = useOrgPlan();
-  const badges = useBadges();
+  const storeBadges = useBadges();
+  const updates = useBroadcastUnreadCount();
+  const badges = useMemo(() => ({ ...storeBadges, broadcasts: updates.count }), [storeBadges, updates.count]);
 
   const activeKey = activeTabKey(pathname, variant);
 

@@ -109,6 +109,9 @@ function preflight(opts, root = ROOT) {
     } else {
       notes.push('iOS internal build: it installs only on iPhones registered with your Apple account. Run "eas device:create" once per phone before building. EAS asks for your Apple ID the first time.');
     }
+    if (!opts.simulator) {
+      notes.push('The iPhone app includes a notification extension (it shows the picture of a notification). Its app id is the bundle id plus ".notification-service"; EAS registers it and creates its profile on the first build (answer yes when asked).');
+    }
   }
   return { errors, warnings, notes };
 }

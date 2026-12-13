@@ -39,6 +39,7 @@ Route files go in `src/app/<path>.tsx` (tab roots in `src/app/{admin,staff}/(tab
 | other_apps | **dropped** (cross-promotes other products by name) | – | 04/other_apps | – |
 | subscription / upgrade_plan / payment_summary / invoices | `/admin/billing`, `/admin/billing/upgrade`, `/admin/billing/checkout`, `/admin/billing/invoices` | features/billing | 04/… | B5 |
 | refer_and_earn (new in Clockyn) | `/admin/referral` | features/referral | – (org admin only) | – |
+| Offers & Updates (marketing broadcasts, new in Clockyn) | `/admin/updates` (list), `/admin/updates/[id]` (message; param `id` = `broadcast_id`) | features/broadcasts | – (admin Settings hub row with unread badge; no permission) | – |
 | monthly_fixed / add_payslip | `/admin/payroll/payslips`, `/admin/payroll/payslips/edit` | features/payroll | 05/monthly_fixed, 05/add_payslip | B6 |
 | daily_wages, hourly_charges, overtime, bonus, count_basis, turnover | `/admin/payroll/{daily-wages,hourly,overtime,bonus,count-basis,turnover}` | features/payroll | 05/… | B6 |
 | incentive | `/admin/payroll/incentive` | features/payroll | 05/incentive | B6 |
@@ -68,6 +69,7 @@ Route files go in `src/app/<path>.tsx` (tab roots in `src/app/{admin,staff}/(tab
 | emp_chat (hub) | `/staff/chat` (tab) | features/chat | 10/emp_chat | B9b |
 | emp_personal_chat / emp_group_chat | `/staff/chat/direct`, `/staff/chat/groups` | features/chat | 10/… | B9a |
 | emp_broadcast / emp_broadcast_targeted | `/staff/chat/broadcast`, `/staff/chat/targeted` | features/announcements | 10/… | B9b |
+| Offers & Updates (marketing broadcasts, new in Clockyn) | `/staff/updates` (list), `/staff/updates/[id]` (message; param `id`) | features/broadcasts | – (managers + staff; row under Settings > General Settings with unread badge; no manager permission needed; a broadcast push tap opens `/staff/updates/<id>`, admins `/admin/updates/<id>`) | – |
 | emp_request + leave / permission / shift-change / device-change | `/staff/requests{,/leave,/permission,/shift-change,/device-change}` | features/requests | 12/… | B12 |
 | emp_expenses_add + odo / travel / bills | `/staff/expenses{,/odometer,/travel,/bills}` | features/expenses | 12/… | B12 |
 

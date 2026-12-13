@@ -83,10 +83,15 @@ export function isDuplicatePunchPush(data: Record<string, unknown> | undefined, 
   return false;
 }
 
-/** Handle the data of a foreground push (badge effects only; navigation / force logout live in the bootstrap). */
+/** Handle the data of a foreground push (badge / cache effects only; navigation / force logout live in the bootstrap). */
 export function handlePushData(data: Record<string, unknown> | undefined, notification?: { title?: string; body?: string }): boolean {
   const session = getSession();
   if (!session) return false;
+  // a marketing broadcast arrived while the app is open: the "Offers & Updates" badge and inbox re-read from the server
+  if (data?.type === 'broadcast') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.broadcasts.all(session.userId) });
+    return true;
+  }
   const action: GlobalAction | null = interpretPushData(data, { selfId: session.userId, socketOpen: globalSocketOpen, notification });
   if (action?.kind === 'punch_notification' && isDuplicatePunchPush(data)) return false;
   return action ? applyGlobalAction(action, badgeSink, globalMessageDeduper) : false;

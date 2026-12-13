@@ -12,6 +12,9 @@ const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || 'dcae5d96-b513-4274-94b7-79
 const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY ?? '';
 const GOOGLE_SERVICES_JSON = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 const GOOGLE_SERVICE_INFO_PLIST = process.env.GOOGLE_SERVICE_INFO_PLIST ?? './GoogleService-Info.plist';
+// Optional: the 10-character Apple Team ID. `@bacons/apple-targets` (iPhone notification extension) uses it for the extension's
+// signing; EAS Build sets signing itself, so it is only needed to silence the plugin's warning or to build in Xcode.
+const APPLE_TEAM_ID = process.env.APPLE_TEAM_ID?.trim() || undefined;
 
 // The app has no default backend address (src/config/env.ts). On EAS build servers (EAS_BUILD=true) a build without one would ship an app that
 // cannot reach any backend, so stop it here with a clear message. Create the variable for the profile's environment:
@@ -38,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: APP_ID,
+    ...(APPLE_TEAM_ID ? { appleTeamId: APPLE_TEAM_ID } : {}),
     ...(hasIosFirebase ? { googleServicesFile: GOOGLE_SERVICE_INFO_PLIST } : {}),
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -115,6 +119,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['./plugins/withFirebase', { android: hasAndroidFirebase, ios: hasIosFirebase }],
     // expo-task-manager's plugin force-adds the iOS `fetch` background mode; the app does not use it.
     './plugins/withIosBackgroundModes',
+    // iPhone Notification Service Extension (targets/notification-service): downloads the picture of a push so a long-press
+    // shows the preview. EAS registers its app id `<bundle id>.notification-service` on the first iOS build.
+    '@bacons/apple-targets',
   ],
   experiments: { typedRoutes: true },
   extra: {

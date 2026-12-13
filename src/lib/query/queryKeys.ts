@@ -152,6 +152,12 @@ export const queryKeys = {
     messages: (userId: Scope, orgId: Scope) => ['live-chat', s(userId), 'messages', s(orgId)] as const,
     unread: (userId: Scope, orgId: Scope) => ['live-chat', s(userId), 'unread', s(orgId)] as const,
   },
+  /** Marketing broadcasts ("Offers & Updates"): the inbox (infinite pages) and the unread count of one user. */
+  broadcasts: {
+    all: (userId: Scope) => ['broadcasts', s(userId)] as const,
+    inbox: (userId: Scope, orgId: Scope) => ['broadcasts', s(userId), 'inbox', s(orgId)] as const,
+    unread: (userId: Scope, orgId: Scope) => ['broadcasts', s(userId), 'unread', s(orgId)] as const,
+  },
   groupChat: {
     all: (userId: Scope) => ['group-chat', s(userId)] as const,
     list: (userId: Scope, orgId?: Scope) => ['group-chat', s(userId), 'list', s(orgId)] as const,

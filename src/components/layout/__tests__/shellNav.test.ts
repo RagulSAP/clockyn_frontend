@@ -156,3 +156,20 @@ describe('shouldUseSidebar', () => {
     expect(shouldUseSidebar({ width: 600, height: 960, platform: 'android' })).toBe(false); // too narrow for a sidebar
   });
 });
+
+describe('Offers & Updates in the shell', () => {
+  it('the list and a message belong to the Settings tab of the role', () => {
+    expect(activeTabKey('/admin/updates', 'admin')).toBe('settings');
+    expect(activeTabKey('/admin/updates/bc-1', 'admin')).toBe('settings');
+    expect(activeTabKey('/staff/updates', 'staff')).toBe('settings');
+    expect(activeTabKey('/staff/updates/bc-1', 'staff')).toBe('settings');
+  });
+  it('the Settings tab shows the unread count, hidden while that tab is open (the menu row shows it)', () => {
+    const counts = { chat: 0, announcements: 0, crm: 0, broadcasts: 3 };
+    expect(tabBadgeCount('settings', counts, 'home')).toBe(3);
+    expect(tabBadgeCount('settings', counts, 'settings')).toBe(0);
+    expect(tabBadgeCount('settings', { chat: 0, announcements: 0, crm: 0 }, null)).toBe(0);
+    expect(tabBadgeCount('settings', { ...counts, broadcasts: -2 }, null)).toBe(0);
+    expect(tabBadgeCount('home', counts, null)).toBe(0);
+  });
+});

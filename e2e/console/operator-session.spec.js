@@ -40,7 +40,7 @@ const session = (page) => page.evaluate((k) => ({
 
 test('static: operator-session.js once per page, before page scripts, no fetch bypass', () => {
   const { pages, problems } = check();
-  expect(pages.length).toBe(18);   // 17 + kb.html (Knowledge Base); Ticketing & Bugs was removed 2026-11-16
+  expect(pages.length).toBe(19);   // 17 + kb.html (Knowledge Base) + broadcasts.html; Ticketing & Bugs was removed 2026-11-16
   expect(problems).toEqual([]);
 });
 

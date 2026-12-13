@@ -63,6 +63,9 @@ const IDS = {
   pendingShift: 'req-201',
   pendingDevice: 'req-301',
   announcement: 'ann-1',
+  /** Marketing broadcasts ("Offers & Updates"): newest seeded message (picture + link, unread) and the edited one (read). */
+  broadcast: 'bc-0005',
+  broadcastEdited: 'bc-0003',
 };
 
 /** Where the browser is told it is (inside the Head Office geofence). */

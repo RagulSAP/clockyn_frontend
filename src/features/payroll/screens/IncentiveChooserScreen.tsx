@@ -10,7 +10,7 @@ const STRIP = 72;
 const COVER = 24;
 
 /**
- * "Select Incentive Type": chooser between Count Basis and Turnover Basis. A real page (v1 showed a modal over a blank
+ * "Select Incentive Type": chooser between Target Basis and Turnover Basis. A real page (v1 showed a modal over a blank
  * screen that stayed blank when navigating back); each target screen loads its own templates.
  */
 export default function IncentiveChooserScreen() {
@@ -23,7 +23,7 @@ export default function IncentiveChooserScreen() {
           <ActionCard
             testID="incentive-count"
             icon="target"
-            title="Count Basis"
+            title="Target Basis"
             accent={colors.info}
             compact
             height={STRIP + COVER}

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Screen, useBreakpoint } from '@/components/layout';
 import { BottomSheet, Card, ListItem, SegmentedControl, useConfirm, useToast, Text, Icon, Reveal } from '@/components/ui';
 import { brand } from '@/config/brand';
+import { useBroadcastUnreadCount } from '@/features/broadcasts';
 import { useOrgPlan } from '@/hooks';
 import { useAppRouter } from '@/lib/navigation';
 import { signOut, useRole, useSession } from '@/store/auth';
@@ -35,6 +36,7 @@ export default function SettingsScreen() {
   const session = useSession();
   const role = useRole();
   const plan = useOrgPlan();
+  const updates = useBroadcastUnreadCount();
   const { isDesktop } = useBreakpoint();
   const { preference, setPreference } = useThemePreference();
 
@@ -111,7 +113,14 @@ export default function SettingsScreen() {
     const subtitle = section.id === 'salary' ? gate.subtitle : undefined;
     const items = section.children ?? [];
     return (
-      <SectionCard key={section.id} section={section} subtitle={subtitle} open={open && !(section.id === 'salary' && gate.blocked)} onPress={() => onSectionPress(section)}>
+      <SectionCard
+        key={section.id}
+        section={section}
+        subtitle={subtitle}
+        open={open && !(section.id === 'salary' && gate.blocked)}
+        onPress={() => onSectionPress(section)}
+        badge={section.id === 'updates' ? updates.count : 0}
+      >
         <MenuChildren
           items={items}
           onLeafPress={(leaf: MenuLeaf) => runAction(leaf.action)}

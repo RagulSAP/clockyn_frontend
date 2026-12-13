@@ -4,6 +4,9 @@
  */
 import { handlePushData, handleSocketFrame, resetGlobalRealtime, setGlobalSocketOpen } from '@/lib/realtime/globalRealtime';
 import { liveChatSession } from '@/lib/realtime/liveChatSession';
+import { queryClient } from '@/lib/query/queryClient';
+import { queryKeys } from '@/lib/query/queryKeys';
+import { useAuthStore } from '@/store/auth';
 import { badges, resetBadges } from '@/store/badges';
 
 import { signInTestAdmin } from '../../../features/settings/__tests__/testHelpers';
@@ -59,5 +62,24 @@ describe('a support-first Live Chat conversation, app not on the chat screen', (
     handleSocketFrame(frame());
     handlePushData({ type: 'live_chat_message', org_id: 'org-1', message_id: 'lcm-4' });
     expect(badges.get().liveChat).toBe(0);
+  });
+});
+
+describe('a marketing broadcast push while the app is open', () => {
+  it('re-reads the unread count and the inbox of the signed-in user only', () => {
+    const spy = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    expect(handlePushData({ type: 'broadcast', broadcast_id: 'bc-1' }, { title: 'Festive offer', body: '20% off' })).toBe(true);
+    expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.broadcasts.all('user-1') });
+    spy.mockRestore();
+  });
+  it('does nothing when nobody is signed in and never touches the chat badges', () => {
+    useAuthStore.setState({ session: null });
+    const spy = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    expect(handlePushData({ type: 'broadcast', broadcast_id: 'bc-1' })).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    signInTestAdmin();
+    handlePushData({ type: 'broadcast', broadcast_id: 'bc-1' });
+    expect(badges.get()).toMatchObject({ chat: 0, liveChat: 0, announcements: 0 });
   });
 });

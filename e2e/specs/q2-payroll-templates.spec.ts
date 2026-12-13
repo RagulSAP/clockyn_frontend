@@ -1,5 +1,5 @@
 /**
- * Q2 - Payroll: numbered templates (daily wages, hourly, overtime, bonus, count basis, turnover) and the incentive chooser.
+ * Q2 - Payroll: numbered templates (daily wages, hourly, overtime, bonus, target basis, turnover) and the incentive chooser.
  * Create / validation messages / edit / assign + unassign / delete-latest-only / numbering.
  */
 import type { Page } from '@playwright/test';
@@ -186,7 +186,7 @@ test.describe('bonus', () => {
   });
 });
 
-test.describe('count basis + turnover + chooser', () => {
+test.describe('target basis + turnover + chooser', () => {
   test('incentive chooser leads to both screens', async ({ page }) => {
     await visit(page, '/admin/payroll/incentive');
     await page.getByTestId('incentive-count').click();
@@ -198,7 +198,7 @@ test.describe('count basis + turnover + chooser', () => {
     await expect(page.getByTestId('template-inc-t1')).toBeVisible();
   });
 
-  test('count basis: whole numbers only, duplicates per field, create + payload', async ({ page, mock }) => {
+  test('target basis: whole numbers only, duplicates per field, create + payload', async ({ page, mock }) => {
     await visit(page, '/admin/payroll/count-basis');
     await expect(page.getByTestId('template-inc-c1')).toContainText('20');
     await page.getByTestId(ADD).click();

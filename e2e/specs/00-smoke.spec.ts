@@ -31,8 +31,9 @@ test.describe('route smoke', () => {
     test(title, async ({ page }, testInfo) => {
       if (c.role) await loginAs(page, c.role);
 
-      const finalPath = await visit(page, c.path, c.params);
-      expect(finalPath, `${c.path} must not redirect for ${c.role ?? 'a signed-out visitor'}`).toBe(c.path);
+      const target = c.url ?? c.path;
+      const finalPath = await visit(page, target, c.params);
+      expect(finalPath, `${target} must not redirect for ${c.role ?? 'a signed-out visitor'}`).toBe(target);
 
       await expectRendered(page);
       await expect(page.getByText(ERROR_TEXT)).toHaveCount(0);

@@ -17,6 +17,9 @@ jest.mock('expo-router', () => ({
 const mockPlanStatus = jest.fn();
 jest.mock('@/api/plans', () => ({ getOrgPlanStatus: (...a: unknown[]) => mockPlanStatus(...a) }));
 
+const mockUnread = jest.fn();
+jest.mock('@/api/broadcasts', () => ({ getUnreadCount: (...a: unknown[]) => mockUnread(...a) }));
+
 const mockSignOut = jest.fn();
 jest.mock('@/store/auth', () => ({ ...jest.requireActual('@/store/auth'), signOut: (...a: unknown[]) => mockSignOut(...a) }));
 
@@ -24,7 +27,26 @@ beforeEach(() => {
   jest.clearAllMocks();
   signInTestAdmin();
   mockSignOut.mockResolvedValue(undefined);
+  mockUnread.mockResolvedValue(0);
   mockPlanStatus.mockResolvedValue({ plan_id: 2, is_free_trial: false, is_expired: false });
+});
+
+describe('SettingsScreen: Offers & Updates row', () => {
+  it('shows the unread count of the signed-in admin as a badge and in the accessibility label', async () => {
+    mockUnread.mockResolvedValue(3);
+    await renderScreen(<SettingsScreen />);
+    await waitFor(() => expect(screen.getByTestId('section-badge-updates')).toBeTruthy());
+    expect(screen.getByTestId('section-badge-updates').props.accessibilityLabel).toBe('3');
+    expect(screen.getByTestId('section-header-updates').props.accessibilityLabel).toContain('3 unread');
+    expect(mockUnread).toHaveBeenCalledWith('user-1', 'org-1');
+  });
+
+  it('has no badge when everything is read, and the row needs no permission', async () => {
+    await renderScreen(<SettingsScreen />);
+    await waitFor(() => expect(mockUnread).toHaveBeenCalled());
+    expect(screen.queryByTestId('section-badge-updates')).toBeNull();
+    expect(screen.getByTestId('section-header-updates')).toBeTruthy();
+  });
 });
 
 describe('SettingsScreen', () => {
@@ -37,7 +59,7 @@ describe('SettingsScreen', () => {
     await renderScreen(<SettingsScreen />);
     expect(screen.getByText('Settings')).toBeTruthy();
     expect(screen.getByText('Acme Traders')).toBeTruthy();
-    const titles = ['Your Plan & Validity', 'Refer & Earn', 'Company Settings', 'Salary Structure', 'Attendance & Devices', 'View & Download Reports', 'Managers', 'Expenses & Allowances', 'Appearance', 'Beyond'];
+    const titles = ['Your Plan & Validity', 'Refer & Earn', 'Offers & Updates', 'Company Settings', 'Salary Structure', 'Attendance & Devices', 'View & Download Reports', 'Managers', 'Expenses & Allowances', 'Appearance', 'Beyond'];
     for (const t of titles) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.queryByText('Our Other Applications')).toBeNull();
     expect(screen.getByText('Light')).toBeTruthy();
@@ -51,6 +73,8 @@ describe('SettingsScreen', () => {
     expect(mockPush).toHaveBeenLastCalledWith(routes.admin.billing.overview);
     await fireEvent.press(screen.getByTestId('section-header-referral'));
     expect(mockPush).toHaveBeenLastCalledWith(routes.admin.referral);
+    await fireEvent.press(screen.getByTestId('section-header-updates'));
+    expect(mockPush).toHaveBeenLastCalledWith(routes.admin.updates.list);
     await fireEvent.press(screen.getByTestId('section-header-reports'));
     expect(mockPush).toHaveBeenLastCalledWith(routes.admin.reports.hub);
     await fireEvent.press(screen.getByTestId('section-header-roles'));

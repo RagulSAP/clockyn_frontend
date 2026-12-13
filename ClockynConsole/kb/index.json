@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-16",
-  "count": 33,
+  "generated": "2026-12-13",
+  "count": 34,
   "categories": [
     "Getting started",
     "Operations",
@@ -1709,6 +1709,98 @@
       "order": 17
     },
     {
+      "id": "broadcasts",
+      "title": "Broadcasts: send a marketing message to the app",
+      "summary": "How to write a broadcast (picture and link optional), pick who gets it with filters, send it now or schedule it in Indian time, follow read and unread counts, edit, cancel or delete it.",
+      "category": "Billing & growth",
+      "audience": "operator",
+      "tags": [
+        "broadcast",
+        "marketing",
+        "notification",
+        "push",
+        "offer",
+        "new year",
+        "announcement",
+        "filters",
+        "audience",
+        "schedule",
+        "read",
+        "unread",
+        "edit",
+        "delete",
+        "recipients"
+      ],
+      "page": "broadcasts.html",
+      "updated": "2026-12-13",
+      "related": [
+        "referrals-c2c",
+        "subscriptions-and-plans",
+        "live-chat",
+        "roles-and-permissions"
+      ],
+      "path": "billing/broadcasts.md",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Write the message",
+          "id": "write-the-message"
+        },
+        {
+          "level": 2,
+          "text": "Choose who gets it",
+          "id": "choose-who-gets-it"
+        },
+        {
+          "level": 2,
+          "text": "Send now or schedule",
+          "id": "send-now-or-schedule"
+        },
+        {
+          "level": 2,
+          "text": "Follow it, edit it, cancel it, delete it",
+          "id": "follow-it-edit-it-cancel-it-delete-it"
+        },
+        {
+          "level": 2,
+          "text": "What can go wrong",
+          "id": "what-can-go-wrong"
+        },
+        {
+          "level": 2,
+          "text": "Common questions",
+          "id": "common-questions"
+        },
+        {
+          "level": 3,
+          "text": "Do people with no device get the message?",
+          "id": "do-people-with-no-device-get-the-message"
+        },
+        {
+          "level": 3,
+          "text": "Can I change who gets a message after it was sent?",
+          "id": "can-i-change-who-gets-a-message-after-it-was-sent"
+        },
+        {
+          "level": 3,
+          "text": "Does an edit count as a new message?",
+          "id": "does-an-edit-count-as-a-new-message"
+        },
+        {
+          "level": 3,
+          "text": "Which time zone is used?",
+          "id": "which-time-zone-is-used"
+        },
+        {
+          "level": 3,
+          "text": "Why does the number change between the preview and the send?",
+          "id": "why-does-the-number-change-between-the-preview-and-the-send"
+        }
+      ],
+      "words": 866,
+      "order": 18
+    },
+    {
       "id": "suggestions",
       "title": "Suggestions (feature requests from companies)",
       "summary": "How feature ideas reach the Suggestions page, how to read, search and reply to them, and what the suggestion counter really counts.",
@@ -1799,7 +1891,7 @@
         }
       ],
       "words": 913,
-      "order": 18
+      "order": 19
     },
     {
       "id": "live-chat",
@@ -1912,7 +2004,7 @@
         }
       ],
       "words": 1190,
-      "order": 19
+      "order": 20
     },
     {
       "id": "video-hub",
@@ -2006,7 +2098,7 @@
         }
       ],
       "words": 999,
-      "order": 20
+      "order": 21
     },
     {
       "id": "video-views",
@@ -2106,7 +2198,7 @@
         }
       ],
       "words": 783,
-      "order": 21
+      "order": 22
     },
     {
       "id": "faq-hub",
@@ -2212,7 +2304,7 @@
         }
       ],
       "words": 1152,
-      "order": 22
+      "order": 23
     },
     {
       "id": "clickstream",
@@ -2324,7 +2416,7 @@
         }
       ],
       "words": 1129,
-      "order": 23
+      "order": 24
     },
     {
       "id": "start-a-chat-with-a-company",
@@ -2428,7 +2520,7 @@
         }
       ],
       "words": 879,
-      "order": 24
+      "order": 25
     },
     {
       "id": "glossary",
@@ -2720,7 +2812,7 @@
         }
       ],
       "words": 1097,
-      "order": 25
+      "order": 26
     },
     {
       "id": "troubleshooting",
@@ -2838,7 +2930,7 @@
         }
       ],
       "words": 1112,
-      "order": 26
+      "order": 27
     },
     {
       "id": "settings-page",
@@ -2938,7 +3030,7 @@
         }
       ],
       "words": 927,
-      "order": 27
+      "order": 28
     },
     {
       "id": "how-the-console-works",
@@ -3026,7 +3118,7 @@
         }
       ],
       "words": 1015,
-      "order": 28
+      "order": 29
     },
     {
       "id": "running-and-testing-locally",
@@ -3110,7 +3202,7 @@
         }
       ],
       "words": 880,
-      "order": 29
+      "order": 30
     },
     {
       "id": "deploying-the-console",
@@ -3197,7 +3289,7 @@
         }
       ],
       "words": 788,
-      "order": 30
+      "order": 31
     },
     {
       "id": "adding-a-page",
@@ -3269,7 +3361,7 @@
         }
       ],
       "words": 712,
-      "order": 31
+      "order": 32
     },
     {
       "id": "api-map",
@@ -3350,7 +3442,7 @@
         }
       ],
       "words": 987,
-      "order": 32
+      "order": 33
     },
     {
       "id": "security-settings",
@@ -3445,7 +3537,7 @@
         }
       ],
       "words": 965,
-      "order": 33
+      "order": 34
     }
   ]
 }

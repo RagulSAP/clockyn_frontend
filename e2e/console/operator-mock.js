@@ -19,6 +19,7 @@
 const http = require('node:http');
 const { WebSocketServer } = require('ws');
 const { createReferralMock } = require('./referral-mock');
+const { createBroadcastMock } = require('./broadcasts-mock');
 
 const OTP = '123456';
 const EMAIL_ROLE = { 'admin@clockyn.test': 1, 'staff@clockyn.test': 2 };
@@ -26,11 +27,12 @@ const EMAIL_ROLE = { 'admin@clockyn.test': 1, 'staff@clockyn.test': 2 };
 function createOperatorMock() {
   let seq = 0;
   const st = { mode: 'token', enforce: false, expiresIn: 43200, force: null, revoked: false, tokens: new Map(), log: [] };
+  const broadcasts = createBroadcastMock();       /* /gen-dashboard/broadcasts* (marketing broadcasts, pages/broadcasts.html) */
   const referral = createReferralMock();          /* /gen-dashboard/referrals* (C2C percent, B2C promoter codes, payouts) */
 
   function resetState() {
     st.mode = 'token'; st.enforce = false; st.expiresIn = 43200; st.force = null; st.revoked = false;
-    st.tokens = new Map(); st.log = []; seq = 0; referral.reset();
+    st.tokens = new Map(); st.log = []; seq = 0; referral.reset(); broadcasts.reset();
   }
 
   function cors(res) {
@@ -124,6 +126,12 @@ function createOperatorMock() {
       if (st.mode === 'token' && st.enforce) {
         if (bs === 'expired') return done(401, { detail: 'Token expired' });
         if (bs !== 'valid') return done(401, { detail: 'Not authenticated' });
+      }
+      if (/^\/gen-dashboard\/(broadcasts|__broadcasts\/)/.test(path)) {                  /* broadcasts-mock.js: raw body (the picture upload is multipart) */
+        const raw = await new Promise((resolve) => { const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => resolve(Buffer.concat(chunks))); });
+        const out = broadcasts.handle(req.method, path, url.searchParams, raw, req.headers['content-type'] || '', 'http://' + req.headers.host);
+        if (out && Buffer.isBuffer(out[1])) { cors(res); rec.status = out[0]; st.log.push(rec); res.statusCode = out[0]; res.setHeader('Content-Type', out[2]); res.end(out[1]); return; }
+        if (out) return done(out[0], out[1]);
       }
       if (path.indexOf('/gen-dashboard/referrals') === 0) {
         const body = req.method === 'POST' || req.method === 'PUT' ? await readBody(req) : {};

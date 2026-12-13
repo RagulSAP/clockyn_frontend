@@ -1,6 +1,6 @@
 /**
  * Pure helpers of the "numbered template" pattern shared by daily wages, hourly charges, overtime, bonus,
- * count basis and turnover basis: numbering, the delete-latest-only rule, duplicate checks, display names.
+ * target basis and turnover basis: numbering, the delete-latest-only rule, duplicate checks, display names.
  */
 
 /** Minimum shape the shared template screen needs from any template type. */

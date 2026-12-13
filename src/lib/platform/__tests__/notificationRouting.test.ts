@@ -100,3 +100,28 @@ describe('openEventKey', () => {
     expect(openEventKey({ data: { type: 't' }, title: 'a', body: 'b', source: 'local' })).toBe('t:t|a|b');
   });
 });
+
+describe('broadcast ("Offers & Updates") notifications', () => {
+  const data = { type: 'broadcast', broadcast_id: 'bc-1', url: 'https://offers.clockyn.test/festive' };
+  it('a tap opens the message detail of the signed-in role (admin area for role 1, staff area otherwise)', () => {
+    expect(parseNotificationTarget(data, { roleId: 1 })).toEqual({ route: routes.admin.updates.detail, params: { id: 'bc-1' } });
+    expect(parseNotificationTarget(data, { roleId: 2 })).toEqual({ route: routes.staff.updates.detail, params: { id: 'bc-1' } });
+    expect(parseNotificationTarget(data, { roleId: 3 })).toEqual({ route: routes.staff.updates.detail, params: { id: 'bc-1' } });
+  });
+  it('the session role wins over the payload role; without any role the staff screens are used (v1 default)', () => {
+    expect(parseNotificationTarget({ ...data, role_id: '3' }, { roleId: 1 })?.route).toBe(routes.admin.updates.detail);
+    expect(parseNotificationTarget({ ...data, role_id: '1' })?.route).toBe(routes.admin.updates.detail);
+    expect(parseNotificationTarget(data)?.route).toBe(routes.staff.updates.detail);
+  });
+  it('falls back to the list when the payload has no usable broadcast id', () => {
+    expect(parseNotificationTarget({ type: 'broadcast' }, { roleId: 1 })).toEqual({ route: routes.admin.updates.list, params: {} });
+    expect(parseNotificationTarget({ type: 'broadcast', broadcast_id: '' }, { roleId: 3 })).toEqual({ route: routes.staff.updates.list, params: {} });
+  });
+  it('never carries the link: the url of the payload is not a route param', () => {
+    expect(JSON.stringify(parseNotificationTarget(data, { roleId: 1 }))).not.toContain('offers.clockyn.test');
+  });
+  it('is re-displayed in the foreground with the push text and a default title', () => {
+    expect(foregroundLocalNotification({ data })).toMatchObject({ title: 'Offers & Updates', body: '', data });
+    expect(foregroundLocalNotification({ data, title: 'Festive offer', body: '20% off' })).toMatchObject({ title: 'Festive offer', body: '20% off' });
+  });
+});

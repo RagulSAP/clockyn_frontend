@@ -68,7 +68,7 @@ export const ADMIN_SHORTCUTS: readonly AdminShortcut[] = [
     title: 'Incentive Management',
     icon: 'gift',
     options: [
-      { label: 'Count Basis', route: routes.admin.payroll.countBasis },
+      { label: 'Target Basis', route: routes.admin.payroll.countBasis },
       { label: 'Turnover Basis', route: routes.admin.payroll.turnover },
       { label: 'OT', route: routes.admin.payroll.overtime },
       { label: 'Bonus', route: routes.admin.payroll.bonus },

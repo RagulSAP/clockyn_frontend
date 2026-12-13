@@ -56,6 +56,7 @@ const first = (data: PushData, ...keys: string[]): string | undefined => {
  *  new_chat_message / new_message                 → direct chat (admin | staff by role), `userId` when the payload has a sender id
  *  new_group_message                              → group chat (admin | staff by role), `groupId` when present
  *  live_chat_message                              → Live Chat (admins only; any other role: nothing to open)
+ *  broadcast                                      → "Offers & Updates" message `broadcast_id` (admin | staff area by role); the list when the payload has no id
  *  request_submitted                              → admin requests hub
  *  request_updated                                → staff requests hub
  *
@@ -97,6 +98,12 @@ export function parseNotificationTarget(
     }
     case 'live_chat_message':
       return isAdmin ? { route: routes.admin.helpLiveChat, params: {} } : null;
+    case 'broadcast': {
+      // marketing message: its detail screen for this role (the screen finds it in the inbox), else the inbox itself
+      const area = isAdmin ? routes.admin.updates : routes.staff.updates;
+      const broadcastId = first(d, 'broadcast_id');
+      return broadcastId ? { route: area.detail, params: { id: broadcastId } } : { route: area.list, params: {} };
+    }
     case 'request_submitted':
       return { route: routes.admin.requests.hub, params: {} };
     case 'request_updated':
@@ -108,7 +115,7 @@ export function parseNotificationTarget(
 
 /**
  * Which foreground pushes are re-displayed as a local notification (FCM shows nothing while foregrounded):
- * chat and group messages only, with the v1 default titles.
+ * chat, group and Live Chat messages and marketing broadcasts, with the v1 default titles.
  */
 export function foregroundLocalNotification(msg: Pick<PushMessage, 'title' | 'body' | 'data'>): LocalNotificationInput | null {
   switch (msg.data.type) {
@@ -119,6 +126,8 @@ export function foregroundLocalNotification(msg: Pick<PushMessage, 'title' | 'bo
       return { title: msg.title || 'New Group Message', body: msg.body ?? '', data: msg.data };
     case 'live_chat_message':
       return { title: msg.title || 'Clockyn Support', body: msg.body ?? '', data: msg.data };
+    case 'broadcast':
+      return { title: msg.title || 'Offers & Updates', body: msg.body ?? '', data: msg.data };
     default:
       return null;
   }

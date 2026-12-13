@@ -117,7 +117,7 @@ test.describe('Q1b settings hub - every row navigates to its screen', () => {
     });
   }
 
-  test('Incentive opens the "Select Incentive Type" sheet: Count Basis and Turnover Basis route correctly', async ({ page }, testInfo) => {
+  test('Incentive opens the "Select Incentive Type" sheet: Target Basis and Turnover Basis route correctly', async ({ page }, testInfo) => {
     await loginAs(page, 'admin');
     await visit(page, '/admin/settings');
     await open(page, 'salary');

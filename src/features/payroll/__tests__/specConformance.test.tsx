@@ -225,7 +225,7 @@ describe('template screens feedback (daily_wages §8, overtime §8)', () => {
     expect(await screen.findByText('Failed to unassign')).toBeTruthy();
   });
 
-  it('count basis flags a decimal in a whole-number field live and never sends it', async () => {
+  it('target basis flags a decimal in a whole-number field live and never sends it', async () => {
     await renderPayrollScreen(<CountBasisScreen />);
     await screen.findByText('Nothing here yet');
     await fireEvent.press(screen.getByTestId('template-add'));

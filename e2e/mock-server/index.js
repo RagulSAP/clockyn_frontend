@@ -6,7 +6,7 @@
  *   node e2e/mock-server/index.js            (port from MOCK_PORT / PORT, default 8787)
  *
  * Implements every endpoint family the app calls with in-memory, stateful fixtures and the real backend's response
- * envelopes. Control surface (all under /__test): reset, state, requests, push, fixtures, sockets, pushes, tenants, health, live-chat/support-reply, live-chat/support-read.
+ * envelopes. Control surface (all under /__test): reset, state, requests, push, fixtures, sockets, pushes, tenants, health, live-chat/support-reply, live-chat/support-read, broadcasts/*.
  *
  * Tenancy: every browser origin (and every `x-e2e-tenant` header / `?__tenant=` value) gets its OWN independent state,
  * request log and WebSocket registry. Playwright workers use one web origin each, so specs can run in parallel
@@ -77,7 +77,7 @@ const isOnlineIn = (t, userId) => !!(t.sockets.get(userId) && [...t.sockets.get(
 
 // ─── routes ──────────────────────────────────────────────────────────────────────────────────────────
 const router = new Router();
-for (const mod of ['auth', 'home', 'org', 'staff', 'attendance', 'requests', 'expenses', 'comms', 'liveChat', 'crm', 'payroll', 'reports', 'billing', 'referral']) {
+for (const mod of ['auth', 'home', 'org', 'staff', 'attendance', 'requests', 'expenses', 'comms', 'liveChat', 'broadcasts', 'crm', 'payroll', 'reports', 'billing', 'referral']) {
   require(`./routes/${mod}`).register(router);
 }
 
@@ -213,6 +213,21 @@ async function control(req, res, t, pathname, query) {
     const liveChat = require('./routes/liveChat');
     const hook = pathname.endsWith('support-read') ? liveChat.supportRead : pathname.endsWith('support-delete') ? liveChat.supportDelete : liveChat.supportReply;
     return sendJson(res, 200, hook(ctx, body));
+  }
+  // Marketing broadcasts ("Offers & Updates"): the console side of the feature (the web console is not part of this mock).
+  //   POST /__test/broadcasts/inject { title?, body?, image?, link_url?, link_label?, edited?, audience_role?, user_ids?, count?, read? }
+  //   POST /__test/broadcasts/edit   { broadcast_id, title?, body?, image?, link_url?, link_label? }   (unread again for everybody)
+  //   POST /__test/broadcasts/remove { broadcast_id }   POST /__test/broadcasts/clear   GET /__test/broadcasts?user_id=
+  if (pathname.startsWith('/__test/broadcasts')) {
+    const bc = require('./routes/broadcasts');
+    const ctx = { s: t.state, origin: `http://${req.headers.host || `${HOST}:${PORT}`}` };
+    if (method === 'GET' && pathname === '/__test/broadcasts') return sendJson(res, 200, bc.dump(ctx, query));
+    const hooks = { inject: bc.inject, edit: bc.edit, remove: bc.remove, clear: bc.clear };
+    const hook = method === 'POST' ? hooks[pathname.slice('/__test/broadcasts/'.length)] : undefined;
+    if (!hook) throw new HttpError(404, `Unknown control endpoint ${pathname}`);
+    const { body } = await parseBody(req);
+    act();
+    return sendJson(res, 200, hook(ctx, body || {}));
   }
   if (pathname === '/__test/sockets') {
     const rows = [];

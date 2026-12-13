@@ -272,17 +272,17 @@ export const bonusConfig: TemplateTypeConfig<BonusIncentive, BonusFormValues> = 
 };
 
 /* ------------------------------------------------------------------------------------------------ */
-/* Count basis                                                                                       */
+/* Target basis                                                                                       */
 /* ------------------------------------------------------------------------------------------------ */
 
 const liveNumber = (text: string): string => liveAmountError(text, 'Must be a valid number');
 
-/** Count basis ("Count N"): Count Upto, Next Count and Each Incentive; each value must be unique across templates. */
+/** Target basis ("Count N"): Count Upto, Next Count and Each Incentive; each value must be unique across templates. */
 export const countBasisConfig: TemplateTypeConfig<CountIncentive, CountFormValues> = {
   kind: 'count',
-  title: 'Count Basis',
+  title: 'Target Basis',
   addLabel: 'Add Count',
-  listLabel: 'All Count Basis',
+  listLabel: 'All Target Basis',
   icon: 'target',
   itemTitle: (item, index) => `Count ${templateDisplayName(item, index)}`,
   formTitle: (editing, nextName) => `Count ${editing ? editing.name : nextName}`,

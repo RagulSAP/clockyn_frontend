@@ -66,7 +66,7 @@ describe('shared template screens render their own copy', () => {
     ['Hourly Charges', HourlyChargesScreen, 'All Hourly Charges', 'Hour-Pay-2'],
     ['Overtime', OvertimeScreen, 'All Overtime', 'Over Time 2'],
     ['Bonus', BonusScreen, 'All Bonuses', 'Bonus 1'],
-    ['Count Basis', CountBasisScreen, 'All Count Basis', 'Count 1'],
+    ['Target Basis', CountBasisScreen, 'All Target Basis', 'Count 1'],
     ['Turnover Basis', TurnoverScreen, 'All Turnovers', 'Turnover 1'],
   ] as const)('%s', async (title, Screen, label, cardTitle) => {
     await renderPayrollScreen(<Screen />);
@@ -81,7 +81,7 @@ describe('shared template screens render their own copy', () => {
     expect(screen.getByText('⏱ 45m')).toBeTruthy();
   });
 
-  it('count basis cards show the three values', async () => {
+  it('target basis cards show the three values', async () => {
     await renderPayrollScreen(<CountBasisScreen />);
     expect(await screen.findByText('Count Upto Basic Salary:')).toBeTruthy();
     expect(screen.getByText('Next Count:')).toBeTruthy();
@@ -216,7 +216,7 @@ describe('add / edit dialog', () => {
     expect(api.createBonusIncentive).not.toHaveBeenCalled();
   });
 
-  it('count basis: duplicates name the other template', async () => {
+  it('target basis: duplicates name the other template', async () => {
     await renderPayrollScreen(<CountBasisScreen />);
     await screen.findByText('Count 1');
     await fireEvent.press(screen.getByText('Add Count'));

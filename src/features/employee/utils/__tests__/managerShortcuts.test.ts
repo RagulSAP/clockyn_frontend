@@ -47,7 +47,7 @@ describe('availableAdminShortcuts', () => {
     expect(by('Salary Management').options?.map((o) => o.route)).toEqual([routes.admin.payroll.payslips, routes.admin.payroll.dailyWages, routes.admin.payroll.hourly]);
     expect(by('Shift Management').route).toBe(routes.admin.shifts);
     expect(by('Leads Management').options?.map((o) => o.label)).toEqual(['Enter Leads', 'Assign Leads']);
-    expect(by('Incentive Management').options?.map((o) => o.label)).toEqual(['Count Basis', 'Turnover Basis', 'OT', 'Bonus']);
+    expect(by('Incentive Management').options?.map((o) => o.label)).toEqual(['Target Basis', 'Turnover Basis', 'OT', 'Bonus']);
     expect(by('Requests Management').route).toBe(routes.admin.requests.hub);
     // v1 had no handler for these two; they now open the admin screens.
     expect(by('Holiday Management').route).toBe(routes.admin.holidays);

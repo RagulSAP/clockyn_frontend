@@ -25,6 +25,7 @@ export const routes = {
     helpVideos: '/admin/help/videos',
     helpFaq: '/admin/help/faq',
     helpLiveChat: '/admin/help/live-chat',
+    updates: { list: '/admin/updates', detail: '/admin/updates/[id]' }, // "Offers & Updates" (marketing broadcasts); detail param: id
 
     overview: '/admin/overview', // params: date
 
@@ -63,7 +64,7 @@ export const routes = {
       bonus: '/admin/payroll/bonus',
       countBasis: '/admin/payroll/count-basis',
       turnover: '/admin/payroll/turnover',
-      incentive: '/admin/payroll/incentive', // chooser: count basis | turnover basis
+      incentive: '/admin/payroll/incentive', // chooser: target basis | turnover basis
       monthlySalary: '/admin/payroll/monthly-salary',
       salarySheet: '/admin/payroll/salary-sheet',
     },
@@ -133,6 +134,7 @@ export const routes = {
     },
     permissions: '/staff/permissions',
     more: '/staff/more', // delete my account
+    updates: { list: '/staff/updates', detail: '/staff/updates/[id]' }, // "Offers & Updates" (managers + staff); detail param: id
   },
 } as const;
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, Icon, ListItem, Text } from '@/components/ui';
+import { Card, CountBadge, Icon, ListItem, Text } from '@/components/ui';
 import { radii, spacing, useTheme } from '@/theme';
 
 import { isMenuGroup, type MenuChild, type MenuLeaf, type MenuSection } from '../utils/settingsMenu';
@@ -16,10 +16,12 @@ export type SectionCardProps = {
   onPress: () => void;
   /** Accordion children (rendered only while open). */
   children?: React.ReactNode;
+  /** Unread count shown as a badge before the chevron (hidden when 0). */
+  badge?: number;
 };
 
 /** One row of the hub: icon tile, title, subtitle and a chevron that shows the open state. */
-export function SectionCard({ section, subtitle, open, onPress, children }: SectionCardProps) {
+export function SectionCard({ section, subtitle, open, onPress, children, badge = 0 }: SectionCardProps) {
   return (
     <Card padding={0} testID={`section-${section.id}`}>
       {/* clips the row hover / pressed tint to the card's rounded corners */}
@@ -29,8 +31,13 @@ export function SectionCard({ section, subtitle, open, onPress, children }: Sect
           title={section.title}
           subtitle={subtitle ?? section.subtitle}
           onPress={onPress}
-          right={<Icon name={open ? 'chevron-down' : 'chevron-right'} size={18} color="textMuted" />}
-          accessibilityLabel={`${section.title}. ${subtitle ?? section.subtitle}`}
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              {badge > 0 ? <CountBadge count={badge} testID={`section-badge-${section.id}`} /> : null}
+              <Icon name={open ? 'chevron-down' : 'chevron-right'} size={18} color="textMuted" />
+            </View>
+          }
+          accessibilityLabel={`${section.title}. ${subtitle ?? section.subtitle}${badge > 0 ? `. ${badge} unread` : ''}`}
           testID={`section-header-${section.id}`}
         />
       </View>

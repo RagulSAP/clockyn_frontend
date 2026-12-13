@@ -6,7 +6,7 @@
  *   <script src="../js/layout.js"></script>
  *
  * `data-active` is one of: dashboard, organizations, users, subscriptions, payments, coupons, suggestions, videos,
- * clickstream, faqs, referrals, kb (Knowledge Base), settings (live_chat has no sidebar item: it is the floating chat button). When it is missing the key
+ * clickstream, faqs, referrals, broadcasts, kb (Knowledge Base), settings (live_chat has no sidebar item: it is the floating chat button). When it is missing the key
  * is derived from the file name; video_views is part of Video Hub, org_analytics of Organizations, delete_account of Users.
  * The markup is written synchronously (no flash) and before auth.js runs its DOMContentLoaded handler, so auth.js
  * finds the ids/classes it fills: .sidebar-logo-img, #sidebar-avatar, #sidebar-user-name, #sidebar-user-mobile,
@@ -34,6 +34,7 @@
     users: [["path",{"d":"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["path",{"d":"M16 3.128a4 4 0 0 1 0 7.744"}],["path",{"d":"M22 21v-2a4 4 0 0 0-3-3.87"}],["circle",{"cx":"9","cy":"7","r":"4"}]],
     subscriptions: [["rect",{"width":"8","height":"4","x":"8","y":"2","rx":"1","ry":"1"}],["path",{"d":"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{"d":"M12 11h4"}],["path",{"d":"M12 16h4"}],["path",{"d":"M8 11h.01"}],["path",{"d":"M8 16h.01"}]],
     referrals: [["rect",{"x":"3","y":"8","width":"18","height":"4","rx":"1"}],["path",{"d":"M12 8v13"}],["path",{"d":"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"}],["path",{"d":"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"}]],
+    broadcasts: [["path",{"d":"m3 11 18-5v12L3 14v-3z"}],["path",{"d":"M11.6 16.8a3 3 0 1 1-5.8-1.6"}]],
     payments: [["rect",{"width":"20","height":"14","x":"2","y":"5","rx":"2"}],["line",{"x1":"2","x2":"22","y1":"10","y2":"10"}],["path",{"d":"M6 14h2"}]],
     coupons: [["path",{"d":"M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{"d":"M9 9h.01"}],["path",{"d":"m15 9-6 6"}],["path",{"d":"M15 15h.01"}]],
     suggestions: [["path",{"d":"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"}],["path",{"d":"M9 18h6"}],["path",{"d":"M10 22h4"}]],
@@ -59,6 +60,7 @@
       { key: 'users', label: 'Users', href: 'users.html', badge: 'nav-badge nav-users-badge', badgeDisplay: 'none' },
       { key: 'subscriptions', label: 'Subscriptions', href: 'subscriptions.html' },
       { key: 'referrals', label: 'Referrals', href: 'referrals.html' },
+      { key: 'broadcasts', label: 'Broadcasts', href: 'broadcasts.html' },
       { key: 'payments', label: 'Payments', href: 'payments.html' },
       { key: 'coupons', label: 'Coupons', href: 'coupons.html' },
       { key: 'suggestions', label: 'Suggestions', href: 'suggestions.html', badge: 'nav-badge nav-suggestion-badge', badgeDisplay: 'none' },
