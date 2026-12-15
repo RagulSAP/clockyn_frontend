@@ -2,7 +2,16 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { parseArgs, easProfile, preflight, diagnose } = require('../eas-build');
+const {
+  parseArgs,
+  easProfile,
+  preflight,
+  diagnose,
+  nodeVersionIsSupported,
+  ensureDependenciesInstalled,
+  checkEasNpmLock,
+  maybeSubmitIosBuild,
+} = require('../eas-build');
 
 describe('parseArgs', () => {
   it('takes the platform and the type in any order and any case', () => {
@@ -42,6 +51,115 @@ describe('easProfile', () => {
   });
 });
 
+describe('nodeVersionIsSupported', () => {
+  it('requires Node.js 20 or newer', () => {
+    expect(nodeVersionIsSupported('20.0.0')).toBe(true);
+    expect(nodeVersionIsSupported('22.1.0')).toBe(true);
+    expect(nodeVersionIsSupported('18.20.0')).toBe(false);
+    expect(nodeVersionIsSupported('unknown')).toBe(false);
+  });
+});
+
+describe('ensureDependenciesInstalled', () => {
+  it('runs npm ci and verifies packages when npm ls finds missing dependencies', () => {
+    const results = [{ status: 0 }, { status: 1 }, { status: 0 }, { status: 0 }];
+    const calls = [];
+    const commandRunner = (command, args, options) => {
+      calls.push({ command, args, options });
+      return results.shift();
+    };
+
+    expect(ensureDependenciesInstalled(commandRunner, () => {})).toBeNull();
+    expect(calls.map(({ command, args }) => [command, ...args])).toEqual([
+      ['npm', '--version'],
+      ['npm', 'ls', '--depth=0'],
+      ['npm', 'ci'],
+      ['npm', 'ls', '--depth=0'],
+    ]);
+  });
+});
+
+describe('checkEasNpmLock', () => {
+  it('checks clean-install compatibility with the npm version used by EAS', () => {
+    const commandRunner = jest.fn(() => ({ status: 0 }));
+
+    expect(checkEasNpmLock(commandRunner)).toBeNull();
+    expect(commandRunner).toHaveBeenCalledWith('npx', [
+      '--yes',
+      'npm@10.8.2',
+      'ci',
+      '--dry-run',
+      '--include=dev',
+      '--no-audit',
+      '--no-fund',
+    ]);
+  });
+});
+
+describe('maybeSubmitIosBuild', () => {
+  const iosProduction = { platform: 'ios', profile: 'production', simulator: false };
+  const eas = { cmd: 'npx', pre: ['--yes', 'eas-cli'] };
+
+  it('does not offer submission for Android builds', async () => {
+    const prompt = jest.fn();
+    const commandRunner = jest.fn();
+
+    await expect(maybeSubmitIosBuild(
+      { ...iosProduction, platform: 'android' },
+      eas,
+      { prompt, commandRunner, isInteractive: () => true, print: () => {} },
+    )).resolves.toBe(0);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(commandRunner).not.toHaveBeenCalled();
+  });
+
+  it('leaves submission manual when the user declines', async () => {
+    const commandRunner = jest.fn();
+    const messages = [];
+
+    await expect(maybeSubmitIosBuild(iosProduction, eas, {
+      prompt: async () => false,
+      commandRunner,
+      isInteractive: () => true,
+      print: (message) => messages.push(message),
+    })).resolves.toBe(0);
+    expect(commandRunner).not.toHaveBeenCalled();
+    expect(messages.join('\n')).toContain('npx --yes eas-cli submit --platform ios --latest --profile production');
+  });
+
+  it('submits only after the user confirms', async () => {
+    const commandRunner = jest.fn(() => ({ status: 0 }));
+
+    await expect(maybeSubmitIosBuild(iosProduction, eas, {
+      prompt: async () => true,
+      commandRunner,
+      isInteractive: () => true,
+      print: () => {},
+    })).resolves.toBe(0);
+    expect(commandRunner).toHaveBeenCalledWith(
+      'npx',
+      ['--yes', 'eas-cli', 'submit', '--platform', 'ios', '--latest', '--profile', 'production'],
+      { stdio: 'inherit' },
+    );
+  });
+
+  it('does not block or submit without an interactive terminal', async () => {
+    const prompt = jest.fn();
+    const commandRunner = jest.fn();
+    const messages = [];
+
+    await expect(maybeSubmitIosBuild(iosProduction, eas, {
+      prompt,
+      commandRunner,
+      isInteractive: () => false,
+      print: (message) => messages.push(message),
+    })).resolves.toBe(0);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(commandRunner).not.toHaveBeenCalled();
+    expect(messages.join('\n')).toContain('No interactive terminal');
+  });
+});
+
 describe('preflight', () => {
   const make = (files) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eas-build-'));
@@ -49,7 +167,7 @@ describe('preflight', () => {
     return dir;
   };
   const EAS = JSON.stringify({ build: { development: {}, 'development-simulator': {}, preview: {}, production: {} } });
-  const good = { 'eas.json': EAS, 'app.config.ts': '', 'package-lock.json': '{}', 'google-services.json': '{}' };
+  const good = { 'eas.json': EAS, 'app.config.ts': '', 'package.json': '{}', 'package-lock.json': '{}', 'google-services.json': '{}' };
 
   it('passes a complete project', () => {
     const r = preflight({ platform: 'android', profile: 'preview', simulator: false }, make(good));
@@ -60,6 +178,7 @@ describe('preflight', () => {
     expect(r.errors).toEqual(expect.arrayContaining([
       'eas.json has no build profile "preview".',
       'app.config.ts is missing: run this from the Clockyn frontend project.',
+      'package.json is missing: run this from the Clockyn frontend project.',
       expect.stringContaining('package-lock.json is missing'),
     ]));
   });
@@ -94,12 +213,20 @@ describe('diagnose', () => {
     ['You have no devices registered', /eas device:create/],
     ['Bundle identifier com.x is not available', /bundle identifier/i],
     ['Missing GoogleService-Info.plist', /GOOGLE_SERVICE_INFO_PLIST/],
-    ['npm ERR! code ERESOLVE', /npm install/],
+    ['npm ERR! code ERESOLVE', /npm@10\.8\.2/],
     ['pod install failed', /CocoaPods/],
     ['** BUILD FAILED **', /Xcode could not compile/],
     ['Execution failed for task :app:x', /Gradle/],
   ])('recognises: %s', (log, expected) => {
     expect(diagnose(log, { profile: 'production' }).join('\n')).toMatch(expected);
+  });
+  it('does not infer iOS Firebase or Gradle failures from Android environment values', () => {
+    const hints = diagnose(
+      'GOOGLE_SERVICE_INFO_PLIST=./GoogleService-Info.plist\nEAS_GRADLE_CACHE=0\nnpm error code EUSAGE\nMissing: typescript@5.9.3 from lock file',
+      { profile: 'production' },
+    );
+    expect(hints).toHaveLength(1);
+    expect(hints[0]).toMatch(/npm@10\.8\.2/);
   });
   it('says nothing for text it does not know', () => {
     expect(diagnose('all good', {})).toEqual([]);

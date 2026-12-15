@@ -7,11 +7,13 @@
  *   npm run build:app -- android preview
  *
  * What it does, in order:
- *   1. checks the arguments and the project files the build needs (eas.json profile, lock file, platform Firebase file);
- *   2. checks you are logged in to Expo (and logs you in when you are not);
- *   3. checks that the EAS environment of that profile has EXPO_PUBLIC_API_BASE_URL (and, for iOS, the Firebase file variable);
- *   4. runs `eas build` for that platform and profile (interactive, so Apple sign-in / credential questions work);
- *   5. when the build fails, downloads its log from Expo and explains the usual causes in plain words.
+ *   1. checks the arguments, profile, and required project files;
+ *   2. checks Node.js/npm and runs `npm ci` if package.json dependencies are missing or invalid;
+ *   3. checks lockfile compatibility with npm 10.8.2, then validates app.config.ts and Expo SDK packages;
+ *   4. checks Expo login and the EAS environment variables required by the app;
+ *   5. runs `eas build` for that platform and profile (interactive, so credential questions work);
+ *   6. after a successful iOS production build, optionally submits it to App Store Connect;
+ *   7. when the build fails, downloads its log from Expo and explains the usual causes in plain words.
  *
  * `--simulator` (iOS + development only) builds for the iOS simulator (profile development-simulator, Mac needed to run it).
  * `--clear-cache` is passed to EAS (use it after changing native things). `--dry-run` only prints the checks and the command.
@@ -20,6 +22,7 @@
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const readline = require('node:readline/promises');
 
 const ROOT = path.resolve(__dirname, '..');
 const PLATFORMS = ['android', 'ios'];
@@ -90,6 +93,7 @@ function preflight(opts, root = ROOT) {
   }
   if (easJson && !(easJson.build && easJson.build[profile])) errors.push(`eas.json has no build profile "${profile}".`);
   if (!fs.existsSync(path.join(root, 'app.config.ts'))) errors.push('app.config.ts is missing: run this from the Clockyn frontend project.');
+  if (!fs.existsSync(path.join(root, 'package.json'))) errors.push('package.json is missing: run this from the Clockyn frontend project.');
   if (!fs.existsSync(path.join(root, 'package-lock.json'))) {
     errors.push('package-lock.json is missing: EAS installs with "npm ci", which needs it. Run "npm install" and commit the file.');
   }
@@ -134,17 +138,17 @@ function diagnose(text, opts = {}) {
     'Internal iOS builds install only on registered iPhones. Run "eas device:create", register the phone, then build again.');
   add(/bundle identifier.*(not available|already|in use|registered|cannot be registered)|Bundle ID.*(unavailable|not available|in use)/i,
     'The bundle identifier (APP_ID, default com.clockyn.app) is already taken by another Apple account or cannot be registered. Set APP_ID to an identifier you own, in the EAS environment, and use the same value everywhere.');
-  add(/GoogleService-Info\.plist/i,
+  add(/(?:missing|not found|could not|unable to|failed to|ENOENT)[^\r\n]*GoogleService-Info\.plist|GoogleService-Info\.plist[^\r\n]*(?:missing|not found|invalid|could not|unable to|failed)/i,
     'The iOS Firebase file is missing or wrong. Upload it as a file variable:\n    eas env:create --name GOOGLE_SERVICE_INFO_PLIST --type file --value ./GoogleService-Info.plist --environment ' + env + ' --visibility secret\n  Its bundle id must equal APP_ID.');
-  add(/google-services\.json/i,
+  add(/(?:missing|not found|could not|unable to|failed to|ENOENT)[^\r\n]*google-services\.json|google-services\.json[^\r\n]*(?:missing|not found|invalid|could not|unable to|failed)/i,
     'The Android Firebase file is missing or does not match the package name (APP_ID). Check google-services.json or the EAS file variable GOOGLE_SERVICES_JSON.');
   add(/npm (ERR!|error)|ERESOLVE|npm ci|package-lock\.json|lockfile/i,
-    'Installing the packages failed. Run "npm install" here, commit package.json and package-lock.json, then build again.');
+    'Installing the packages failed. Regenerate the lockfile with "npx --yes npm@10.8.2 install --package-lock-only --include=dev", then verify with "npx --yes npm@10.8.2 ci --dry-run --include=dev".');
   add(/pod install|CocoaPods|\[!\].*Pod|Podfile|Pods\//i,
     'CocoaPods (iOS native libraries) failed. Open the "Install pods" phase in the build log. Try again with --clear-cache. A newly added native package or Firebase setting is the usual cause.');
   add(/xcodebuild|Run fastlane|\*\* BUILD FAILED \*\*|error: .*\.swift|Swift Compiler Error|Undefined symbols/i,
     'Xcode could not compile the app. Open the "Run fastlane" phase in the build log and read the first "error:" line.');
-  add(/Execution failed for task|:app:|Gradle/i,
+  add(/Execution failed for task|> Task :app:[^\r\n]*FAILED|FAILURE: Build failed|Gradle build failed/i,
     'The Android build (Gradle) failed. Open the "Run gradlew" phase in the build log and read the first "What went wrong" line.');
   add(/quota|limit.*(builds|plan)|free tier|monthly.*builds/i,
     'Your Expo plan has no builds left this month (check the Billing page on expo.dev).');
@@ -156,6 +160,51 @@ function run(cmd, args, extra = {}) {
   return spawnSync(cmd, args, { cwd: ROOT, shell: process.platform === 'win32', encoding: 'utf8', ...extra });
 }
 
+function nodeVersionIsSupported(version) {
+  const major = Number(String(version).split('.')[0]);
+  return Number.isInteger(major) && major >= 20;
+}
+
+function commandOutput(result) {
+  return [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
+}
+
+function ensureDependenciesInstalled(commandRunner = run, print = say) {
+  const npm = commandRunner('npm', ['--version']);
+  if (npm.status !== 0) {
+    return 'npm is not available. Install Node.js 20 or newer with npm, then open a new terminal.';
+  }
+
+  const check = commandRunner('npm', ['ls', '--depth=0']);
+  if (check.status === 0) {
+    print('All package.json dependencies are installed.');
+    return null;
+  }
+
+  print('\n== Restoring npm dependencies from package-lock.json');
+  print('Dependencies are missing or out of sync. Running "npm ci"...');
+  const install = commandRunner('npm', ['ci'], { stdio: 'inherit' });
+  if (install.status !== 0) {
+    return `npm ci failed${install.error ? `: ${install.error.message}` : ` (exit code ${install.status})`}. Fix the npm error above, then run the build again.`;
+  }
+
+  const verify = commandRunner('npm', ['ls', '--depth=0']);
+  if (verify.status !== 0) {
+    const output = commandOutput(verify);
+    return `npm ci completed, but package.json dependencies are still missing or invalid.${output ? `\n${output}` : ''}`;
+  }
+
+  print('Dependencies are installed and verified.');
+  return null;
+}
+
+function checkEasNpmLock(commandRunner = run) {
+  const result = commandRunner('npx', ['--yes', 'npm@10.8.2', 'ci', '--dry-run', '--include=dev', '--no-audit', '--no-fund']);
+  if (result.status === 0) return null;
+  const output = commandOutput(result);
+  return `package-lock.json is not compatible with npm 10.8.2, which EAS uses to install dependencies.${output ? `\n${output}` : ''}\nRegenerate the lockfile with "npx --yes npm@10.8.2 install --package-lock-only --include=dev", then retry.`;
+}
+
 /** `eas` when installed, else `npx eas-cli`. */
 function easCommand() {
   if (run('eas', ['--version']).status === 0) return { cmd: 'eas', pre: [] };
@@ -165,11 +214,62 @@ function easCommand() {
 const say = (m = '') => console.log(m);
 const heading = (m) => say(`\n== ${m}`);
 
+async function promptForSubmission(input = process.stdin, output = process.stdout) {
+  const prompt = readline.createInterface({ input, output });
+  try {
+    const answer = await prompt.question('Submit this iOS production build to App Store Connect now? [y/N] ');
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    prompt.close();
+  }
+}
+
+async function maybeSubmitIosBuild(opts, eas, dependencies = {}) {
+  if (opts.platform !== 'ios' || opts.profile !== 'production' || opts.simulator) return 0;
+
+  const prompt = dependencies.prompt || promptForSubmission;
+  const commandRunner = dependencies.commandRunner || run;
+  const print = dependencies.print || say;
+  const isInteractive = dependencies.isInteractive || (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
+  const submitArgs = [...eas.pre, 'submit', '--platform', 'ios', '--latest', '--profile', 'production'];
+  const submitCommand = [eas.cmd, ...submitArgs].join(' ');
+
+  if (!isInteractive()) {
+    print('No interactive terminal; skipping App Store Connect submission.');
+    print(`Submit manually with: ${submitCommand}`);
+    return 0;
+  }
+
+  if (!(await prompt())) {
+    print(`Submission skipped. You can submit later with: ${submitCommand}`);
+    return 0;
+  }
+
+  print('\n== Submitting to App Store Connect');
+  const result = commandRunner(eas.cmd, submitArgs, { stdio: 'inherit' });
+  if (result.status === 0) {
+    print('Build submitted to App Store Connect.');
+    return 0;
+  }
+
+  print(`Error: App Store Connect submission failed${result.error ? `: ${result.error.message}` : ` (exit code ${result.status})`}.`);
+  print(`Retry manually with: ${submitCommand}`);
+  return result.status || 1;
+}
+
 function checkConfigLoads(opts) {
   // Loads app.config.ts the way Expo does. EXPO_PUBLIC_API_BASE_URL is an EAS variable and is not expected here.
   const r = run('npx', ['expo', 'config', '--type', 'public', '--json'], { env: { ...process.env, EAS_BUILD: 'false' } });
   if (r.status === 0) return null;
-  return `app.config.ts could not be evaluated:\n${String(r.stderr || r.stdout).trim().split('\n').slice(-8).join('\n')}`;
+  const output = commandOutput(r);
+  return `app.config.ts could not be evaluated${r.error ? `: ${r.error.message}` : ''}.${output ? `\n${output}` : ''}`;
+}
+
+function checkExpoDependencies() {
+  const r = run('npx', ['expo', 'install', '--check']);
+  if (r.status === 0) return null;
+  const output = commandOutput(r);
+  return `Expo SDK dependency compatibility check failed${r.error ? `: ${r.error.message}` : ''}.${output ? `\n${output}` : ''}\nRun "npx expo install --fix", review the package.json/package-lock.json changes, then retry the build.`;
 }
 
 function checkExpoLogin(eas) {
@@ -254,6 +354,26 @@ async function main(argv) {
     return 0;
   }
 
+  if (!nodeVersionIsSupported(process.versions.node)) {
+    say(`Error: Node.js 20 or newer is required; found ${process.versions.node}.`);
+    return 1;
+  }
+
+  heading('Checking npm dependencies');
+  const dependencyError = ensureDependenciesInstalled();
+  if (dependencyError) {
+    say(`Error: ${dependencyError}`);
+    return 1;
+  }
+
+  heading('Checking lockfile against EAS npm');
+  const lockError = checkEasNpmLock();
+  if (lockError) {
+    say(`Error: ${lockError}`);
+    return 1;
+  }
+  say('package-lock.json is compatible with the EAS npm installer.');
+
   heading('Checking app.config.ts');
   const configError = checkConfigLoads(opts);
   if (configError) {
@@ -261,6 +381,14 @@ async function main(argv) {
     return 1;
   }
   say('app.config.ts loads.');
+
+  heading('Checking Expo SDK dependency compatibility');
+  const expoDependencyError = checkExpoDependencies();
+  if (expoDependencyError) {
+    say(`Error: ${expoDependencyError}`);
+    return 1;
+  }
+  say('Expo SDK dependencies are compatible.');
 
   const eas = easCommand();
   heading('Checking your Expo login');
@@ -289,14 +417,25 @@ async function main(argv) {
   const build = run(eas.cmd, [...eas.pre, ...args], { stdio: 'inherit' });
   if (build.status === 0) {
     heading('Build finished');
-    return 0;
+    return maybeSubmitIosBuild(opts, eas);
   }
   await explainFailure(eas, opts, startedAt);
   say('\nIf it still fails, send the "What went wrong" lines (or the first red error of the build page).');
   return build.status || 1;
 }
 
-module.exports = { parseArgs, easProfile, easEnvironment, preflight, diagnose, USAGE };
+module.exports = {
+  parseArgs,
+  easProfile,
+  easEnvironment,
+  preflight,
+  diagnose,
+  nodeVersionIsSupported,
+  ensureDependenciesInstalled,
+  checkEasNpmLock,
+  maybeSubmitIosBuild,
+  USAGE,
+};
 
 if (require.main === module) {
   main(process.argv.slice(2)).then((code) => process.exit(code), (e) => {

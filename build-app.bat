@@ -4,7 +4,9 @@ rem   build-app.bat <android|ios> <development|preview|production> [--simulator]
 rem Examples:
 rem   build-app.bat android preview
 rem   build-app.bat ios production
-rem See scripts\eas-build.js for what it checks before and after the build.
+rem Checks/restores npm dependencies and validates Expo configuration before starting EAS.
+rem A successful iOS production build prompts before submitting to App Store Connect.
+rem See scripts\eas-build.js for the full checks.
 setlocal
 cd /d "%~dp0"
 where node >nul 2>nul
