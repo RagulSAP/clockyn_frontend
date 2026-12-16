@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-13",
-  "count": 34,
+  "generated": "2026-12-16",
+  "count": 35,
   "categories": [
     "Getting started",
     "Operations",
@@ -467,6 +467,88 @@
       "order": 5
     },
     {
+      "id": "knowledge-base-assistant",
+      "title": "Ask the assistant on the Knowledge Base page",
+      "summary": "How to use the chat window on the Knowledge Base page: what to ask, how it picks an answer from these articles, what it cannot do, and what to try when it finds nothing.",
+      "category": "Getting started",
+      "audience": "all",
+      "tags": [
+        "assistant",
+        "ask",
+        "chat window",
+        "question",
+        "answer",
+        "help",
+        "bot",
+        "search",
+        "ask the kb",
+        "knowledge base assistant",
+        "find"
+      ],
+      "page": "kb.html",
+      "updated": "2026-12-16",
+      "related": [
+        "welcome",
+        "console-tour",
+        "troubleshooting"
+      ],
+      "path": "getting-started/knowledge-base-assistant.md",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Open it",
+          "id": "open-it"
+        },
+        {
+          "level": 2,
+          "text": "Ask a question",
+          "id": "ask-a-question"
+        },
+        {
+          "level": 2,
+          "text": "Read the answer",
+          "id": "read-the-answer"
+        },
+        {
+          "level": 2,
+          "text": "What it will not do",
+          "id": "what-it-will-not-do"
+        },
+        {
+          "level": 2,
+          "text": "What can go wrong",
+          "id": "what-can-go-wrong"
+        },
+        {
+          "level": 2,
+          "text": "Common questions",
+          "id": "common-questions"
+        },
+        {
+          "level": 3,
+          "text": "Are my questions sent anywhere?",
+          "id": "are-my-questions-sent-anywhere"
+        },
+        {
+          "level": 3,
+          "text": "Why does it show a different article than I expected?",
+          "id": "why-does-it-show-a-different-article-than-i-expected"
+        },
+        {
+          "level": 3,
+          "text": "Can I add something it should know?",
+          "id": "can-i-add-something-it-should-know"
+        },
+        {
+          "level": 3,
+          "text": "What if an answer is wrong or out of date?",
+          "id": "what-if-an-answer-is-wrong-or-out-of-date"
+        }
+      ],
+      "words": 660,
+      "order": 6
+    },
+    {
       "id": "dashboard",
       "title": "Dashboard (Admin Overview)",
       "summary": "What every tile, chart and list on the console Dashboard shows, including the Subscriptions expiring card, where each number comes from, and why it can differ from other pages.",
@@ -575,7 +657,7 @@
         }
       ],
       "words": 1141,
-      "order": 6
+      "order": 7
     },
     {
       "id": "organizations",
@@ -692,7 +774,7 @@
         }
       ],
       "words": 1031,
-      "order": 7
+      "order": 8
     },
     {
       "id": "organization-analytics",
@@ -797,7 +879,7 @@
         }
       ],
       "words": 820,
-      "order": 8
+      "order": 9
     },
     {
       "id": "users",
@@ -903,7 +985,7 @@
         }
       ],
       "words": 809,
-      "order": 9
+      "order": 10
     },
     {
       "id": "account-deletion-requests",
@@ -1008,7 +1090,7 @@
         }
       ],
       "words": 1065,
-      "order": 10
+      "order": 11
     },
     {
       "id": "organization-actions",
@@ -1096,7 +1178,7 @@
         }
       ],
       "words": 653,
-      "order": 11
+      "order": 12
     },
     {
       "id": "subscriptions-and-plans",
@@ -1198,7 +1280,7 @@
         }
       ],
       "words": 1101,
-      "order": 12
+      "order": 13
     },
     {
       "id": "payments",
@@ -1307,7 +1389,7 @@
         }
       ],
       "words": 1014,
-      "order": 13
+      "order": 14
     },
     {
       "id": "coupons",
@@ -1409,7 +1491,7 @@
         }
       ],
       "words": 873,
-      "order": 14
+      "order": 15
     },
     {
       "id": "referrals-c2c",
@@ -1509,7 +1591,7 @@
         }
       ],
       "words": 974,
-      "order": 15
+      "order": 16
     },
     {
       "id": "referrals-b2c",
@@ -1604,7 +1686,7 @@
         }
       ],
       "words": 1038,
-      "order": 16
+      "order": 17
     },
     {
       "id": "b2c-commission-and-payouts",
@@ -1706,7 +1788,7 @@
         }
       ],
       "words": 1111,
-      "order": 17
+      "order": 18
     },
     {
       "id": "broadcasts",
@@ -1802,7 +1884,7 @@
         }
       ],
       "words": 976,
-      "order": 18
+      "order": 19
     },
     {
       "id": "suggestions",
@@ -1895,7 +1977,7 @@
         }
       ],
       "words": 913,
-      "order": 19
+      "order": 20
     },
     {
       "id": "live-chat",
@@ -2008,7 +2090,7 @@
         }
       ],
       "words": 1190,
-      "order": 20
+      "order": 21
     },
     {
       "id": "video-hub",
@@ -2102,7 +2184,7 @@
         }
       ],
       "words": 999,
-      "order": 21
+      "order": 22
     },
     {
       "id": "video-views",
@@ -2202,7 +2284,7 @@
         }
       ],
       "words": 783,
-      "order": 22
+      "order": 23
     },
     {
       "id": "faq-hub",
@@ -2308,7 +2390,7 @@
         }
       ],
       "words": 1152,
-      "order": 23
+      "order": 24
     },
     {
       "id": "clickstream",
@@ -2420,7 +2502,7 @@
         }
       ],
       "words": 1129,
-      "order": 24
+      "order": 25
     },
     {
       "id": "start-a-chat-with-a-company",
@@ -2524,7 +2606,7 @@
         }
       ],
       "words": 879,
-      "order": 25
+      "order": 26
     },
     {
       "id": "glossary",
@@ -2816,7 +2898,7 @@
         }
       ],
       "words": 1097,
-      "order": 26
+      "order": 27
     },
     {
       "id": "troubleshooting",
@@ -2934,7 +3016,7 @@
         }
       ],
       "words": 1112,
-      "order": 27
+      "order": 28
     },
     {
       "id": "settings-page",
@@ -3034,7 +3116,7 @@
         }
       ],
       "words": 927,
-      "order": 28
+      "order": 29
     },
     {
       "id": "how-the-console-works",
@@ -3122,7 +3204,7 @@
         }
       ],
       "words": 1015,
-      "order": 29
+      "order": 30
     },
     {
       "id": "running-and-testing-locally",
@@ -3206,7 +3288,7 @@
         }
       ],
       "words": 880,
-      "order": 30
+      "order": 31
     },
     {
       "id": "deploying-the-console",
@@ -3293,7 +3375,7 @@
         }
       ],
       "words": 788,
-      "order": 31
+      "order": 32
     },
     {
       "id": "adding-a-page",
@@ -3365,7 +3447,7 @@
         }
       ],
       "words": 712,
-      "order": 32
+      "order": 33
     },
     {
       "id": "api-map",
@@ -3446,7 +3528,7 @@
         }
       ],
       "words": 987,
-      "order": 33
+      "order": 34
     },
     {
       "id": "security-settings",
@@ -3541,7 +3623,7 @@
         }
       ],
       "words": 965,
-      "order": 34
+      "order": 35
     }
   ]
 }

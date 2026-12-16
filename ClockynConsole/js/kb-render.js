@@ -7,7 +7,8 @@
  * API (window.KbRender in the browser, module.exports in Node):
  *   parseFrontMatter(text) -> { meta, body, ok, error }
  *   render(body, { slug }) -> { html, headings: [{ level, text, id }] }     ## and ### only (a # heading is shown as ##, #### as ###)
- *   sections(body)         -> [{ id, heading, level, text }]                plain text per section, for search (first item = the introduction)
+ *   sections(body)         -> [{ id, heading, level, text, md }]            plain text per section, for search (first item = the introduction);
+ *                                                                           md = the section's own Markdown without its heading line (the assistant shows it)
  *   stripInline(text)      -> plain text of one line of Markdown
  *   linkTarget(target)     -> { href, external } | null
  *   esc(text), slugify(text)
@@ -237,17 +238,18 @@
   function sections(body) {
     var lines = String(body).replace(/\r\n/g, '\n').split('\n');
     var seen = {};
-    var list = [{ id: '', heading: '', level: 0, text: '' }];
+    var list = [{ id: '', heading: '', level: 0, text: '', md: '' }];
     var cur = list[0];
     var fenced = false;
     lines.forEach(function (line) {
-      if (FENCE.test(line)) { fenced = !fenced; return; }
+      if (FENCE.test(line)) { fenced = !fenced; cur.md += line + '\n'; return; }
       var h = !fenced && HEADING.exec(line);
       if (h) {
-        cur = { id: uniqueId(h[2], seen), heading: stripInline(h[2]), level: h[1].length <= 2 ? 2 : 3, text: '' };
+        cur = { id: uniqueId(h[2], seen), heading: stripInline(h[2]), level: h[1].length <= 2 ? 2 : 3, text: '', md: '' };
         list.push(cur);
         return;
       }
+      cur.md += line + '\n';
       if (TABLE_SEP.test(line)) return;
       var t = fenced ? line.trim() : stripInline(line);
       if (t) cur.text += (cur.text ? ' ' : '') + t;

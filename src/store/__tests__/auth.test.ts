@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 import { ApiError } from '@/lib/api/errors';
 import { queryClient } from '@/lib/query/queryClient';
+import { SECURE_KEYS } from '@/lib/secureTokens';
 import { STORAGE_KEYS, getString, setString, storageKeyFor } from '@/lib/storage';
 
 import {
@@ -9,6 +11,7 @@ import {
   ACCESS_DENIED_STAFF,
   TEARDOWN_TIMEOUT_MS,
   getLastLoginAt,
+  getAccessToken,
   getLastOrg,
   getSession,
   hasPermission,
@@ -390,6 +393,13 @@ describe('signOut', () => {
   });
 });
 
+
+/** Phones restore the session in two steps (AsyncStorage, then the keychain): wait until both are done, like the app does (it only starts once `hydrated`). */
+const waitForHydrated = async (): Promise<void> => {
+  for (let i = 0; i < 100 && !useAuthStore.getState().hydrated; i++) await new Promise((r) => setTimeout(r, 0));
+};
+const waitForStorage = async (): Promise<void> => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); };
+
 describe('hydration', () => {
   it('a corrupt persisted blob still ends hydration with no session', async () => {
     useAuthStore.setState({ hydrated: false }); // (state writes go to storage, so seed the blob afterwards)
@@ -415,7 +425,36 @@ describe('hydration', () => {
       JSON.stringify({ state: { session: { userId: 'u1', orgId: 'o1', orgName: 'Co', roleId: 2, managerPermissions: ['x'] } }, version: 1 }),
     );
     await useAuthStore.persist.rehydrate();
+    await waitForHydrated();
     expect(getSession()).toEqual({ userId: 'u1', orgId: 'o1', orgName: 'Co', roleId: 2, managerPermissions: ['x'] });
     expect(useAuthStore.getState().hydrated).toBe(true);
+  });
+
+  it('PHONE: signing in saves the token in the secure store under a key the library accepts', async () => {
+    const set = jest.spyOn(SecureStore, 'setItemAsync').mockResolvedValue(undefined);
+    signIn({ ...adminSession, accessToken: 'tok-1' });
+    expect(set).toHaveBeenCalledWith(SECURE_KEYS.accessToken, 'tok-1');
+    expect(SECURE_KEYS.accessToken).toMatch(/^[\w.-]+$/);
+    set.mockRestore();
+  });
+
+  it('PHONE: closing and reopening the app brings the session back WITH its token (otherwise the first request is a 401 "session expired")', async () => {
+    const set = jest.spyOn(SecureStore, 'setItemAsync').mockResolvedValue(undefined);
+    signIn({ ...adminSession, accessToken: 'tok-9' });
+    await waitForStorage();
+    const stored = await AsyncStorage.getItem(STORAGE_KEYS.auth);
+    expect(stored).not.toContain('tok-9');                                  /* the token is not in plain storage */
+    /* the app is closed: memory is gone, only AsyncStorage and the keychain remain */
+    useAuthStore.setState({ session: null, hydrated: false });
+    await AsyncStorage.setItem(STORAGE_KEYS.auth, stored as string);
+    const get = jest.spyOn(SecureStore, 'getItemAsync').mockResolvedValue('tok-9');
+    await useAuthStore.persist.rehydrate();
+    await waitForHydrated();
+    expect(get).toHaveBeenCalledWith(SECURE_KEYS.accessToken);
+    expect(getSession()?.userId).toBe(adminSession.userId);
+    expect(getAccessToken()).toBe('tok-9');
+    expect(useAuthStore.getState().hydrated).toBe(true);
+    get.mockRestore();
+    set.mockRestore();
   });
 });

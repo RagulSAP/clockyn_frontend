@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="light dark" />
   <script src="../js/theme.js"></script>
   <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/kb-assistant.css" />
   <style>
     .i { width: 16px; height: 16px; flex-shrink: 0; display: block; }
     .hamburger-btn .i { width: 18px; height: 18px; }
@@ -190,6 +191,9 @@
           <h1>Knowledge Base</h1>
           <p>How to run the Clockyn Console: every page, every task, and what to do when something goes wrong</p>
         </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-ghost" id="kb-ask" aria-haspopup="dialog">Ask the assistant</button>
+        </div>
       </div>
 
       <div class="kb-layout">
@@ -224,6 +228,8 @@
   <script src="../js/operator-session.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/kb-render.js"></script>
+  <script src="../js/kb-answer.js"></script>
+  <script src="../js/kb-assistant.js"></script>
   <script>
     (function () {
       'use strict';
@@ -238,6 +244,7 @@
       var results = [];                 // current search results
       var active = -1;
       var searchTimer = null;
+      var indexReady = Promise.resolve();   // settles when kb/index.json has been loaded (or failed): the assistant waits for it
       var BASE_TITLE = 'Clockyn — Knowledge Base';
 
       var AUD_LABEL = { all: 'For everyone', operator: 'For operators', super_admin: 'Super admin only', maintainer: 'For maintainers' };
@@ -302,7 +309,8 @@
       function loadIndex() {
         skeleton();
         INDEX = null; DOCS = {}; FAILED = {}; ALL = null;
-        return fetchText(BASE + 'index.json').then(function (t) {
+        if (window.KbAssistant) KbAssistant.reset();
+        indexReady = fetchText(BASE + 'index.json').then(function (t) {
           var data = JSON.parse(t);
           if (!data || !Array.isArray(data.docs)) throw new Error('bad index');
           INDEX = data;
@@ -312,6 +320,7 @@
           $('kb-nav').innerHTML = '';
           errorState('The knowledge base could not be loaded', 'The topic list (kb/index.json) is missing or could not be read. Check your connection and try again. If it keeps failing, tell the console maintainers.', loadIndex);
         });
+        return indexReady;
       }
 
       function renderNav() {
@@ -344,7 +353,7 @@
         var startDocs = START.map(docById).filter(function (d) { return d && allowed(d); });
         var html = '<div class="kb-panel kb-hero"><h1 id="kb-title" tabindex="-1">Welcome to the Clockyn Console knowledge base</h1>' +
           '<p>Everything a new team member needs to run the console: what each page shows, step-by-step tasks, who is allowed to do what, and fixes for common problems. ' +
-          'Search above, or pick a topic. ' + INDEX.count + ' articles.</p>';
+          'Search above, pick a topic, or ask the assistant. ' + INDEX.count + ' articles.</p>';
         if (startDocs.length) html += '<div class="kb-section-title">Start here</div><div class="kb-start">' + startDocs.map(function (d, i) { return card(d, 'Step ' + (i + 1)); }).join('') + '</div>';
         INDEX.categories.forEach(function (cat) {
           var docs = INDEX.docs.filter(function (d) { return d.category === cat && allowed(d); });
@@ -630,6 +639,7 @@
         AUDIENCE = b.getAttribute('data-aud');
         try { localStorage.setItem('kb_audience', AUDIENCE); } catch (err) { /* private mode: the choice just is not remembered */ }
         syncChips();
+        if (window.KbAssistant) KbAssistant.audienceChanged();
         if (INDEX) {
           renderNav();
           if ($('kb-q').value.trim()) runSearch();
@@ -647,6 +657,21 @@
       $('kb-refresh').addEventListener('click', function () { setQuery(''); loadIndex(); });
       window.addEventListener('hashchange', route);
       window.addEventListener('resize', function () { if (!narrow()) $('kb-topics').open = true; });
+
+      /* the assistant (js/kb-assistant.js) answers from the same articles the page loads */
+      if (window.KbAssistant) {
+        KbAssistant.init({
+          getIndex: function () { return INDEX; },
+          getDocs: function () { return DOCS; },
+          ensureAll: function () { return indexReady.then(function () { if (!INDEX) throw new Error('index not loaded'); return ensureAll(); }); },
+          failedCount: function () { return Object.keys(FAILED).length; },
+          allowed: allowed,
+          audienceLabel: function () { return AUD_LABEL[AUDIENCE] || 'all articles'; },
+          route: route,
+          copyText: copyText
+        });
+        $('kb-ask').addEventListener('click', function () { KbAssistant.open(); });
+      }
 
       syncChips();
       if (narrow()) $('kb-topics').open = false;
