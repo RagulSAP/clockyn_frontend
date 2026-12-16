@@ -435,15 +435,19 @@
           errorState('This topic could not be loaded', 'The file for "' + doc.title + '" could not be read. Check your connection and try again.', function () { CURRENT = ''; showArticle(slug, section); });
         });
       }
+      /* arriving from another page's "Ask KB" button: the assistant is open and the cursor is in its box. The article that finishes loading
+         must not pull the cursor away; this lasts until the person uses the assistant (or 8 s). */
+      var holdFocus = false;
+      function assistantHoldsFocus() { var p = $('kba-panel'); return holdFocus && !!p && !p.hidden; }
       function scrollToSection(id) {
         var el = id ? document.getElementById(id) : null;
-        if (el) { el.scrollIntoView({ block: 'start' }); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); }
+        if (el) { el.scrollIntoView({ block: 'start' }); el.setAttribute('tabindex', '-1'); if (!assistantHoldsFocus()) el.focus({ preventScroll: true }); }
         else focusTitle(true);
       }
       function focusTitle(top) {
         var t = $('kb-title');
         if (top) window.scrollTo(0, 0);
-        if (t) t.focus({ preventScroll: true });
+        if (t && !assistantHoldsFocus()) t.focus({ preventScroll: true });
       }
       function copyText(text, okMsg) {
         function fallback() {
@@ -676,6 +680,20 @@
       syncChips();
       if (narrow()) $('kb-topics').open = false;
       loadIndex();
+
+      /* arriving from the "Ask KB" button in another page's top bar (?ask=1): once the first page is drawn, open the assistant with the
+         cursor in its box, and drop ?ask=1 from the address so a refresh does not reopen it */
+      if (window.KbAssistant && /[?&]ask=1(&|$)/.test(location.search)) {
+        history.replaceState(null, '', location.pathname + location.hash);
+        indexReady.then(function () {
+          KbAssistant.open();
+          holdFocus = true;
+          var panel = $('kba-panel');
+          function release() { holdFocus = false; if (panel) { panel.removeEventListener('pointerdown', release, true); panel.removeEventListener('keydown', release, true); } }
+          if (panel) { panel.addEventListener('pointerdown', release, true); panel.addEventListener('keydown', release, true); }
+          setTimeout(release, 8000);
+        });
+      }
     })();
 
     function handleLogout() { showLogoutModal(); }

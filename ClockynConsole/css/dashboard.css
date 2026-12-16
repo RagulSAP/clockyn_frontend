@@ -502,6 +502,14 @@ body {
 :root[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
 :root[data-theme="dark"] #theme-toggle .icon-moon { display: none; }
 
+/* "Ask KB" (injected by auth.js, before the theme switch): icon + label on wide screens, icon only on narrow ones */
+.kb-ask-btn { width: auto; padding: 0 14px 0 12px; gap: 7px; font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: -0.1px; }
+.kb-ask-btn .kb-ask-label { white-space: nowrap; }
+@media (max-width: 900px) {
+  .kb-ask-btn { width: 40px; padding: 0; }
+  .kb-ask-btn .kb-ask-label { display: none; }
+}
+
 /* ═══════════ Content ═══════════ */
 .content { padding: 32px; flex: 1; width: 100%; max-width: var(--content-max); margin: 0 auto; min-width: 0; }
 

@@ -29,6 +29,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Use npm 11
+        # package-lock.json is written by npm 11 (the one used locally). The npm 10 that ships with Node 22 reads some optional peer
+        # dependencies differently and rejects that lock file ("Missing: typescript@5.9.3 from lock file"), so CI uses the same npm.
+        run: npm install -g npm@11
+
       - name: Install Dependencies
         # Errors only: hides the npm "deprecated" notices of build / test tools and skips the audit and funding lines.
         run: npm ci --no-audit --no-fund --loglevel=error

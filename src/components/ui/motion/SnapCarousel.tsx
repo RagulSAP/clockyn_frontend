@@ -17,11 +17,19 @@ import { spacing, useTheme } from '@/theme';
 
 import { IconButton } from '../Button';
 import { nativeDriver } from '../internal/web';
+import { useReduceMotion } from './useReduceMotion';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
+/** Hints already shown in this app session (by `hintKey`): the nudge plays once per launch, not every time the screen is opened. */
+const shownHints = new Set<string>();
+/** Test helper: forget which hints were shown. */
+export function resetSnapCarouselHints() {
+  shownHints.clear();
+}
+
 /** Web only: CSS scroll snapping (RN-web has no snapToInterval). */
-const WEB_SNAP_SCROLLER = Platform.select({ web: { scrollSnapType: 'x mandatory', scrollPaddingLeft: 16 } as object, default: {} });
+const webSnapScroller = (edgeInset: number) => Platform.select({ web: { scrollSnapType: 'x mandatory', scrollPaddingLeft: edgeInset } as object, default: {} });
 const WEB_SNAP_ITEM = Platform.select({ web: { scrollSnapAlign: 'start' } as object, default: {} });
 
 export type SnapCarouselItemInfo = {
@@ -53,10 +61,16 @@ export type SnapCarouselProps<T> = {
   edgeInset?: number;
   paddingTop?: number;
   paddingBottom?: number;
-  /** Auto-advances through items on a timer; stops permanently on user touch. */
-  autoPlay?: boolean;
-  /** Interval between auto-advances in ms. Default 2800. */
-  autoPlayInterval?: number;
+  /**
+   * Shows once that there is more to the right: after `hintDelay` ms the list slides one item to the left, waits `hintHold` ms and slides
+   * back to the start, then stays put. It plays once per app launch for each key, never loops, is skipped when the system asks for reduced
+   * motion, and stops the moment the user touches, drags, or uses the arrows or dots.
+   */
+  hintKey?: string;
+  /** Wait before the nudge in ms. Default 900. */
+  hintDelay?: number;
+  /** How long the next item stays in view before sliding back, in ms. Default 1100. */
+  hintHold?: number;
   testID?: string;
   dotsTestID?: string;
   prevTestID?: string;
@@ -121,8 +135,9 @@ export function SnapCarousel<T>({
   edgeInset = spacing.lg,
   paddingTop = spacing.sm,
   paddingBottom = spacing.xs,
-  autoPlay = false,
-  autoPlayInterval = 2800,
+  hintKey,
+  hintDelay = 900,
+  hintHold = 1100,
   testID,
   dotsTestID,
   prevTestID,
@@ -148,48 +163,49 @@ export function SnapCarousel<T>({
     listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(clamp(Math.round(e.nativeEvent.contentOffset.x / step), 0, last)),
   });
 
-  // ── auto-play ────────────────────────────────────────────────────────────────
-  const autoPlayPausedRef = useRef(false);
-  const indexRef = useRef(0);
+  // ── one-time hint ───────────────────────────────────────────────────────────
+  const userTookOverRef = useRef(false);
   const stepRef = useRef(step);
-  const lastRef = useRef(last);
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => { stepRef.current = step; }, [step]);
-  useEffect(() => { lastRef.current = last; }, [last]);
-  useEffect(() => { indexRef.current = index; }, [index]);
 
-  const stopAutoPlay = useCallback(() => { autoPlayPausedRef.current = true; }, []);
+  const takeOver = useCallback(() => { userTookOverRef.current = true; }, []);
 
+  const hintReady = !!hintKey && !reduceMotion && width > 0 && data.length > 1;
   useEffect(() => {
-    if (!autoPlay || data.length <= 1) return;
-    const id = setInterval(() => {
-      if (autoPlayPausedRef.current) return;
-      const next = indexRef.current >= lastRef.current ? 0 : indexRef.current + 1;
-      scroller.current?.scrollTo({ x: next * stepRef.current, animated: true });
-      indexRef.current = next;
-      setIndex(next);
-    }, autoPlayInterval);
-    return () => clearInterval(id);
-  }, [autoPlay, autoPlayInterval, data.length]);
+    if (!hintReady || !hintKey || shownHints.has(hintKey)) return;
+    const slide = setTimeout(() => {
+      if (userTookOverRef.current) return;
+      shownHints.add(hintKey);
+      scroller.current?.scrollTo({ x: stepRef.current, animated: true });
+    }, hintDelay);
+    const back = setTimeout(() => {
+      if (userTookOverRef.current) return;
+      scroller.current?.scrollTo({ x: 0, animated: true });
+    }, hintDelay + hintHold);
+    return () => { clearTimeout(slide); clearTimeout(back); };
+  }, [hintReady, hintKey, hintDelay, hintHold]);
 
   const goTo = useCallback(
     (i: number) => {
-      stopAutoPlay();
+      takeOver();
       const target = clamp(i, 0, last);
       scroller.current?.scrollTo({ x: target * step, animated: true });
       setIndex(target);
     },
-    [last, step, stopAutoPlay],
+    [last, step, takeOver],
   );
 
   const showArrows = Platform.OS === 'web' && width > 0;
   const activeColor = typeof accent === 'function' ? accent(index) : accent;
 
   return (
-    <View testID={testID} onTouchStart={autoPlay ? stopAutoPlay : undefined}>
-      <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={{ marginHorizontal: -edgeInset }}>
+    <View testID={testID} onTouchStart={hintKey ? takeOver : undefined}>
+      <View testID={testID ? `${testID}-viewport` : undefined} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={{ marginHorizontal: -edgeInset }}>
         <Animated.ScrollView
           ref={scroller}
+          testID={testID ? `${testID}-scroller` : undefined}
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={step}
@@ -197,19 +213,17 @@ export function SnapCarousel<T>({
           disableIntervalMomentum
           scrollEventThrottle={16}
           onScroll={onScroll}
-          onScrollBeginDrag={stopAutoPlay}
-          style={WEB_SNAP_SCROLLER}
+          onScrollBeginDrag={takeOver}
+          style={webSnapScroller(edgeInset)}
           contentContainerStyle={{ paddingLeft: edgeInset, paddingRight: endPad, paddingTop, paddingBottom }}
         >
           {data.map((item, i) => {
             const info: SnapCarouselItemInfo = { index: i, depth: Math.abs(i - index), scrollX, step };
             return (
-              <Animated.View
-                key={keyExtractor(item)}
-                style={[{ width: itemWidth, marginRight: after, zIndex: 20 - info.depth }, itemStyle?.(info), WEB_SNAP_ITEM]}
-              >
-                {renderItem(item, info)}
-              </Animated.View>
+              // The snap point sits on a plain wrapper: a scaled item changes its own box, and the browser would snap to the scaled box.
+              <View key={keyExtractor(item)} style={[{ width: itemWidth, marginRight: after, zIndex: 20 - info.depth }, WEB_SNAP_ITEM]}>
+                <Animated.View style={itemStyle?.(info)}>{renderItem(item, info)}</Animated.View>
+              </View>
             );
           })}
         </Animated.ScrollView>

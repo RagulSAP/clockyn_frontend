@@ -128,7 +128,15 @@ test.describe('Q1 dashboard summary + filters', () => {
       // the number of rows equals the figure that was tapped
       // the "All Staff" roster also lists inactive people (they carry the Inactive chip); live-status lists are active only
       const expectedRows = key === 'total' ? fx.staff.filter((x) => x.branch_id === BRANCHES.hq.id && x.role_id !== 1 && x.status !== 2).length : api[field];
-      await expect(page.locator('[data-testid^="staff-row-"]'), `rows for ${key}`).toHaveCount(expectedRows, { timeout: 15_000 });
+      // the roster is a virtualised list: on a phone only the first rows are drawn until the list is scrolled,
+      // so keep scrolling it to the bottom while counting (the rows above stay mounted)
+      const rows = page.locator('[data-testid^="staff-row-"]');
+      await expect
+        .poll(async () => {
+          await page.getByTestId('roster-list').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          return rows.count();
+        }, { message: `rows for ${key}`, timeout: 15_000 })
+        .toBe(expectedRows);
       await page.goBack();
       await expect(page.getByTestId('summary-card')).toBeVisible();
     }

@@ -38,6 +38,25 @@ document.addEventListener('DOMContentLoaded', function() {
   });
   var pill = actions.querySelector('.topbar-user-pill');
   if (pill) actions.insertBefore(btn, pill); else actions.appendChild(btn);
+
+  // "Ask KB" (next to the theme switch, on every page): on the Knowledge Base page it opens the assistant there,
+  // anywhere else it goes to the Knowledge Base page, which opens the assistant on arrival (?ask=1).
+  if (!document.getElementById('kb-ask-top')) {
+    var ask = document.createElement('button');
+    ask.type = 'button';
+    ask.id = 'kb-ask-top';
+    ask.className = 'icon-btn kb-ask-btn';
+    ask.title = 'Ask the Knowledge Base';
+    ask.setAttribute('aria-label', 'Ask the Knowledge Base');
+    ask.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>' +
+      '<span class="kb-ask-label">Ask KB</span>';
+    ask.addEventListener('click', function() {
+      if (window.KbAssistant && typeof window.KbAssistant.open === 'function') window.KbAssistant.open();
+      else window.location.href = 'kb.html?ask=1';
+    });
+    actions.insertBefore(ask, btn);
+  }
 });
 
 function getInitials(name) {
