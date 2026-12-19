@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clockyn Console screen video</title>
+<script src="config.js"></script>
+<script>
+  // fonts + logo come from the checkout (CONFIG.repoUrl is a file:// URL written by timing.py)
+  const F = CONFIG.repoUrl + '/node_modules/@expo-google-fonts/outfit/';
+  document.write('<style>' +
+    `@font-face{font-family:'Outfit';font-weight:400;src:url('${F}400Regular/Outfit_400Regular.ttf')}` +
+    `@font-face{font-family:'Outfit';font-weight:500;src:url('${F}500Medium/Outfit_500Medium.ttf')}` +
+    `@font-face{font-family:'Outfit';font-weight:600;src:url('${F}600SemiBold/Outfit_600SemiBold.ttf')}` +
+    `@font-face{font-family:'Outfit';font-weight:700;src:url('${F}700Bold/Outfit_700Bold.ttf')}` +
+    '</style>');
+</script>
+<style>
+  :root { --bg:#F2F1EE; --surface:#FFFFFF; --muted-surface:#E4E1DA; --text:#0D0D0D; --border:#D9D6CF; --ok:#0A7A4B; --ok-soft:#DCF3E8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); font-family: 'Outfit', system-ui, sans-serif; color: var(--text); }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(1500px 900px at 50% 40%, #FFFFFF 0%, var(--bg) 72%); }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- scene 1: the question card ---- */
+  #s1 { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #brand { position: absolute; left: 90px; top: 64px; display: flex; align-items: center; gap: 20px; }
+  #brand img { width: 68px; height: 68px; border-radius: 18px; }
+  #brand b { font-size: 44px; font-weight: 700; letter-spacing: -0.5px; }
+  #brand span { font-size: 30px; font-weight: 500; opacity: .55; margin-left: 6px; }
+  #s1 .ico { position: absolute; left: 860px; top: 210px; width: 200px; height: 200px; border-radius: 58px; background: var(--text); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 108px; box-shadow: 0 26px 52px rgba(0,0,0,.18); }
+  #q { position: absolute; left: 190px; right: 190px; top: 470px; height: 330px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 96px; line-height: 1.12; font-weight: 700; letter-spacing: -2px; }
+  #q span { display: inline-block; opacity: 0; }
+  #qin { display: block; }
+  #chip { position: absolute; left: 50%; top: 840px; transform: translateX(-50%); background: var(--ok-soft); color: var(--ok); font-size: 40px; font-weight: 600; padding: 16px 40px; border-radius: 999px; display: flex; gap: 16px; align-items: center; white-space: nowrap; }
+  #wmCard { position: absolute; left: 0; right: 0; top: 1004px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 4px; opacity: .5; }
+
+  /* ---- scenes 2..N: a desktop browser window that shows the REAL console (frames of the recorded screencast) ---- */
+  #win { position: absolute; left: 160px; top: 16px; width: 1600px; height: 940px; border-radius: 16px; background: #fff; border: 1px solid #C9C5BC; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.08); }
+  #bar0 { position: absolute; left: 0; top: 0; width: 100%; height: 40px; background: linear-gradient(#EFEDE8, #E4E1DA); border-bottom: 1px solid #CFCBC2; }
+  #dots { position: absolute; left: 16px; top: 13px; display: flex; gap: 8px; }
+  #dots i { display: block; width: 14px; height: 14px; border-radius: 7px; background: #CFCBC2; }
+  #title { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; color: #3A3935; }
+  #title img { width: 22px; height: 22px; border-radius: 6px; }
+  #wmBar { position: absolute; right: 18px; top: 0; height: 40px; display: flex; align-items: center; font-size: 15px; font-weight: 600; letter-spacing: 2.5px; color: #3A3935; opacity: .55; }
+  #pill { position: absolute; left: 64px; top: 7px; height: 26px; padding: 0 14px; border-radius: 13px; background: var(--text); color: #fff; font-size: 15px; font-weight: 600; line-height: 26px; }
+  #screen { position: absolute; left: 0; top: 40px; width: 1600px; height: 900px; overflow: hidden; background: #fff; }
+  #live { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; object-fit: cover; }
+
+  /* ---- pointer: a mouse arrow with a click ripple ---- */
+  #cursor { position: absolute; left: 0; top: 0; width: 40px; height: 46px; opacity: 0; transform-origin: 4px 3px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); pointer-events: none; }
+  .ripple { position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-radius: 28px; border: 5px solid var(--ok); background: rgba(10,122,75,.16); opacity: 0; pointer-events: none; }
+
+  /* ---- caption strip under the window: never covers the console ---- */
+  #caption { position: absolute; left: 160px; width: 1600px; top: 970px; height: 86px; background: var(--surface); border: 2px solid var(--border); border-radius: 22px; padding: 6px 34px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 38px; line-height: 1.16; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,.07); }
+  #caption em { font-style: normal; color: var(--ok); }
+  #progress { position: absolute; left: 0; right: 0; top: 1070px; height: 10px; background: var(--muted-surface); overflow: hidden; }
+  #pbar { display: block; height: 100%; width: 0; background: var(--text); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <section id="s1">
+    <div id="brand"><img id="logo" alt=""><b>Clockyn</b><span id="brandSub">Console</span></div>
+    <div class="ico" id="s1ico"><svg class="i" id="s1svg" viewBox="0 0 24 24"></svg></div>
+    <div id="q"><div id="qin"></div></div>
+    <div id="chip"><svg class="i" viewBox="0 0 24 24" style="font-size:44px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="chipText"></span></div>
+    <div id="wmCard"></div>
+  </section>
+
+  <div id="win">
+    <div id="bar0">
+      <div id="dots"><i></i><i></i><i></i></div>
+      <div id="title"><img id="logo2" alt=""><span id="titleText"></span></div>
+      <div id="pill"></div>
+      <div id="wmBar"></div>
+    </div>
+    <div id="screen"><img id="live" alt=""></div>
+  </div>
+
+  <div class="ripple" id="rp0"></div><div class="ripple" id="rp1"></div><div class="ripple" id="rp2"></div>
+  <svg id="cursor" viewBox="0 0 40 46"><path d="M4 3 L4 36 L12.6 28.6 L18.6 42.4 L25 39.6 L19 26 L30 25.2 Z" fill="#fff" stroke="#0D0D0D" stroke-width="2.6" stroke-linejoin="round"/></svg>
+  <div id="caption"><span id="capText"></span></div>
+  <div id="progress"><i id="pbar"></i></div>
+</div>
+
+<script src="timing.js"></script>
+<script src="src.js"></script>
+<script>
+const CFG = window.CONFIG, T = window.TIMING, S = T.scenes, SRC = window.SRC;
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eb = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const fade = (t, a, b, fin = 0.25, fout = 0.25) => Math.min(seg(t, a, a + fin), 1 - seg(t, b - fout, b));
+
+// icons for the opening card (lucide-style 24x24 paths); pick one with "introIcon" in config.json
+const ICONS = {
+  'dashboard': '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  'building': '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+  'log-in': '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
+  'shield': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  'chart': '<line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/>',
+  'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  'tag': '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  'gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  'megaphone': '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'video': '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  'help': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  'sliders': '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  'book': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'pointer': '<path d="M12.586 12.586 19 19"/><path d="M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"/>',
+  'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+  'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  'calendar': '<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+  'wallet': '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  'map-pin': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'play': '<polygon points="6 3 20 12 6 21 6 3"/>',
+};
+$('s1svg').innerHTML = ICONS[CFG.introIcon] || ICONS.dashboard;
+const LOGO = CFG.repoUrl + '/ClockynConsole/assets/images/clockyn-logo.png';
+$('logo').src = LOGO; $('logo2').src = LOGO;
+$('titleText').textContent = CFG.windowTitle || 'Clockyn Console';
+$('chipText').textContent = CFG.badge || '';
+$('chip').style.display = CFG.badge ? 'flex' : 'none';
+$('wmCard').textContent = CFG.watermark || '';   // small text on every frame: bottom of the question card, right end of the window bar
+$('wmBar').textContent = CFG.watermark || '';
+
+const CAPTIONS = CFG.scenes.map((s) => s.caption);
+const PILLS = CFG.scenes.map((s) => s.pill || '');
+
+const words = CFG.question.split(' ');
+$('qin').innerHTML = words.map((w) => `<span>${w}</span>`).join(' ');
+const wordEls = [...$('qin').children];
+
+// ---- video time <-> recording time (piecewise linear through the anchors; holds the first/last frame outside)
+const A = SRC.anchors;
+function toSrc(t) {
+  if (t <= A[0][0]) return A[0][1];
+  for (let i = 0; i < A.length - 1; i++) {
+    const [o1, s1] = A[i], [o2, s2] = A[i + 1];
+    if (t <= o2) return s1 + (s2 - s1) * ((t - o1) / (o2 - o1));
+  }
+  return A[A.length - 1][1];
+}
+function toOut(s) {
+  if (s <= A[0][1]) return A[0][0];
+  for (let i = 0; i < A.length - 1; i++) {
+    const [o1, s1] = A[i], [o2, s2] = A[i + 1];
+    if (s <= s2) return o1 + (o2 - o1) * ((s - s1) / (s2 - s1));
+  }
+  return A[A.length - 1][0];
+}
+const F2 = SRC.frames;
+function frameAt(s) {
+  let lo = 0, hi = F2.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (F2[mid].t <= s) lo = mid; else hi = mid - 1; }
+  return F2[lo];
+}
+
+// ---- pointer events on the video clock (clicks and hovers), in stage pixels
+const SCREEN = { x: 160, y: 16 + 40, w: 1600, h: 900 };   // the console area inside #win
+const pt = (e) => [SCREEN.x + (e.x / SRC.vw) * SCREEN.w, SCREEN.y + (e.y / SRC.vh) * SCREEN.h];
+const EV = SRC.events.map((e) => { const [x, y] = pt(e); return { T: toOut(e.t), x, y, c: e.c }; }).sort((a, b) => a.T - b.T);
+const ARRIVE = 0.7;                 // the pointer starts travelling to the first target this long before it gets there
+const TIP = [4, 3];                 // the arrow's tip inside the 40x46 svg
+
+function travel(a, b) {              // seconds a move from a to b takes: short hops are quick, long ones take up to 0.9 s
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  return clamp(0.3 + d / 1800, 0.3, 0.9);
+}
+
+function drawPointer(t) {
+  const cur = $('cursor');
+  if (!EV.length) { cur.style.opacity = 0; return; }
+  let x, y, op = 1, press = 0;
+  const first = EV[0];
+  if (t < first.T - ARRIVE) { cur.style.opacity = 0; for (let k = 0; k < 3; k++) $('rp' + k).style.opacity = 0; return; }
+  if (t < first.T) {
+    const k = eio(seg(t, first.T - ARRIVE, first.T));
+    const sx = Math.min(SCREEN.x + SCREEN.w - 20, first.x + 260), sy = Math.min(SCREEN.y + SCREEN.h - 20, first.y + 190);
+    x = sx + (first.x - sx) * k; y = sy + (first.y - sy) * k;
+    op = seg(t, first.T - ARRIVE, first.T - ARRIVE + 0.25);
+  } else {
+    let i = 0;
+    while (i < EV.length - 1 && t >= EV[i + 1].T) i++;
+    const a = EV[i], b = EV[i + 1];
+    if (!b) { x = a.x; y = a.y; }
+    else {
+      const dur = Math.min(travel(a, b), Math.max(0.12, b.T - a.T - 0.1));
+      const k = eio(seg(t, b.T - dur, b.T));
+      x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k;
+    }
+  }
+  op = Math.min(op, 1 - seg(t, T.total - 0.7, T.total - 0.1));
+  EV.forEach((e) => { if (e.c) press = Math.max(press, seg(t, e.T - 0.08, e.T) * (1 - seg(t, e.T, e.T + 0.18))); });
+  cur.style.opacity = op;
+  cur.style.transform = `translate(${x - TIP[0]}px, ${y - TIP[1]}px) scale(${1 - 0.16 * press})`;
+
+  // click ripples: up to three at once, each lives 0.55 s
+  const live = EV.filter((e) => e.c && t >= e.T && t < e.T + 0.55).slice(-3);
+  for (let k = 0; k < 3; k++) {
+    const r = $('rp' + k), e = live[k];
+    if (!e) { r.style.opacity = 0; continue; }
+    const p = seg(t, e.T, e.T + 0.55);
+    r.style.opacity = 0.9 * (1 - p) * op;
+    r.style.transform = `translate(${e.x - 28}px, ${e.y - 28}px) scale(${0.5 + 1.5 * eo(p)})`;
+  }
+}
+
+let shown = '', lastIdx = -1;
+function fitCaption() {              // one line at 38 px when it fits, else smaller until two lines fit the strip
+  const c = $('caption');
+  for (const px of [38, 35, 32, 30, 28]) {
+    c.style.fontSize = px + 'px';
+    if (c.scrollHeight <= c.clientHeight + 1) break;
+  }
+}
+
+function render(t) {
+  const s1 = S[0], s2 = S[1], last = S.length - 1;
+  let idx = 0;
+  S.forEach((s, i) => { if (t >= s.start - 0.05) idx = i; });
+  $('pill').textContent = PILLS[idx];
+  $('pill').style.display = PILLS[idx] ? 'block' : 'none';
+  const sc = S[idx];
+  if (idx !== lastIdx) { lastIdx = idx; $('capText').innerHTML = CAPTIONS[idx]; fitCaption(); }
+  // the question card needs no caption (the title is the caption) unless config.json has "cardCaption": true
+  const showCap = idx > 0 || CFG.cardCaption === true;
+  $('caption').style.opacity = showCap ? fade(t, sc.start - 0.05, idx === last ? T.total : sc.end + 0.12, 0.2, idx === last ? 0.4 : 0.15) : 0;
+  $('caption').style.transform = `translateY(${(1 - eo(seg(t, sc.start - 0.05, sc.start + 0.25))) * 16}px)`;
+  $('pbar').style.width = (clamp(t / T.total) * 100).toFixed(2) + '%';
+
+  // scene 1: the opening question card
+  const s1op = 1 - seg(t, s2.start - 0.35, s2.start);
+  $('s1').style.opacity = s1op;
+  $('s1').style.display = s1op <= 0 ? 'none' : 'block';
+  $('s1ico').style.transform = `scale(${eb(seg(t, 0.05, 0.65))}) rotate(${(1 - eo(seg(t, 0.05, 0.65))) * -12}deg)`;
+  wordEls.forEach((el, i) => {
+    const a = 0.45 + i * 0.16, k = eo(seg(t, a, a + 0.28));
+    el.style.opacity = k;
+    el.style.transform = `translateY(${(1 - k) * 30}px)`;
+  });
+  const at = Math.min(s1.start + 2.3, Math.max(0.5, s1.end - 0.8));
+  const chipK = eb(seg(t, at, at + 0.5));
+  $('chip').style.opacity = seg(t, at, at + 0.3);
+  $('chip').style.transform = `translateX(-50%) scale(${0.7 + 0.3 * chipK})`;
+
+  // the browser window with the real console (scenes 2..N)
+  const winIn = eb(seg(t, s2.start - 0.4, s2.start + 0.2));
+  $('win').style.opacity = seg(t, s2.start - 0.4, s2.start - 0.1);
+  $('win').style.transform = `translateY(${(1 - winIn) * 200}px)`;
+  const fr = frameAt(toSrc(t));
+  if (fr.f !== shown) { shown = fr.f; $('live').src = 'live/' + fr.f; }
+  drawPointer(t);
+}
+window.render = render;
+// Long questions: shrink the title until it fits its box (measured once the font has loaded).
+const fitted = document.fonts.ready.then(() => {
+  for (const px of [96, 88, 80, 72, 64, 56]) {
+    $('q').style.fontSize = px + 'px';
+    if ($('qin').offsetHeight <= 330) break;
+  }
+  lastIdx = -1;
+});
+window.ready = () => fitted.then(() => $('live').complete && $('live').naturalWidth ? Promise.resolve() : new Promise((res) => { $('live').onload = res; $('live').onerror = res; })).then(() => $('live').decode().catch(() => undefined));
+render(0);
+</script>
+</body>
+</html>

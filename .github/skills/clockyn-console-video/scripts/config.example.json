@@ -1,0 +1,140 @@
+{
+  "slug": "dashboard-numbers",
+  "question": "What do the Dashboard numbers, Active Today and the charts show?",
+  "introIcon": "dashboard",
+  "badge": "Dashboard tour",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -28,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "What do the <em>Dashboard</em> numbers, Active Today and the charts show?",
+      "narration": "What do the Dashboard numbers, Active Today and the charts show?"
+    },
+    {
+      "pill": "",
+      "caption": "The Dashboard opens on <em>Admin Overview</em>. Four tiles sit at the top.",
+      "narration": "The Dashboard opens on Admin Overview. Four tiles sit at the top.",
+      "startMark": "s2_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Organizations</em> counts every registered company. <em>Users</em> counts people active across all of them.",
+      "narration": "Organizations counts every registered company. Users counts the people active across all of them.",
+      "startMark": "s3_start",
+      "anchors": [
+        {
+          "mark": "s3_a",
+          "at": 0.5
+        },
+        {
+          "mark": "s3_b",
+          "at": 3.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Revenue</em> shows this month's verified payments. <em>Active Plans</em> counts live subscriptions.",
+      "narration": "Revenue shows this month's verified payments. Active Plans counts the live subscriptions.",
+      "startMark": "s4_start",
+      "anchors": [
+        {
+          "mark": "s4_a",
+          "at": 0.5
+        },
+        {
+          "mark": "s4_b",
+          "at": 3.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Active Today</em>: organizations where someone punched in today, with staff count and time.",
+      "narration": "Active Today lists the organizations where someone has punched in today, with the staff count and the latest punch time.",
+      "startMark": "s5_start",
+      "anchors": [
+        {
+          "mark": "s5_a",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Monthly Revenue</em> draws one bar for each month. Point at a bar to see the exact amount.",
+      "narration": "Monthly Revenue draws one bar for each month. Point at a bar to see the exact amount.",
+      "startMark": "s6_start",
+      "anchors": [
+        {
+          "mark": "s6_a",
+          "at": 3.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Press <em>1Y</em> to see the last twelve months instead of six.",
+      "narration": "Press 1Y to see the last twelve months instead of six.",
+      "startMark": "s7_start",
+      "anchors": [
+        {
+          "mark": "s7_a",
+          "at": 1.0
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Plan Distribution</em> shows the active subscriptions of each plan. The centre is the total.",
+      "narration": "Plan Distribution shows how many active subscriptions each plan has. The number in the centre is the total.",
+      "startMark": "s8_start",
+      "anchors": [
+        {
+          "mark": "s8_a",
+          "at": 1.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Nothing updates by itself: press <em>Refresh</em> to load the newest numbers.",
+      "narration": "Nothing here updates by itself. Press Refresh to load the newest numbers.",
+      "startMark": "s9_start",
+      "anchors": [
+        {
+          "mark": "s9_a",
+          "at": 3.0
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "If one block cannot load, only it shows <em>Try again</em>. The rest stays.",
+      "narration": "If one block cannot load, only that block shows Try again. The rest of the page stays.",
+      "startMark": "s10_start",
+      "anchors": [
+        {
+          "mark": "s10_fail",
+          "at": 1.5
+        },
+        {
+          "mark": "s10_retry",
+          "at": 4.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Everything on this page is <em>read only</em>. Nothing here changes your data.",
+      "narration": "Everything on this page is read only. Nothing here changes your data.",
+      "startMark": "s11_start"
+    }
+  ],
+  "endMark": "s11_end"
+}

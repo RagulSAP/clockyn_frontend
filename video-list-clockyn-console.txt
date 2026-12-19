@@ -1,0 +1,783 @@
+CLOCKYN CONSOLE TUTORIAL VIDEO LIST
+===================================
+44 videos (C01 to C44) on how to use the Clockyn Console (ClockynConsole, the web tool that Clockyn's own team uses) to manage the
+Clockyn app and its customers. This is NOT the Clockyn app and NOT the web version of the app. The viewers are Clockyn operators
+(super admins and Staff operators), most of them new to the console.
+
+Each video is 3 to 5 minutes (about 400 to 650 spoken words) and answers ONE question completely: after watching, the viewer can do the task
+and has seen every option and button on that screen. Where a page has too much for 5 minutes, it is split into several videos (for example
+Broadcasts = C24 to C28, Clickstream = C36 and C37). C40 to C44 were added later: an overview, a console-to-app map, a payment problem
+scenario, broadcast audience examples and a safety recap.
+
+HOW TO USE THIS FILE (for the person or AI making the videos)
+- Pick videos by ID ("make C09"). Make ONE video per request, never all at once.
+- Use the TITLE as the video's title card and SLUG as the file name.
+- The FLOW lines are a storyboard, not final wording. COVERS is the checklist: every item must be shown or said in the video. Before writing
+  the narration, read the real page (ClockynConsole/pages/<page>.html and js) and the matching Knowledge Base article
+  (ClockynConsole/kb/...) and use the exact labels on the screen. If the real page differs from this list, follow the real page and tell the user.
+- WATCH OUT lines are known gaps between what the screen suggests and what it really does. Never show a broken feature as working.
+- Length: 3 to 5 minutes. If COVERS does not fit in 5 minutes, say so and propose a split instead of rushing or dropping items.
+- No step numbers in the video ("Step one / Step two") and none in captions. Plain, calm language, no jargon without a one-line explanation.
+- WHO = who may do it. "Any operator" means super admin or Staff. "Super admin" means the buttons are hidden for Staff operators.
+- DATA PRIVACY: the console shows real customers' names, e-mail addresses, phone numbers, punch photos and payments. NEVER record against
+  real customer data. Use demo or mock data only, and look at the stills for leftover real names, numbers or photos before publishing.
+- No prices, discount percentages or support hours in the narration unless they are shown on screen in the recording; these are set in the
+  console or database and change over time. Say "the percent shown on the screen".
+- CAN RECORD: yes = the console test mock already serves that page; mock data = the page works but needs demo data added to the mock first;
+  partly = something cannot be shown in a recording (e-mail code, payment gateway, push notification, browser permission pop-up): show
+  everything up to that point and narrate the rest.
+- STATUS: TODO for all videos (nothing is made yet).
+- WHERE THE FILES GO: these are internal training videos for Clockyn operators. Do NOT upload them to the Video Hub: every Active video there is
+  shown to customers in the app (Support > Video Hub). Keep the MP4 files in a shared internal folder (for example the team drive) and link
+  them from the Knowledge Base later if wanted.
+
+HOW TO RECORD (read before the first video)
+- Use the skill "clockyn-console-video" (.github/skills/clockyn-console-video/SKILL.md). It records the real console in a 1920x1080 desktop
+  browser window with voice-over, captions and a mouse pointer, and it has helpers for demo data and for signing in as a Staff operator.
+  Do NOT use "clockyn-screen-video": that one is for the mobile app. Ask for one video at a time, for example "make C09".
+- Console test server for recording: `node e2e/console/server.js` (web on port 8890, operator mock on 8891). Sign-in on the mock:
+  e-mail admin@clockyn.test, code 123456. The mock files are in e2e/console (operator-mock.js, plans-mock.js, referral-mock.js,
+  broadcasts-mock.js, orgchat-mock.js, expiry-mock.js, shell-mock.js).
+- As far as I could see, the mock serves: Dashboard, Organizations, Referrals, Broadcasts, Live Chat, expiring plans. It has no demo data for
+  Payments, Coupons, Subscriptions, Users, Suggestions, Video Hub, FAQ Hub, Clickstream, organization analytics and account deletion
+  requests. Those videos are marked "mock data": supply fake answers for that page with demoRoutes in the recording spec (see the skill), then record.
+- A second sign-in as a Staff operator (role 2) is needed for the videos that show what is hidden from non-super-admins (C03, C21 to C23,
+  C33, C35). Set STAFF = true in the recording spec (see the skill).
+
+SUGGESTED ORDER (the story of a new operator: learn the console > daily routine > customers > money > messages > support > scenarios)
+  Week 1 (orientation):      C40 C41 C01 C02 C03 C04 C06 C05
+  Week 1 (customers):        C07 C08 C09 C10 C13
+  Week 2 (customer changes): C11 C12 C14 C44
+  Week 2 (plans, payments):  C15 C16 C17 C18 C19 C20
+  Week 3 (referrals):        C21 C22 C23
+  Week 3 (broadcasts):       C24 C25 C26 C27 C28 C43
+  Week 4 (support):          C29 C30 C31 C32 C33 C34 C35
+  Week 4 (insight, routine): C36 C37 C38 C39
+  Week 5 (scenario):         C42
+
+
+=============================================================================================
+PART 1 - GET STARTED
+=============================================================================================
+
+C01  How do I sign in to the Clockyn Console and what happens when my session ends?
+     SLUG: console-sign-in     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P1
+     FLOW: Login page "Welcome back" > e-mail > Send OTP > "Check your email" > six boxes (type, then paste a whole code) > Remember me >
+           Verify OTP > Dashboard. Then: Resend code, wrong codes, idle log-out, "Your session expired", Log out box.
+     COVERS: no password, only e-mail addresses a super admin added can sign in ("Email not found" otherwise); the code is 6 digits and lasts
+             5 minutes; the e-mail is shown partly hidden; back button to fix a typo; Resend code is off for 30 seconds and the old code stops
+             working; 5 wrong codes lock the code until it expires ("Too many incorrect OTP attempts."); too many requests from one network
+             can be refused for a while; Remember me (switches off the 30-minute idle log-out and keeps you signed in after closing the
+             browser, but not past the server session; never tick it on a shared computer); two clocks (30 minutes idle, server session up
+             to 12 hours by default); message "Your session expired. Please sign in again."; a 403 message means you are still signed in but
+             your role cannot do that; if a super admin deletes you, your next click sends you to the login page; the log-out icon at the
+             bottom of the left menu > "Log out of Clockyn?" > Log out or Stay signed in; extra e-mail codes for deleting an organisation and an
+             account (shown in C12 and C14).
+     CAN RECORD: partly (the code arrives by e-mail; on the mock it is 123456)     STATUS: TODO
+
+C02  What is on the console screen: the menu, the top bar, the bell and the chat button?
+     SLUG: console-tour     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Walk the whole screen once from left to right and top to bottom, then open the bell, the chat button, switch the theme, resize to a
+           phone width.
+     COVERS: left menu groups and every item (Overview: Dashboard; Management: Organizations, Users, Subscriptions, Referrals, Payments,
+             Coupons, Suggestions, Video Hub, Clickstream, FAQ Hub; System: Settings, Knowledge Base) with one line each on what it is for;
+             the two red badges (Users = account deletion requests waiting; Suggestions = the total number of suggestions, not unread); your
+             name, e-mail and role at the bottom with the log-out icon; top bar: menu button on narrow screens, title, "Ask KB" button,
+             notifications bell, theme button (moon or sun), refresh button, name box; the bell list "Needs your attention" (Live chat,
+             Account deletion requests, Feature suggestions, "You're all caught up", the chat count updates by itself, the other two update on
+             reload); the round chat button at the bottom right on every page except Live Chat, with its unread number; patterns on every page:
+             statistic tiles (many are links), search and filters above tables, Export (Excel or PDF of the rows shown), loading bars, empty
+             list text, "Try again" after an error, small messages at the bottom, confirmation boxes, phone layout (tables become cards).
+     WATCH OUT: the search box in the Dashboard top bar does not filter anything yet: do not use it. Live Chat is no longer in the left menu.
+     CAN RECORD: yes     STATUS: TODO
+
+C03  Who can do what in the console: super admin and Staff operator?
+     SLUG: console-roles     WHO: Any operator     ROLE: super admin and Staff (record both)     LENGTH: 3 to 4 min     PRIORITY: P1
+     FLOW: Sign in as a super admin and as a Staff operator and show the same page with and without the buttons; then the table of actions.
+     COVERS: a console operator works for Clockyn; a company Admin (the owner of a customer) uses the app and can never sign in to the
+             console; the numbers overlap but the lists are different (role 1 in the console = super admin; role 1 in the app = company
+             Admin); the two roles and their labels (Admin or Staff in the top right, Super Admin or Staff in the Settings table); both can read,
+             search, filter and export every page and can add, edit and delete plans and coupons, reply to chats and suggestions, delete an
+             account (extra code), edit, deactivate, activate or delete an organisation (extra code for delete); only a super admin can change
+             the C2C discount percent, void a reward, create or edit B2C promoter codes, record or void a payout, upload, edit or delete
+             videos, add, edit or delete FAQs and manage console users; "read only" = those buttons are simply not shown, and the server
+             refuses them even if called; role changes work at once on the server but the buttons update at the next sign-in.
+     WATCH OUT: say clearly that plans, coupons and deleting organisations are open to every operator and change what customers pay or lose.
+     CAN RECORD: mock data (needs a second operator with role 2)     STATUS: TODO
+
+C04  How do I change my name, the theme and add people who can sign in to the console?
+     SLUG: console-settings     WHO: Any operator (Users card: super admin)     ROLE: super admin     LENGTH: 3 to 4 min     PRIORITY: P1
+     FLOW: Settings > My Profile > Display name > Save Name > Appearance > Light / Dark / System > Users card > Add User > Edit > Delete.
+     COVERS: My Profile card (initials, name, role badge, e-mail is read only); Display name > Save Name, green "Name updated successfully.",
+             "Name cannot be empty.", the name also appears as the sender name of your Live Chat replies; Appearance: Light, Dark, System,
+             saved on this device only, the top bar moon/sun button does the same; Users card ("People who can sign in to this console", counter
+             such as "4 users", columns Name, Email, Role, Actions, "You" badge); Add User: Name, Email (saved in lower case, must be the address
+             that receives the code), Role (Super Admin or Staff, default Staff), Save, messages "Name is required.", "Enter a valid email
+             address.", "Email already exists"; Edit (pencil): changing the e-mail stops the old address at once; Delete (bin): the confirm box
+             says the person can no longer sign in, their next click sends them to the login page.
+     WATCH OUT: the console does not stop you deleting your own row or the last super admin; if no super admin is left a developer has to add
+                one in the database. Staff operators do not see the Users card at all.
+     CAN RECORD: mock data (operators list)     STATUS: TODO
+
+C05  What should I check every morning in the console?
+     SLUG: console-daily-routine     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Follow the real order of urgency, opening each page for a few seconds: bell > Live Chat panel > Dashboard > Users badge and deletion
+           requests > Suggestions > Payments (Failed, Pending, old Created) > Subscriptions expiring card.
+     COVERS: about 15 minutes when nothing is wrong; open the bell first and reload to refresh its counts; answer unread chats oldest first;
+             read the four Dashboard tiles and Active Today (a sudden drop during working hours means a problem); handle deletion requests
+             with the checklist from C14; skim suggestions and reply where useful; Payments filtered by Failed and Pending and look for old
+             Created rows (customer started to pay and never finished); Today and Next 7 days on the expiring card; write down anything unusual
+             and hand it over at the end of the day.
+     NOTE: the weekly and monthly routine is C38.
+     CAN RECORD: partly (uses several pages; some need mock data, see C18, C14, C32)     STATUS: TODO
+
+C06  How do I use the Knowledge Base and its assistant in the console?
+     SLUG: console-knowledge-base     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Knowledge Base in the left menu > topics > search > an article with its sections > audience chips > Ask KB button in the top bar (and
+           "Ask the assistant" on the page) > ask two questions > Open in the article.
+     COVERS: topic list by category (Getting started, Operations, Billing & growth, Support, Reference, Maintainers); the "/" key jumps to the
+             search box; search results with snippets; opening an article and jumping to a section; deep links; the audience chips that show
+             only the articles meant for you; the assistant: starter question buttons, typing a question (up to 300 characters, Enter sends,
+             Shift+Enter makes a new line), the answer shows the article and section it came from, "Open in the article", "Also see", follow-up
+             questions that use the last topic, Clear, Close (Escape), full-screen on a phone; "Ask KB" in the top bar works from every page.
+     WATCH OUT: the assistant is NOT AI. It searches the knowledge base articles and shows the best passage. It does not read live data
+                (it cannot tell you how many organisations signed up today) and it can miss unusual wording. Say this in the video.
+     CAN RECORD: yes (the knowledge base is static files)     STATUS: TODO
+
+
+=============================================================================================
+PART 2 - DASHBOARD AND CUSTOMERS
+=============================================================================================
+
+C07  What do the Dashboard numbers, Active Today and the charts show?
+     SLUG: dashboard-numbers     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
+     FLOW: Dashboard "Admin Overview" > four tiles > Active Today chips > Monthly Revenue (6M, 1Y, hover) > Plan Distribution donut > Refresh.
+     COVERS: everything loads when the page opens and when you press Refresh, it does not update by itself; if one block fails the rest stay
+             and the failed block shows "Try again"; the four tiles and where they link (Organizations: total registered; Users: active across
+             all organisations including owners; Revenue (Month): verified payments of this month with GST, shown as Rs 950, 12.5K or 3.2L;
+             Active Plans: subscriptions whose stored status is Active); Active Today (organisations where at least one person punched in today,
+             India date: name, "N staff", latest punch-in time, only Active organisations, at most 50, click opens the company);
+             Monthly Revenue by month for the last 12 months, 6M and 1Y buttons, hover for the exact amount, a month with no payment is not
+             drawn; Plan Distribution donut (each plan and duration is its own entry, "Rs 49/6mo" means per staff per month, the centre is the
+             total); everything here is read only.
+     WATCH OUT: Active Plans here and Active plans on the Organizations page can differ for a day or two (the list turns an overdue plan into
+                Expired).
+     CAN RECORD: yes (mock serves stats, active orgs, monthly revenue, plan breakdown)     STATUS: TODO
+
+C08  How do I find customers whose plan is about to end and follow up?
+     SLUG: expiring-plans-renewals     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
+     FLOW: Dashboard > Subscriptions expiring card (Today, Next 7 days, Next 30 days) > click a row > Organizations with the Expiring filter >
+           contact the owner / Chat icon > Recent Organizations table.
+     COVERS: the three rows are cumulative (today is inside 7 days and both are inside 30 days, do not add them); the exact rule (latest
+             subscription is Active, end date falls in the window counted from today's date in India with today included, organisation not
+             deleted); the Today number turns red when above zero; clicking a row opens Organizations with the matching filter and the same count;
+             the renewal routine (Today and Next 7 days every morning, Next 30 days weekly, contact from the Contact column or the Chat icon, after
+             payment the company leaves the list when you refresh); Recent Organizations: newest first, starts with five rows, View All and Show
+             Less, columns Plan ("Free Trial" if never subscribed), Users (the owner is not counted), Status (Active, Free trial, Expired,
+             Inactive), Expires, and a row opens the company's analytics.
+     CAN RECORD: yes (mock has expiring data)     STATUS: TODO
+
+C09  How do I find a company in the Organizations list: search, filters, sort and export?
+     SLUG: organizations-list     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
+     FLOW: Organizations > four tiles > columns > search > Status, Expiring, State and District dropdowns > sort dropdown > Export Excel and PDF > Refresh.
+     COVERS: tiles (Total organizations, Active plans, Free trial, Total employees); columns (Organization with "Joined", Contact, Location,
+             Plan, Status, Staff, Plan period with the end date highlighted when within 30 days, Actions); search matches name, e-mail, mobile,
+             state, district and pincode; dropdowns Status, Expiring, State, District (choosing a state narrows the district list); sort: Latest
+             joined (default), Active Employee Punch In / Punch Out Count (today), Employee Count, Free Trial Count, Active Count, Expired Count
+             (the last three put matching companies first); Refresh reloads and clears every filter. The Expiring dropdown (Any expiry, Expiring today, 7 days,
+             30 days) uses the same rule as C08 and a hint bar says which window and how many companies, with Clear filter; Status Expired plus
+             Expiring shows nothing, because an expired plan is never in the windows; clicking a row (not the buttons) opens the company's
+             analytics (C10) and the Chat icon in Actions starts a chat (C31); Export button: Excel or PDF of exactly the rows shown after
+             filters and sort, columns Organization, Email, Mobile, State, District, Pincode, Plan, Status, Employees, Joined, Plan Start,
+             Plan End; the export needs two small libraries from the internet.
+     WATCH OUT: the Free trial tile counts trials that already ended and show "Expired" in the table; there is no "Deactivated" badge (a
+                deactivated company only shows an Activate button instead of Deactivate); filtering by Inactive may give nothing.
+     CAN RECORD: yes (the export needs internet access to the CDN)     STATUS: TODO
+
+C10  How do I see one company's details, attendance and punch photos?
+     SLUG: organization-analytics     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Organizations > click a company > Details card > tiles > 7 / 14 / 30 day buttons > bar chart > Attendance Timeline > a day's punch
+           photos > Employees table.
+     COVERS: Details card and its copy buttons (Org ID, Org Name, Phone, Email, GST Number) with the status badge (Active, Inactive, Deleted);
+             fields (Admin name, phone, e-mail, GST, address, state, district, pincode, Plan, Sub Status, Valid Till, Staff Limit); tiles Total
+             Employees, Present Today (with percentage), Avg Attendance (a head count, not a percentage); Last 7 / 14 / 30 Days changes the chart
+             and timeline together; bar chart (present and absent per day, hover, click or Enter opens that day); Attendance Timeline colours
+             (green 80% or more, blue 60 to 79, amber 40 to 59, red under 40, dash = nobody); the day dialog with Present, Absent and Total
+             chips, each present person with role, department, punch-in and punch-out, hours and the two photos (click opens a photo); the
+             Employees table (Name, Emp ID, Role, Department, Branch, Mobile, Today In, Today Out, Status) with search.
+     WATCH OUT: the plan fields read only an Active subscription, so an expired company shows "No Plan" here even though the list shows its
+                expired plan; the chart skips days with no punch; the page is read only (nothing can be changed here).
+     CAN RECORD: mock data (organization analytics and punch photos; use demo photos, never real people)     STATUS: TODO
+
+C11  How do I register a company for a customer who cannot register in the app?
+     SLUG: register-organization     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Organizations > Add organization > company details > Contact (mobile OTP, e-mail OTP) > Structure (branches, departments) > logo >
+           Add more details > Register Organization > the list reloads > find the new company (Free Trial) and open its page > optionally a first chat.
+     COVERS: when to use it (the customer cannot register in the app); required fields Company name and Company address; optional state,
+             district, pincode, GST number; Contact: mobile number > Get OTP > code > Verify, then the same for Email ID, both must show
+             Verified (the codes go to the customer, so the operator has to ask for them); Structure: at least one branch (Add branch for more),
+             departments optional (if none, the department "General" is created); optional logo; Add more details (PAN, website, CIN, TAN,
+             MSME, business category); Register Organization; the company name is also used as the owner's name on the new account; after
+             registering: the new row shows Free Trial status and the Joined date, its page shows the Org ID to copy, the staff limit and the
+             employee numbers, and a welcome chat can be started from the Chat icon (what to say first is in C31).
+     CAN RECORD: partly (the two codes cannot be received in a recording; show the fields and narrate)     STATUS: TODO
+
+C12  How do I deactivate, reactivate or delete a company?
+     SLUG: deactivate-activate-delete-organization     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Organizations > Deactivate (confirm) > Activate (confirm) > Delete > e-mail code > "Confirm delete".
+     COVERS: Deactivate marks the company and all its users inactive, signed-in managers and employees are signed out, the change is recorded with
+             your e-mail; Activate switches on EVERY user of the company and the owner, including people removed earlier, so check with the
+             customer first; Delete needs a code sent to your own e-mail, then "Confirm delete"; what delete really does (marks the company
+             inactive and every user as deleted, it does not erase rows, so the company can reappear as inactive after a refresh); the warning
+             "cannot be undone"; the row shows Activate instead of Deactivate for a deactivated company.
+     WATCH OUT: the page has an Edit dialog but no button opens it, so say plainly that editing a company's name or address is not available
+                from the console today. Do not claim deactivating stops billing.
+     CAN RECORD: partly (the code arrives by e-mail)     STATUS: TODO
+
+C13  How do I find a person and check their attendance and punch photos on the Users page?
+     SLUG: users-page     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
+     FLOW: Users > deletion-requests row > four tiles > All users table > search > Role and Status filters > click a person > attendance dialog >
+           From, To, Apply > a photo > Export.
+     COVERS: page layout (red "N requests" row linking to C14, tiles Total users, Admins, Managers, Employees, then the table); tiles count
+             owners too, so Total users can be larger than the table's badge; columns User (name, ID), Contact, Organization (department and
+             branch), Role, Status (Active or Inactive), Today, Joined, Actions; search matches name, e-mail, mobile, organisation, employee ID,
+             department, branch and role; filters Role (All, Admin, Manager, Employee) and Status; Refresh clears them; attendance dialog (last 5 days,
+             change From and To and Apply, hours, punch-in and out in India time, two photos that open in a new tab, "Unavailable" if a photo cannot
+             load); Export Excel or PDF of the filtered rows.
+     WATCH OUT: owners are hidden from the table, so the Role "Admin" filter always shows nothing; the Today column shows a dash for everyone for now;
+                the bin button "Delete user" does not work (the backend has no endpoint, it shows "Not Found"); users cannot be edited here.
+                Say these three things on screen so nobody waits for them.
+     CAN RECORD: mock data (users and attendance with demo photos)     STATUS: TODO
+
+C14  How do I handle an account deletion request from a company owner?
+     SLUG: account-deletion-requests     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: The owner's side in the app (More options > Privacy Policy > Request Account Deletion, confirm, signed out) > the badge on Users and
+           the Users menu item > Account Deletion Requests page > checklist > Delete Account > e-mail code > "Account deleted".
+     COVERS: only the owner can request for their own account, sending it again changes nothing, the app signs the owner out; the request only
+             adds a pending line, nothing is removed yet; the page "Pending deletion requests" (Organization, Mobile, Email, Requested At,
+             Delete Account), newest on top; there is no Reject or On hold, a request leaves the list only when the account is deleted; the
+             checklist (the request really came from the owner: compare mobile and e-mail with Organizations; no open billing question or
+             invoice request; the owner knows data cannot be restored; you are on the right row); Delete Account sends a 6-digit code to YOUR
+             login e-mail > "Confirm account deletion" > "Verification code" > Delete Account ("Invalid or expired OTP." if wrong) > "Account
+             deleted"; what is deleted (staff and managers with attendance, payroll and pay slips, requests, leads, branches, departments, the
+             company and the owner, the company's Refer & Earn code and rewards, face data on a best-effort basis); orders, payments, invoices
+             and subscriptions stay; the backend can be set to anonymise instead of delete; a staff member removed by a company admin is purged
+             after a retention period (30 days by default).
+     WATCH OUT: deleting is permanent: there is no undo and no recycle bin. Show the checklist as an on-screen list.
+     CAN RECORD: partly (mock data for the request list; the code arrives by e-mail)     STATUS: TODO
+
+
+=============================================================================================
+PART 3 - PLANS, PAYMENTS AND REFERRALS
+=============================================================================================
+
+C15  How do I add, edit or delete a plan on the Subscriptions page?
+     SLUG: subscription-plans     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Subscriptions > three tiles > Available plans cards > Add plan (preview) > Edit > Delete.
+     COVERS: tiles Active subscriptions, Pending payments (orders started but not completed, including abandoned checkouts), Failed payments
+             (normally 0 because only successful payments are saved); plan cards (grouped by plan name with Core, Prime and Elite first then A to Z,
+             shortest duration first; price per staff per month, duration badge, green "N month(s) free" badge, offer text, "N active, X% of
+             subscribers"); Add plan: Plan name (same name for every duration), Amount (Rs per staff per month), Duration in months (1 or more),
+             Free months (0 up to duration minus 1), Offer text (up to 80 characters, empty means the app shows "1 month free"), the preview line
+             ("Customer pays for 5 of 6 months"); the customer still gets the full validity; one plan name per duration (a second "Core, 6
+             months" is refused); Edit (pencil): clearing the offer text removes it, a new price applies to future purchases only; Delete (bin):
+             refused when any subscription or order uses the plan; there is no hide switch; how the app shows plans (a card per duration:
+             1 Month, 6 Months, 1 Year, "/staff/mo").
+     CAN RECORD: mock data (plans are served by the plans mock, the subscriptions table needs demo data)     STATUS: TODO
+
+C16  How is a customer's price worked out: free months, coupons, GST, renewal and changes?
+     SLUG: how-plan-price-works     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Mostly on-screen worked examples over the plan cards and the Add plan preview; no steps to click. Three examples slowly, each with the
+           calculation as a caption.
+     COVERS: the server works out every price, the amount the app sends is never charged; charge = staff x monthly price x paid months (duration
+             minus free months); a coupon or referral reward comes off first, rounded to a whole rupee (half up), then 18% GST is added and
+             rounded; a purchase can use a coupon or a referral reward, not both; renewal is always 12 months at the current plan keeping its
+             share of free months (12 with 2 free = 10 paid; 6 with 1 free = 10 paid; 1 with 0 free = 12 paid); changing plan gives a credit if
+             the current plan has not expired (staff x current price x paid months) taken off before any discount; adding staff charges only the
+             extra staff for the whole calendar months left (at least 1) and takes no coupon; examples: 10 staff, 6 months with 1 free, Rs 49 =
+             Rs 2,450 + GST Rs 441 = Rs 2,891; 15 staff, 12 months with 2 free, Rs 99 = Rs 14,850 + GST Rs 2,673 = Rs 17,523; Core to Prime
+             12 months, 10 staff = Rs 9,900 - credit Rs 4,900 = Rs 5,000 + GST Rs 900 = Rs 5,900.
+     WATCH OUT: the credit uses the plan's CURRENT price, not what the customer paid, so editing a price changes the credit of later switchers.
+                These example numbers are from the knowledge base; check them against the live plan values before recording and show only
+                numbers that match the demo data on screen.
+     CAN RECORD: partly (explainer; screens are the plan cards and the Add plan preview)     STATUS: TODO
+
+C17  How do I see which companies have an active plan, their coupon or referral, and download an invoice?
+     SLUG: organization-subscriptions-table     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Subscriptions > Organization subscriptions table > search > click a row > PDF in the Invoice column.
+     COVERS: the table lists only organisations whose subscription is Active, soonest end date first; columns Organization (a row opens the
+             analytics), Contact, Plan (name only), Staff (the staff limit bought), Valid till, Status (Active green, Expiring orange when 15
+             days or fewer are left or the date has passed), Coupon / Referral (the code on the latest invoice, "Referred by" or "Referrer of"
+             and the other side's name, the channel name for a promoter code), Invoice (PDF of the latest invoice); search matches organisation
+             name, admin e-mail, coupon code and referral name; for one customer's older invoices use the bulk download in C19.
+     CAN RECORD: mock data     STATUS: TODO
+
+C18  How do I read the Payments page: tiles, filters, charts and export?
+     SLUG: payments-page     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Payments > six tiles > table > search and status filter > date range and quick buttons > Monthly Revenue and Payment Status charts >
+           Export.
+     COVERS: the page is read only; one row per successful payment (Payment ID from Razorpay, Organization, Plan, Amount including GST, Status,
+             Date); six tiles that recount the filtered rows (Total Payments; Total Revenue = Paid rows, GST included; Pending = Created rows
+             plus organisations whose latest paid plan has expired, caption "Awaiting + expired trials"; Failed; Success Rate; Free Trial =
+             organisations that never bought a plan, NOT affected by the filters); search (payment ID, organisation, plan); status filter (Paid,
+             Pending, Failed, Created); From and To dates and the buttons Last 7D, Last 30D, Last 90D, This Month, All; Monthly Revenue (6M,
+             1Y) and the Payment Status donut redraw from the filtered rows; Export Excel or PDF named Clockyn_Payments_<date>.
+     WATCH OUT: because only successful payments are saved, you will normally see only Paid rows and a 100% success rate: say so, so nobody
+                thinks failures are hidden by a bug (see C42).
+     CAN RECORD: mock data     STATUS: TODO
+
+C19  How does a payment become a plan, and how do I download invoices in bulk?
+     SLUG: payment-to-plan-invoices     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Payments > Bulk invoice download > ZIP > then a picture of the path from checkout to an active plan > where to go when one customer's payment has a problem (C42).
+     COVERS: Bulk invoice download: From and To (the button stays off until both are set) > progress box > ZIP "clockyn_invoices_FROM_to_TO.zip"
+             with every invoice PDF of the range and one Excel summary; "No invoices found for the selected date range"; from checkout to an
+             active plan (the server prices it and creates a Razorpay order with status Created; the customer pays; the app's verify step and
+             Razorpay's webhook race and whichever comes first activates the plan; the payment is saved as Paid, a new subscription starts,
+             older ones become Inactive, the invoice is e-mailed; a failed e-mail does not stop the plan); a referral reward or promoter
+             commission is unlocked at the first paid plan; for one customer whose payment did not activate a plan (failed or abandoned orders, payment flags, refunds)
+             see C42.
+     CAN RECORD: partly (mock data for the ZIP download; the payment path is shown as a diagram)     STATUS: TODO
+
+C20  How do I create and manage discount coupons?
+     SLUG: coupons     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Coupons > three tiles > table and search > Add Coupon > Edit (Status Inactive) > Delete > how checkout treats a coupon.
+     COVERS: tiles Total Coupons, Active (does not look at dates), Highest Discount; table (Coupon ID, Coupon Name, Discount %, Status, Edit,
+             Delete) and search by name; Add Coupon: Coupon Name (saved in capitals, for example SAVE20) and Discount % (0 to 100, use 1 or more:
+             0 is rejected at checkout); Edit: name, discount, Status; Inactive stops use without losing the coupon; Delete asks for
+             confirmation and invoices keep the code they used; names are not unique in the database, so keep them unique (checkout uses the one
+             with the lowest Coupon ID); how checkout decides (the server matches ignoring capitals; messages "Invalid or expired coupon", "This
+             coupon is not active yet", "not valid for the selected plan", minimum order, "Coupons do not apply to staff upgrades", "Use either a
+             coupon or a referral reward, not both"); the percentage comes off after any plan-change credit, then GST; the Welcome Discount
+             (a customer's first payment automatically gets the first active coupon that is in its date range, lowest ID first, and can remove it);
+             flat amounts, caps, minimum orders, dates and plan lists exist on the server but only a developer can set them; where use shows
+             (Coupon / Referral column on Subscriptions, bulk invoice export).
+     CAN RECORD: mock data     STATUS: TODO
+
+C21  How do customer-to-customer (C2C) referrals work and how do I change the discount or void a reward?
+     SLUG: c2c-referrals     WHO: Any operator (change percent and void: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Referrals > C2C Referral tab > Referral discount card > tiles > Top referrers > All referrals table > Void.
+     COVERS: how it works (every organisation has one permanent 6-character code; the new company may type it in the optional Referral code box
+             at registration only; a wrong code is refused; signing up creates two rewards of the same percent: the referred company's is
+             Available at once, the referrer's is Pending until the referred company's first paid plan); a reward is used once, on a new plan
+             or a renewal of Prime or Elite, never on Core, on added staff or together with a coupon; oldest available reward used first; the
+             discount comes off the charge after any plan-change credit, rounded, then GST; Referral discount card (percent starts at 10, shows
+             who changed it and when) > Edit > "Discount for both sides (%)" whole number 1 to 50 > Save > toast "Referral discount is now N%",
+             new referrals only (existing rewards keep their percent); eight tiles (Total referrals, Converted (paid), Conversion rate,
+             Discount given, Rewards issued, Available, Pending, Used); Top referrers (up to 10, green part = paid); All referrals table (Referrer
+             with code, Referred org, Signed up with the paid date, Status Signed up or Paid, both reward badges: Pending, Available, Used with
+             plan and amount and invoice number, Void); search; Void (super admin): the dialog names the reward and both organisations and warns
+             it cannot be undone > Void reward; a Used or Void reward cannot be voided; a Staff operator sees no Edit or Void buttons; Export (Excel or PDF) in the page header for the tab you are on.
+     CAN RECORD: yes (mock serves referrals; a Staff sign-in is needed for the hidden-buttons shot)     STATUS: TODO
+
+C22  How do I create and manage promoter codes (B2C referrals) for YouTube and Instagram channels?
+     SLUG: b2c-promoter-codes     WHO: Super admin     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Referrals > B2C Referral tab > tiles > New code (every field) > Create code > Edit / Inactive > open a promoter's detail view.
+     COVERS: what the customer sees (the optional Referral code box shows "Referred by CHANNEL NAME - N% off Prime and Elite"; a wrong or Inactive
+             code gives "This referral code is not valid" and the company is not created; one reward, available at once; same use rules as
+             C21; a company can use only one code and only when registering); New code: Referral code (exactly 6 letters or digits, capitalised
+             as you type, you choose it, must not exist), Social platform (YouTube, Instagram, Facebook, X (Twitter), LinkedIn, WhatsApp,
+             Telegram, Blog / Website, Other), Channel name (required, customers see it), Channel link (http:// or https://), Contact person,
+             Phone (7 to 15 digits), Email, Address, Other details (contact details are for your team only and are never sent to the app),
+             Customer discount % (1 to 50, off Prime and Elite), Reward valid for (days after signup, 1 to 3,650, empty = no expiry), Commission
+             (No commission, Percent of the first paid plan, Fixed amount per paid customer, plus the value), Create code ("Code ... created");
+             several codes can belong to one channel; Edit: the code itself cannot be changed (create a new one and switch the old to Inactive);
+             Inactive refuses new signups but issued rewards stay valid and commission is still booked; new percent or validity affects future
+             signups only; a new commission setting affects customers who have not yet paid; the tab's eight tiles (Promoters with active count,
+             Signups, Paid customers, Revenue without GST, Discount given, Commission earned, Commission paid, Commission due) and the Promoter
+             codes table; the detail view (code with Copy, contact details, signups, paid customers and conversion, revenue, discount given and
+             rewards used, rewards expired, Sign-ups by month for six months, Plans bought, Customers onboarded with Status, First plan and
+             Reward); Export (Excel or PDF) in the page header for the tab you are on.
+     CAN RECORD: yes (mock serves referrals; check that it has promoter data)     STATUS: TODO
+
+C23  How is a promoter's commission worked out and how do I record or void a payout?
+     SLUG: b2c-commission-payouts     WHO: Super admin     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: B2C Referral tab > open a promoter > Commission section (Earned, Paid, Due) > Record payout > the ledger > Void a payout > month-end
+           routine.
+     COVERS: commission is earned ONCE per customer at the moment the first paid plan is activated (renewals, plan changes and added staff earn
+             nothing), based on the amount excluding GST after any discount; No commission, Percent (up to 100, rounded to 2 decimals) or Fixed
+             amount; it is booked at the first payment and never changes if the setting changes later; the numbers Commission earned, paid
+             (payouts that are not voided) and due (earned minus paid, never below 0); a worked example with three customers and one payout;
+             Record payout (after you paid by bank or UPI): the button is off with "Nothing is due" when due is 0, Amount paid (pre-filled with
+             the amount due, cannot be more than due), Paid on (not in the future), Reference (for example the UTR), Note, Save, toast "Payout of
+             Rs X recorded"; two people cannot overpay at the same moment; Void a payout (wrong amount, duplicate, bounced transfer): optional
+             Reason, the payout stays greyed and struck through with "Voided by NAME on DATE", Commission due goes up again, a payout is voided
+             once; ledger columns (Paid on, Amount, Reference, Note, Recorded by, Status); month-end routine (check Due, open each promoter,
+             pay outside the console, record it, check Due is 0, Export).
+     WATCH OUT: the console only RECORDS payouts, it does not send money; it does not take commission back after a refund or cancellation
+                and does not pay commission on renewals.
+     CAN RECORD: mock data (promoter with customers and a payout list)     STATUS: TODO
+
+
+=============================================================================================
+PART 4 - BROADCASTS (MARKETING MESSAGES TO THE APP)
+=============================================================================================
+
+C24  How do I write a broadcast message with a picture and a link?
+     SLUG: broadcast-write-message     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P1
+     FLOW: Broadcasts > Compose tab > Title > Message > Choose picture > Link and Button text > the phone preview > Send to.
+     COVERS: what a broadcast is (one marketing message to your clients, for example new year wishes, an offer, "we are now on Instagram");
+             it arrives as a push notification and as a message in the app's Offers & Updates inbox; the page has two tabs, Compose and Sent &
+             scheduled; Title (up to 100 characters) and Message (up to 1,000), the counters; the push shows only the first 180 characters, the full
+             text is in the inbox; Choose picture (PNG, JPEG, WebP or GIF, up to 5 MB), the preview and Remove picture; Link (must start with
+             https://) and Button text (shown on the button inside the message), the link never opens by itself; the phone on the right previews
+             the notification and the in-app message; Send to: Admins only (the owner), Admins + managers, Everyone (staff too).
+     CAN RECORD: yes (the broadcasts mock exists)     STATUS: TODO
+
+C25  How do I choose exactly who gets a broadcast with the filters?
+     SLUG: broadcast-audience-filters     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Compose > Filters > open each of the six groups in turn > the linked Location lists > the summary line > the "Who will get this" card.
+     COVERS: the six groups with the small number showing how many filters are set in each; Location (State, District, Pincode, linked: "All" in
+             State makes District and Pincode "All" and locks them, changing State resets District and Pincode, District lists only districts of
+             the chosen states, "Not provided" = clients that left it empty at registration); Plan & billing (organisation status, plan state,
+             plans, paid or never paid, plan ends within N days, plan expired within N days); Activity (registered in the last N days or between
+             two dates, active in the last N days, inactive for N days); Company profile (staff count from and to, at least N branches, business
+             categories, has GST, referred or not, has field staff); Device & app (platforms, only clients that have a device, app versions,
+             install sources); Advanced (include or exclude specific organisation IDs); the summary line such as "Tamil Nadu - Trial active -
+             registered in last 30 days"; Clear all filters; the "Who will get this" card updates live (organisations, recipients, how many have
+             a device and get a push and how many only see the inbox, split by role and platform, a few example organisation names); if nobody
+             matches it says so and Send stays disabled.
+     WATCH OUT: before recording, read the real labels in ClockynConsole/js/broadcasts.js and the page (the names above come from the filter
+                keys) and use the labels on screen.
+     CAN RECORD: yes (the broadcasts mock exists)     STATUS: TODO
+
+C26  How do I send a broadcast now or schedule it for later?
+     SLUG: broadcast-send-or-schedule     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P1
+     FLOW: Compose > Delivery > Send now > the confirm window > then Schedule for later with a date and time > Schedule > Sent & scheduled.
+     COVERS: Delivery choices Send now or Schedule for later; the date and time are Indian time (IST), a time in the past is refused; the confirm
+             window repeats the numbers (organisations, recipients, push, inbox) so check them before confirming; after confirming the page
+             moves to Sent & scheduled; a message more than 6 hours late is not sent and is marked Missed; example: a new year message
+             scheduled for 00:00.
+     WATCH OUT: the number can differ a little between the preview and the send because the audience is counted again at that moment.
+     CAN RECORD: yes     STATUS: TODO
+
+C27  How do I follow a broadcast: read counts, recipients, edit, cancel and delete?
+     SLUG: broadcast-follow-edit-cancel     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Sent & scheduled > a row > statuses > View recipients (tabs) > Edit a sent message > Cancel schedule > Delete.
+     COVERS: each row shows the status (Scheduled, Sending, Sent, Missed, Cancelled), the audience, the time, the recipients, Read and Unread with
+             a read-rate bar, and failed pushes and "no device"; the list refreshes by itself while a message is Sending; View recipients with the
+             tabs All, Read, Unread, Failed, No device, a search box and paging; Edit opens the message in Compose, and for an already sent message
+             saving sends the notification again to the SAME people and marks it unread for them, the audience cannot be changed (a scheduled,
+             missed or cancelled message can change its audience and time); Cancel schedule keeps the row as Cancelled; Delete removes it from the
+             list and from the app inbox, but a notification already on a phone cannot be taken back; people with no device still see it in the
+             inbox.
+     CAN RECORD: yes     STATUS: TODO
+
+C28  How do I export a broadcast report to Excel or PDF?
+     SLUG: broadcast-export-report     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Sent & scheduled > Export on a message > Excel (.xlsx) > open the file > PDF > open the file.
+     COVERS: Export is on every message that has recipients; Excel (.xlsx) and PDF; the file holds the message (title, text, link, who it was
+             sent to), the filters used, the result counts (recipients, read, unread, read rate, sent, failed, no device) and every recipient
+             with company, name, role, mobile, e-mail, notification status and read or unread with the time; the Excel file also has separate Read
+             and Unread sheets; Export is disabled while the message is still sending; a very long list takes a moment because the file is
+             built in the browser; the libraries load from the internet; a message with more than 200,000 recipients is cut off at 200,000
+             and the file says so.
+     WATCH OUT: the PDF cannot draw emoji or non-Latin letters (they show as "?"), for example Tamil text; the Excel file keeps the full text.
+     CAN RECORD: yes (the broadcasts mock exists; needs internet for the export libraries)     STATUS: TODO
+
+
+=============================================================================================
+PART 5 - SUPPORT AND INSIGHT
+=============================================================================================
+
+C29  How do I answer a company in Live Chat: the chat button, the list, replies and files?
+     SLUG: live-chat-reply     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Round chat button (unread number) > the panel > conversation list tabs > open a company > reply > paperclip > crop a picture > ticks >
+           the bell shortcut > Open full page.
+     COVERS: how a chat starts (a company admin writes from the app's Support > Live Chat; managers and staff cannot; or you start it, C31);
+             where to find it (round button on every page except Live Chat, the bell line "Live chat - N unread", the Chat icon on the
+             Organizations page, the full page live_chat.html); the conversation list newest first, search (company, admin, e-mail, mobile,
+             last message), the tabs All, Unread (with a count) and Closed, what a row shows ("You:" for your last message, "Photo", file name,
+             unread number, 99+); unread is shared by all operators (opening a chat reads it for everyone); the open conversation (company name
+             as a link, Open or Closed chip, admin name, e-mail, mobile with copy icons); Write a reply, Enter sends, up to 4,000 characters,
+             no empty messages; paperclip for files and pictures up to 10 MB, the picture preview with Crop and Reset before Send, nothing is
+             uploaded until you send; one tick = sent, two ticks = the company has read it; your name on the message comes from your account,
+             or "Clockyn Support"; the "N new messages" pill when you have scrolled up.
+     WATCH OUT: the support hours are set in the app; do not state them unless they appear on screen.
+     CAN RECORD: yes (the live chat mock exists; the file picker is not shown in a recording)     STATUS: TODO
+
+C30  How do I close, reopen and delete chat messages, and get sound and desktop alerts?
+     SLUG: live-chat-manage-alerts     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Live Chat full page > Close conversation > Closed tab > Reopen > delete a message > Sound on/off > Enable notifications > the
+           Live / Reconnecting badge.
+     COVERS: Close conversation (confirm; the company is not messaged; if the admin writes again the chat reopens by itself; a closed chat hides
+             the reply box and shows "This conversation is closed. Reopen it to reply." with a Reopen button); Delete message (three-dot menu,
+             confirm, removed for everyone including the company's app, cannot be restored); full-page top bar: status badge Live (green),
+             Reconnecting (orange), Connecting...; Sound on / Sound off (remembered in this browser only; the small panel has no sound button);
+             Enable notifications / Notifications on / Notifications blocked (the browser only asks when you click, so do it on the full page; if
+             blocked, allow notifications for the site in the browser); what happens on a new message (chime, unread count, desktop
+             notification, tab title count, unless you are looking at that exact conversation in a focused window); when the connection drops
+             the console checks every 20 to 30 seconds and keeps reconnecting.
+     CAN RECORD: partly (the browser notification pop-up and the sound cannot be shown in a recording; narrate them)     STATUS: TODO
+
+C31  How do I start a chat with a company from the Organizations page?
+     SLUG: start-chat-with-company     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Organizations > search a company > Chat icon in Actions > the chat opens > Reopen if closed > type the first message > it appears in
+           the list.
+     COVERS: opening the chat creates nothing; the conversation exists only after you send the first message (close the panel without sending and
+             the company never knows); the chat shows the company name and the admin's name, e-mail and mobile; a closed conversation needs
+             Reopen first; what the company sees (a phone notification when push is set up, and the message in the app under Support > Live
+             Chat; the chat is not tied to a plan, so a company with an expired plan can be messaged); when to start one (a renewal reminder
+             for a plan ending soon, onboarding help, a payment problem such as a plan that did not activate, a follow-up on a suggestion); when
+             not to (marketing or bulk messages: use a broadcast, anything that needs a refund or price decision first, never ask for a password
+             or a one-time code); what to say first (who you are, why you are writing, the next step, in two or three sentences, with an example);
+             a deleted company or one with no active admin cannot be messaged.
+     CAN RECORD: yes (Organizations and Live Chat mocks exist)     STATUS: TODO
+
+C32  How do I read and reply to feature suggestions from companies?
+     SLUG: suggestions     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Suggestions > three tiles > search and the company filter > a card > Reply > "Reply sent successfully" > View 1 reply.
+     COVERS: how a suggestion arrives (a company admin sends Subject up to 120 characters and Message up to 1,000 from the app's Settings > Beyond
+             > Suggest a Feature; the company name and sender e-mail are added at the top; at most 10 per person per hour; the team also gets an
+             e-mail copy); tiles Total, Companies, This Month; search by subject, e-mail, company and message text; All Companies filter; Newest
+             First / Oldest First; each card (initials, company, e-mail, date and time, subject, message); Reply opens "Reply to Suggestion" with
+             "Previous Replies" and "Your Reply" > Send Reply; several replies are allowed and "View N replies" expands them with your name;
+             the menu badge is the TOTAL number of suggestions, not unread or unanswered ones, so it never reaches zero.
+     WATCH OUT: the current app has no screen that shows replies to suggestions, so the company will NOT see your reply today (say so and point to
+                Live Chat for anything the company must read). The page has no status, no delete and no export.
+     CAN RECORD: mock data     STATUS: TODO
+
+C33  How do I upload and manage guide videos in the Video Hub?
+     SLUG: video-hub-upload-manage     WHO: Any operator (upload, rename, hide, delete: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Video Hub > Videos tab > four tiles > Search videos > Upload video > file > Video name > Upload > Preview > Deactivate / Activate >
+           Rename > Delete.
+     COVERS: how the app uses the videos (the company admin opens Support > Video Hub and sees every Active video, oldest first; the order cannot
+             be changed; the app keeps the list for about five minutes, so a new or hidden video can take that long to appear or go); tiles Total
+             videos, Active, Inactive, Total views; table (thumbnail, name, storage path, Status Active or Inactive, Views, Added in India time,
+             Actions); Upload video: choose or drag the file (MP4 with H.264 and AAC, up to 500 MB, larger is refused), the preview checks
+             the browser can play it (if not, Upload stays off), Video name (filled from the file name; replace it with the question the video
+             answers, up to 150 characters), Upload with a percentage then "Saving...", do not close the tab (the browser warns you), "Upload
+             complete" > play the stored copy > Done or Upload another; new videos are Active at once and the file goes straight to storage with a
+             one-time link valid for one hour; Preview for everyone; Deactivate / Activate (a toast confirms); Rename (pencil, required, up
+             to 150 characters); Delete (trash, the file is removed from storage and cannot be undone, but the view history stays); a Staff
+             operator sees only Preview.
+     CAN RECORD: mock data (video list and upload; use a small demo MP4)     STATUS: TODO
+
+C34  How do I see who watched which guide video and find confusing features?
+     SLUG: video-views     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Video Hub > Views tab > four tiles > search and All videos filter > Activity > By Organization > click a company > Export.
+     COVERS: what counts as a view (each time an app user taps a video and the player opens, not when it finishes, every tap counts, a failed
+             record is simply missing); the page loads the 2,000 most recent views only and shows no date range; tiles Total views, Unique users,
+             Unique organizations, Most watched video, all recalculating with the filters; search (organisation, user, e-mail, mobile) and the All
+             videos drop-down; sub-tab Activity (Time IST, Video, Organization, User, Role) and sub-tab By Organization (Views with a bar, Users,
+             Videos watched with "+N", Last viewed IST), clicking a company jumps to Activity filtered to it; Export Excel and Export PDF of the
+             open sub-tab; use: a video watched far more than the others points to a feature people find hard, compare with Clickstream and
+             add a FAQ or a better video.
+     CAN RECORD: mock data     STATUS: TODO
+
+C35  How do I add, edit, reorder and hide FAQs in the FAQ Hub?
+     SLUG: faq-hub     WHO: Any operator (changes: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: FAQ Hub > five tiles > Buckets list > Search all FAQs > status drop-down > Add FAQ > Edit > Move up / down > Deactivate > rename a bucket
+           or category > Delete.
+     COVERS: how FAQs are organised (bucket = top-level group shown as tiles in the app, category = topic inside a bucket, plain-text answer,
+             Active shown in the app and Inactive hidden, shown in sort order then by id); tiles Total FAQs, Active, Inactive, Buckets, Categories;
+             the left Buckets list with counts and an All entry; Search all FAQs ranks matches across every bucket; the status drop-down; each FAQ
+             is an expandable row with "Order N - Updated date"; Add FAQ: Bucket (up to 60 characters, pick an existing one or type a new name),
+             Category (up to 60), Sort order (Auto puts it last, or a number), Question (5 to 300 characters), Answer (up to 8,000 characters, plain
+             text, line breaks kept, no formatting or links), the Active switch, Save FAQ ("FAQ added"); duplicate questions are refused ("This
+             question already exists."); Edit > Save FAQ ("FAQ saved"); Move up / Move down swaps with the neighbour in the same bucket and
+             category; Deactivate / Activate hides or shows it in the app; Delete asks first and cannot be undone; rename a bucket or category (the
+             pencil beside the list title, or the rename link on a category heading) updates every FAQ in it; keep FAQs in step with product
+             changes (use the exact screen names, write the question the way a customer asks it, do not write numbers that can change, add a FAQ
+             when a chat or suggestion question repeats).
+     CAN RECORD: mock data     STATUS: TODO
+
+C36  How do I read the Clickstream Overview: who uses the app and when?
+     SLUG: clickstream-overview     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Clickstream > filters (period, platform, role) > Overview tab > six tiles > Daily activity > When they use it heat map > What stands
+           out.
+     COVERS: what the app records (screen views by route pattern with no real ids, button taps by label, session starts and a few key actions,
+             never typed text; labels that look like e-mail addresses or long numbers are dropped or shown as "[redacted]"); events are sent
+             about every 15 seconds and when the app goes to the background; a session ends after 30 minutes without activity; filters:
+             period (Last 7 / 30 / 90 days, 30 by default), platform (All, Android, iPhone, Web), role (All, Admins, Managers, Staff);
+             Overview tiles Active people, Active organizations, Sessions, Time per session, Screens per session, Daily stickiness (average
+             daily users divided by monthly users, with people active today, this week and this month); Daily activity (people and sessions per
+             day); When they use it (weekday and hour grid, the darkest cells are the best times for announcements); What stands out (plain-
+             language findings); Gone quiet (companies that stopped using the app: pick some to contact); Export (Excel or PDF) for the tab you are on.
+     CAN RECORD: mock data     STATUS: TODO
+
+C37  How do I read Clickstream: screens, buttons, drop-off funnels, business numbers and the live stream?
+     SLUG: clickstream-behaviour-business     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Behaviour tab > Business tab > Live stream tab, then how to read them together.
+     COVERS: Behaviour: Most opened screens (views, people, average time), Most tapped buttons (taps, people, the screen), Journeys (the most
+             common next screen), Key actions (sign-ins, registrations, punches, subscriptions), Where people drop off (four funnels: Add your
+             team = Admin home > Staff list > Add / edit staff; Upgrade to a paid plan = Billing > Choose a plan > Checkout; Payroll adoption =
+             Monthly salary > Salary sheet > Payslips; Getting help = Help tab > Videos > FAQ or chat; a person counts at a step only if they
+             reached it after the previous step); Business: New organizations, Staff added, On free trial (right now), Paying organizations,
+             Revenue (paid orders created in the period, GST included), Checkout completion; Live stream: the newest 200 events, search by
+             screen, button, company or person, filter All events / Screen views / Taps / Session starts, columns Time IST, Event, What,
+             Organization, Person, Device; how to read it (start with What stands out, look for a big fall between two funnel steps, compare
+             with Most watched video on Video Hub, use Gone quiet to pick companies to contact, use the heat map to time announcements);
+             old events are purged by a developer-run operation (no screen), data is kept for the retention period; Export for the tab you are
+             on, as in C36.
+     WATCH OUT: say that the page cannot show more than the chosen 7, 30 or 90 days.
+     CAN RECORD: mock data     STATUS: TODO
+
+
+=============================================================================================
+PART 6 - RUN THE CONSOLE EVERY WEEK AND FIX PROBLEMS
+=============================================================================================
+
+C38  What should I do every week and every month in the console?
+     SLUG: console-weekly-monthly-routine     WHO: Any operator (some steps: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Follow the weekly then the monthly list, opening each page for a few seconds with a caption of the task; end with a one-screen
+           summary of daily, weekly and monthly work.
+     COVERS: WEEKLY: referrals and commission (super admin: B2C Referral tab, Commission due, pay promoters and record each payout, C23); C2C
+             referral activity; renewals for the month ahead (Next 30 days on the expiring card, C08); Payments review (Success Rate, Failed
+             and Pending tiles, export if finance asked, C18); Clickstream (most used screens and drop-offs, C36, C37); Video Views and the FAQ
+             Hub (many questions on one topic = ask a super admin to add or improve a FAQ, C34, C35); Coupons (switch off coupons that should no
+             longer be used, C20). MONTHLY: export Payments for the month and check Total Revenue against the Dashboard's Revenue (Month);
+             check the plan catalogue (prices, durations, free months, offer texts, C15); console users (super admin: remove people who left
+             the team, C04); Organizations filtered by Expired and Free Trial for follow-ups (Chat icon, C31).
+     NOTE: the daily routine is C05. Record this one last of the routines, after the pages it points to.
+     CAN RECORD: partly (uses many pages)     STATUS: TODO
+
+C39  Something is not working in the console: blank page, sign-in loop, 401 or 403, export not loading. What do I do?
+     SLUG: console-troubleshooting     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Show each symptom and its fix, one at a time, with the exact message on screen. Read the real article first:
+           ClockynConsole/kb/reference/troubleshooting.md (its "Quick table" is the storyboard).
+     COVERS: one symptom at a time, in the order of the article's quick table, each with its first fix: a blank or half-drawn page or an old
+             version of a page after an update (press Ctrl+F5; open the console through its site address, not a downloaded file; if every page
+             stays blank the site may be down, tell a developer); being sent back to the login page again and again, and "Your session
+             expired. Please sign in again." (the causes and fixes listed in the article, and C01); "Only role_id=1 admins can perform this
+             action" (a super admin action, ask a super admin, C03); "Failed to load" or a network error on every page, or CORS in the
+             browser's developer console (the console cannot reach the server); numbers that look old (only the chat count updates by itself:
+             click Refresh or reload, and compare like with like because pages use different filters and periods); chat not updating (Live or
+             Reconnecting, the 20-second fallback, reload the page); the bell dot that never goes away (it counts unread chats, deletion
+             requests and the WHOLE suggestions list); Export does nothing (the two export libraries load from the internet, check the
+             connection); data that looks like another company's (the console may point to another environment, tell a developer); who to tell
+             when the whole console is down (a developer or team lead, and say that every page fails); Export includes only the rows shown after
+             your filters; what to send a developer (the page, the time, the exact message, a screenshot) and what never to send (a password or a
+             sign-in code).
+     WATCH OUT: do not invent causes. Use only the symptoms and fixes written in troubleshooting.md and the other knowledge base articles.
+     CAN RECORD: partly (some failures need to be staged, for example by switching the mock API off)     STATUS: TODO
+
+
+=============================================================================================
+PART 7 - ORIENTATION, SCENARIOS AND SAFETY (added after the first set)
+=============================================================================================
+These videos tie several pages together. Each points to the detailed video (C-number) for the screen it uses, and shows the real pages.
+
+C40  What does Clockyn do for customers, and what is the console for?
+     SLUG: clockyn-and-console-overview     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Plain talk over a few real screens: Organizations list (customers), Users (their people), Subscriptions (plans), Payments, Dashboard.
+           End on the Knowledge Base page and the Glossary. This is the first video a new operator watches.
+     COVERS: what Clockyn is (an attendance and workforce app: punch in and out with face verification and location checks, shifts, leave and other
+             requests, expenses, payroll, reports, CRM leads, chat with staff; customers use the Android and iOS apps and a web version); the words
+             organisation (a customer company), Admin (the owner), manager and staff (employee), and that company Admin and console super admin
+             are different things (C03); the customer journey in plain words (a company registers, starts on a free trial, buys a plan for its
+             staff, renews; plan, free months, GST, invoice); what the console is for (see every customer and person, plans and money, answer
+             customers, send messages, see how the app is used) and that it is a separate site for Clockyn's team only, not the app; who gets
+             access and how (a super admin adds you in Settings > Users); how the Knowledge Base is organised, the "Ask KB" button and the
+             Glossary (read the real glossary.md and pick the ten terms new operators trip over, for example Organisation, Operator, Super admin,
+             Plan, Free months, Free trial, Expiring, C2C and B2C referral, Promoter code, Broadcast); a first-day path (C01 > C02 > C03 > C07 > C05).
+     WATCH OUT: do not state trial length, prices, discount percentages or support hours; say "shown on the screen" or "set in the console".
+     CAN RECORD: yes (Dashboard, Organizations and the Knowledge Base are in the mock)     STATUS: TODO
+
+C41  Which console page controls what customers see in the app?
+     SLUG: console-to-app-map     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: A simple on-screen map, two columns: console page on the left, where it shows up in the app on the right. For each row, flash the
+           console page for a few seconds. Use a plain graphic made for the video; do not record the app (this skill records the console only).
+     COVERS: Video Hub > the app's Support > Video Hub (every Active video, oldest first, the app keeps the list for about five minutes);
+             FAQ Hub > the app's Support > FAQ (Active questions in buckets); Suggestions < the app's Settings > Beyond > Suggest a Feature (and the
+             company does not see your reply, C32); Live Chat < > the app's Support > Live Chat (company admins only); Broadcasts > a push notification
+             and the app's Offers & Updates inbox; Subscriptions (plans, free months, offer text) > the app's Plan Details cards; Coupons > checkout
+             (the Welcome Discount for a first payment); Referrals C2C > the app's Settings > Refer & Earn and the optional Referral code box when
+             registering; Referrals B2C > the same code box ("Referred by CHANNEL NAME"); Account Deletion Requests < the app's More options >
+             Privacy Policy > Request Account Deletion; Organizations and Users show what companies enter in the app; Payments < the checkout in the
+             app; Clickstream < how people use the app. Then the rule of thumb: what you change here reaches customers, so check twice.
+     NOTE: confirm every app menu name against the app (src/features) before recording; if an app label differs, use the real label.
+     CAN RECORD: partly (graphic map; console pages are flashed as small inserts, some need mock data)     STATUS: TODO
+
+C42  A customer says they paid but their plan did not activate. How do I check?
+     SLUG: payment-not-activated     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Start from the customer's message (Live Chat). Find the company (Organizations search) > its row (Plan, Status, Plan period) > open the
+           company (Plan, Sub Status, Valid Till) > Payments (search the company, look at status) > Subscriptions (Pending payments tile, the
+           Organization subscriptions table) > answer the customer in Live Chat.
+     COVERS: what a paid checkout looks like when it works (a Paid row on Payments, an Active subscription with a new end date, the company in the
+             Organization subscriptions table, the invoice PDF there); what the screens show when it did not complete (no Paid row; the company
+             still on Free Trial or Expired on Organizations; "No Plan" on the company page); the customer may have abandoned the checkout (the
+             order stays Created and counts in Pending payments; a payment that failed at Razorpay stays on the order as Failed; neither is in the Payments list); the plan can be held for review when
+             Razorpay reports a different amount (the app says "This payment is under review. Please contact support." and the console shows no flag,
+             so ask a developer to check the order flag; the other flag, REFERRAL_ALREADY_USED, is honoured and is only a note); what you can and cannot do in the console (nothing here activates a plan or refunds: a
+             developer checks the order, and refunds are done in the Razorpay dashboard and do not cancel the subscription); what to tell the
+             customer in chat and what to hand to a developer (company name, time, amount, the Razorpay payment ID if they have it); never ask
+             for a card number, password or one-time code.
+     WATCH OUT: say only what the screens and the knowledge-base articles (payments.md, subscriptions-and-plans.md) say. Do not invent causes.
+     CAN RECORD: mock data (a paid and an unpaid company, an old Created order)     STATUS: TODO
+
+C43  Which audience should I pick for a broadcast? Five ready-made examples
+     SLUG: broadcast-audience-examples     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: For each example: the goal in one sentence, the filters you set (shown on screen), the "Who will get this" card, then Schedule or Send
+           (stop at the confirm window, do not send). Close with how to check the result in Sent & scheduled (C27).
+     COVERS: (1) a festival or new year wish to every active customer, scheduled for midnight IST; (2) customers whose plan ends within N days or
+             free trials about to end, with an offer; (3) customers who have not used the app for N days, a win-back message; (4) customers who
+             registered in the last N days, a welcome and tips message; (5) one state or district only, and a message only for Android users or
+             an app-version notice (Device & app filters); plus the Advanced filter to include or exclude specific organisations (test accounts,
+             one company); Send to: Admins only, Admins + managers or Everyone, and why Admins only is the safe default for offers; check the
+             audience card and the confirm window every time; keep the message short, put a link and a button text if there is something to open.
+     WATCH OUT: use only filter labels that are on the real page; do not state any offer value that is not shown on screen.
+     CAN RECORD: yes (the broadcasts mock exists)     STATUS: TODO
+
+C44  Which actions cannot be undone, and how do I stay safe?
+     SLUG: actions-you-cannot-undo     WHO: Any operator     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: One short clip per action, always showing the confirm box and what it says, with a caption "cannot be undone" or "can be reversed by ...".
+     COVERS: delete an account (extra e-mail code, permanent, billing records stay, C14); delete a company (extra e-mail code, in practice marks it
+             inactive and its users deleted, C12); Activate switches ON every user of the company, including people removed earlier (C12); void a
+             reward (cannot be undone, C21); void a payout (once, due goes up again, C23); delete a plan (refused when subscriptions or orders use
+             it, C15) and delete a coupon (cannot be undone, C20); delete a video (the file is removed) and delete a FAQ (C33, C35); delete a chat
+             message (removed for everyone including the customer's app, C30); delete a console user (their next click logs them out, C04); a
+             broadcast: delete removes it from the inbox but a push already on a phone cannot be taken back, and an edit of a sent message sends
+             the notification again (C27); safe habits: read the confirm box and the row name, check you are on the right company, do the checklist
+             in C14 before deleting, ask a super admin when unsure, never share a sign-in code.
+     CAN RECORD: partly (several need mock data; the e-mail codes cannot be received)     STATUS: TODO
+
+=============================================================================================
+SUMMARY
+=============================================================================================
+ID   Title (short)                                            Length    Who
+C01  Sign in and sessions                                      3-4 min   any
+C02  The console screen tour                                   4-5 min   any
+C03  Roles: super admin and Staff                              3-4 min   any
+C04  Settings: name, theme, console users                      3-4 min   any / super admin
+C05  Morning checklist                                         4-5 min   any
+C06  Knowledge Base and its assistant                          4-5 min   any
+C07  Dashboard numbers and charts                              3-5 min   any
+C08  Expiring plans and renewals                               3-5 min   any
+C09  Organizations: search, filter, sort, export               3-5 min   any
+C10  One company: details and attendance                       4-5 min   any
+C11  Register a company for a customer                         4-5 min   any
+C12  Deactivate, activate, delete a company                    3-4 min   any
+C13  Users page and punch photos                               3-5 min   any
+C14  Account deletion requests                                 4-5 min   any
+C15  Plans: add, edit, delete                                  4-5 min   any
+C16  How a price is worked out                                 4-5 min   any
+C17  Organization subscriptions table                           3-4 min   any
+C18  Payments page                                              4-5 min   any
+C19  Payment to plan, bulk invoices                            4-5 min   any
+C20  Coupons                                                    4-5 min   any
+C21  C2C referrals                                              4-5 min   any / super admin
+C22  B2C promoter codes                                         4-5 min   super admin
+C23  Commission and payouts                                     4-5 min   super admin
+C24  Broadcast: write the message                               3-4 min   any
+C25  Broadcast: audience filters                                4-5 min   any
+C26  Broadcast: send or schedule                                3-4 min   any
+C27  Broadcast: follow, edit, cancel, delete                    4-5 min   any
+C28  Broadcast: export report                                   3-4 min   any
+C29  Live Chat: answer a company                                4-5 min   any
+C30  Live Chat: close, delete, alerts                           3-4 min   any
+C31  Start a chat with a company                                3-4 min   any
+C32  Suggestions                                                3-4 min   any
+C33  Video Hub: upload and manage                               4-5 min   super admin
+C34  Video Views                                                3-4 min   any
+C35  FAQ Hub                                                    4-5 min   super admin
+C36  Clickstream: Overview                                      4-5 min   any
+C37  Clickstream: Behaviour, Business, Live stream              4-5 min   any
+C38  Weekly and monthly routine                                 4-5 min   any / super admin
+C39  Troubleshooting                                            4-5 min   any
+C40  What Clockyn does and what the console is for              4-5 min   any
+C41  Which console page controls what in the app                4-5 min   any
+C42  Paid but the plan did not activate                         4-5 min   any
+C43  Broadcast audience examples                                4-5 min   any
+C44  Actions that cannot be undone                              4-5 min   any
+
+Done so far: none. Nothing is recorded yet.
