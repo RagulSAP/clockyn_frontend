@@ -1,0 +1,107 @@
+F:\Tech\clockyn_frontend>build-app.bat android prod
+
+== Build android / production
+
+== Checking npm dependencies
+All package.json dependencies are installed.
+
+== Checking lockfile against EAS npm
+Error: package-lock.json is not compatible with npm 10.8.2, which EAS uses to install dependencies.
+npm error code ERESOLVE
+npm error ERESOLVE could not resolve
+npm error
+npm error While resolving: jest-expo@37.0.0
+npm error Found: react@19.3.0
+npm error node_modules/react
+npm error   react@"19.3.0" from the root project
+npm error   peerOptional react@"*" from @expo/devtools@58.0.2
+npm error   node_modules/@expo/devtools
+npm error     @expo/devtools@"~58.0.2" from expo@58.1.4
+npm error     node_modules/expo
+npm error       expo@"^58.1.4" from the root project
+npm error       52 more (@bacons/apple-targets, @expo/prebuild-config, ...)
+npm error   65 more (@expo/dom-webview, @expo/log-box, @expo/metro-runtime, ...)
+npm error
+npm error Could not resolve dependency:
+npm error peer react@"~16.9.0" from jest-expo@37.0.0
+npm error node_modules/jest-expo
+npm error   dev jest-expo@"^37.0.0" from the root project
+npm error
+npm error Conflicting peer dependency: react@16.9.0
+npm error node_modules/react
+npm error   peer react@"~16.9.0" from jest-expo@37.0.0
+npm error   node_modules/jest-expo
+npm error     dev jest-expo@"^37.0.0" from the root project
+npm error
+npm error Fix the upstream dependency conflict, or retry
+npm error this command with --force or --legacy-peer-deps
+npm error to accept an incorrect (and potentially broken) dependency resolution.
+npm error
+npm error
+npm error For a full report see:
+npm error C:\Users\ragul\AppData\Local\npm-cache\_logs\2026-12-19T08_04_09_167Z-eresolve-report.txt
+npm error A complete log of this run can be found in: C:\Users\ragul\AppData\Local\npm-cache\_logs\2026-12-19T08_04_09_167Z-debug-0.log
+Regenerate the lockfile with "npx --yes npm@10.8.2 install --package-lock-only --include=dev", then retry.
+
+F:\Tech\clockyn_frontend>build-app.bat android prod
+
+== Build android / production
+
+== Checking npm dependencies
+
+== Restoring npm dependencies from package-lock.json
+Dependencies are missing or out of sync. Running "npm ci"...
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated @xmldom/xmldom@0.7.13: this version has critical issues, please update to the latest version
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 1376 packages, and audited 1377 packages in 2m
+
+217 packages are looking for funding
+  run `npm fund` for details
+
+32 vulnerabilities (30 moderate, 2 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues possible (including breaking changes), run:
+  npm audit fix --force
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+Dependencies are installed and verified.
+
+== Checking lockfile against EAS npm
+package-lock.json is compatible with the EAS npm installer.
+
+== Checking app.config.ts
+Error: app.config.ts could not be evaluated.
+PluginError: Plugin is an unexpected type: undefined. See the package documentation on how to correctly configure the plugin.
+PluginError: Plugin is an unexpected type: undefined. See the package documentation on how to correctly configure the plugin.
+    at withStaticPlugin (F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withStaticPlugin.js:120:15)
+    at F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withPlugins.js:26:82
+    at Array.reduce (<anonymous>)
+    at withPlugins (F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withPlugins.js:26:20)
+    at withFirebase (F:\Tech\clockyn_frontend\plugins\withFirebase.js:57:10)
+    at withStaticPlugin (F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withStaticPlugin.js:123:14)
+    at F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withPlugins.js:26:82
+    at Array.reduce (<anonymous>)
+    at withPlugins (F:\Tech\clockyn_frontend\node_modules\@expo\config-plugins\build\plugins\withPlugins.js:26:20)
+    at withConfigPlugins (F:\Tech\clockyn_frontend\node_modules\@expo\config\build\plugins\withConfigPlugins.js:27:51)
