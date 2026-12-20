@@ -5,7 +5,7 @@ description: Create a landscape (1920x1080) screen-recording tutorial video with
 
 # Clockyn Console screen-recording video
 
-Produces `<slug>.mp4`: 1920x1080 landscape, 30 fps, H.264 + AAC, 3 to 5 minutes for a real console video (see "Coverage first"), with
+Delivers `<ID>_<slug>.mp4` (for example, `C05_console-daily-routine.mp4`): 1920x1080 landscape, 30 fps, H.264 + AAC, 3 to 5 minutes for a real console video (see "Coverage first"), with
 
 1. an opening question card (animated title, optional badge such as "Dashboard tour"),
 2. the **real console** inside a clean desktop browser window (neutral title "Clockyn Console", no URL bar), driven step by step, with a mouse pointer that travels smoothly between targets, a click ripple at every click, and the typing visible in the page,
@@ -41,6 +41,10 @@ Scripts are started with `-ExecutionPolicy Bypass` because the machine policy ma
 
 Use the work folder `C:\POC\clockyn_videos\console\<slug>\` (call it `$W`).
 
+For this Windows setup, publish only the verified final MP4 to `C:\POC\clockyn_videos\console\recorded-videos\`. Keep config files, recording specs, previews, logs, intermediate clips, and other work files outside that delivery folder. Never overwrite an existing final video without confirmation.
+
+**On resume, check before starting a new run.** Look for the ID and slug in the delivery folder, `$W`, `%TEMP%\ClockynVideos` and `e2e\.artifacts-<ID>-*`. A cancelled agent can leave a completed MP4. Check for an active render first. Match the candidate to its own recording, storyboard, UI revision, narration and timings. If it matches, finish verification and delivery instead of repeating capture or encoding. Do not mix files from different attempts.
+
 ### 1. Understand the flow from the real page, before writing anything
 
 Open the real screens and read their labels. The narration and captions must name exactly what is on screen: button text, section names, column names, what happens after a click.
@@ -63,7 +67,7 @@ Copy `scripts/config.example.json` (a complete working example: a short "Dashboa
 
 ```jsonc
 {
-  "slug": "dashboard-numbers",                      // output file name <slug>.mp4 (use the SLUG of the list entry)
+  "slug": "dashboard-numbers",                      // exact SLUG from the list, without the video ID or extension
   "question": "What do the Dashboard numbers, Active Today and the charts show?",   // big animated title (use the TITLE of the list entry)
   "introIcon": "dashboard",                         // dashboard building log-in shield chart trending-up credit-card tag gift megaphone message video help sliders book bell search pointer user-plus users clock calendar wallet map-pin receipt check play
   "badge": "Dashboard tour",                        // green chip on the opening card; "" hides it
@@ -158,6 +162,8 @@ It must end with `RECORDED <n> frames (first frame 1920x1080); <n> clicks; <n> h
 
 ### 5. Preview, then render
 
+Before a full render, check coverage (including warnings), caption/narration agreement, layout and anchor speeds. For timing-only corrections, adjust `at` and rerun `build_src.py` against the existing capture and timing first. Change the recorded holds and recapture only if the existing flow cannot be paced correctly. When comparing previews with decoded frames, use the same frame timestamp on both sides: a seek between frames can sample the opposite side of a click or modal transition.
+
 ```powershell
 $S = "C:\POC\clockyn_frontend\.github\skills\clockyn-console-video\scripts"
 powershell -ExecutionPolicy Bypass -File $S\render.ps1 -Work $W -Preview "1.5,7,12,20"   # seconds into the video: fast stills, no video yet
@@ -171,7 +177,7 @@ When the previews are right:
 powershell -ExecutionPolicy Bypass -File $S\render.ps1 -Work $W          # about 2.7 s per video second (a 4-minute video takes about 11 minutes): run it in the background
 ```
 
-Output: `$W\<slug>.mp4`. Reuse `-SkipTts` when only visuals changed (not when the narration changed).
+Working render: `$W\<slug>.mp4`. Add the video ID only when publishing the verified copy. Reuse `-SkipTts` when only visuals changed (not when the narration changed).
 
 ### 6. Verify the finished file (do not skip, do not claim success from the render log)
 
@@ -185,6 +191,8 @@ Output: `$W\<slug>.mp4`. Reuse `-SkipTts` when only visuals changed (not when th
 
 ### 7. Clean up and hand over
 
+- Copy the verified `$W\<slug>.mp4` directly to `C:\POC\clockyn_videos\console\recorded-videos\<ID>_<slug>.mp4`. Use the exact ID from the list (including the leading zero), one underscore, then the unchanged SLUG. For example, C05 + `console-daily-routine` becomes `C05_console-daily-routine.mp4`. Do not leave an unprefixed copy in the delivery folder.
+- Verify the delivered copy matches the source by SHA-256 before cleanup. Give the user the prefixed file path.
 - Delete `e2e/console/zz-record-<slug>.spec.js`. `git status` must show no leftover spec, no work files, no video in the repo.
 - Keep the spec as `$W\record-flow.spec.js.txt` next to the video so it can be re-recorded after a UI change.
 - When the MP4 is approved you may delete `$W\live\` and `$W\frames\` (hundreds of MB); keep `config.json`, the spec and the MP4.
@@ -229,7 +237,7 @@ Output: `$W\<slug>.mp4`. Reuse `-SkipTts` when only visuals changed (not when th
 
 ## Which video to make
 
-`video-list-clockyn-console.txt` (repo root) is the agreed list of 44 console videos C01 to C44 (title, slug, who, role, storyboard, COVERS, WATCH OUT, what can be recorded, status). When the user says "make C09", read that entry, then follow the workflow above. One video per request. Use the TITLE as the question and the SLUG as the file name. Update the STATUS line to DONE when a video is handed over.
+`video-list-clockyn-console.txt` (repo root) is the agreed list of 44 console videos C01 to C44 (title, slug, who, role, storyboard, COVERS, WATCH OUT, what can be recorded, status). When the user says "make C09", read that entry, then follow the workflow above. One video per request. Use the TITLE as the question and `<ID>_<slug>.mp4` as the final file name. Update the STATUS line to DONE when a video is handed over.
 
 ## Files in this skill
 

@@ -155,6 +155,10 @@ function makeRecorder(page) {
 
   const L = (t) => (typeof t === 'string' ? page.locator(t) : t);          // CSS / #id / text=... string or a Playwright locator
   const now = () => Date.now() / 1000;
+  const setMark = (name, t = now()) => {
+    const previous = Math.max(0, ...Object.values(rec.marks));
+    rec.marks[name] = Math.max(t, previous + 0.001);
+  };
   const stableBox = async (loc, tries = 40) => {                            // position AFTER the element stopped moving (scrolls, slide-ins)
     await loc.scrollIntoViewIfNeeded().catch(() => undefined);
     let prev = await loc.boundingBox();
@@ -194,8 +198,10 @@ function makeRecorder(page) {
       rec.on = true;
     },
     async stop() {
+      if (!rec.on) return;
       await page.waitForTimeout(200);
       await cdp.send('Page.stopScreencast');
+      rec.on = false;
       await page.waitForTimeout(200);
       const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
       fs.writeFileSync(`${OUT}/live.json`, JSON.stringify({ frames: rec.frames, taps: rec.taps, moves: rec.moves, marks: rec.marks, viewport, dpr: viewport.dpr }));
@@ -205,7 +211,7 @@ function makeRecorder(page) {
     },
 
     /** name a moment that config.json refers to (startMark, anchors[].mark, endMark) */
-    mark: (name) => { rec.marks[name] = now(); },
+    mark: (name) => setMark(name),
     /** stay still for this many seconds */
     hold: (sec) => page.waitForTimeout(sec * 1000),
 
@@ -219,7 +225,7 @@ function makeRecorder(page) {
       await moveTo(p);
       const t = now();
       if (rec.on) rec.moves.push({ t, x: p.x, y: p.y });
-      if (o.mark) rec.marks[o.mark] = t;                                    // mark at the moment the pointer arrives
+      if (o.mark) setMark(o.mark, t);                                       // mark at the moment the pointer arrives
       if (o.dwell !== 0) await page.waitForTimeout(o.dwell || 250);
     },
     /** click an element: pointer travels there, rests, ripples, clicks. target = '#id' | 'css' | 'text=Label' | page.getByRole('button', { name: 'Save' }) */
@@ -232,7 +238,7 @@ function makeRecorder(page) {
       await page.waitForTimeout(o.dwell || 260);
       const t = now();
       if (rec.on) rec.taps.push({ t, x: p.x, y: p.y });
-      if (o.mark) rec.marks[o.mark] = t;                                    // mark at the moment of the click
+      if (o.mark) setMark(o.mark, t);                                       // mark at the moment of the click
       await loc.click({ position: o.position, timeout: 8000 });
     },
     /** click a text field and type into it like a person (visible typing). clear: false keeps the existing text. */
@@ -295,7 +301,7 @@ function makeRecorder(page) {
       await page.waitForTimeout(260);
       const tt = now();
       if (rec.on) rec.taps.push({ t: tt, x: ip.x, y: ip.y });
-      if (o.mark) rec.marks[o.mark] = tt;
+      if (o.mark) setMark(o.mark, tt);
       await page.waitForTimeout(80);
       await page.evaluate(() => { const m = document.getElementById('__vmenu'); if (m) m.remove(); });
       await loc.selectOption({ index });
@@ -512,6 +518,6 @@ test('record the flow', async () => {
   mark('s11_end');
   // ===================== end of FLOW =====================
 
-  await h.stop();
+  if (h.rec.on) await h.stop();
   await browser.close();
 });

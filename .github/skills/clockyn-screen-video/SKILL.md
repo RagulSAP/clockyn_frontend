@@ -35,7 +35,14 @@ The repo root is found automatically (`.github/skills/clockyn-screen-video/scrip
 
 ## Workflow
 
-Use a work folder OUTSIDE the repo, e.g. `C:\POC\clockyn_videos\<slug>\` (call it `$W`). Never commit videos or work files.
+### Keep the session small and resumable
+
+- **Keep chat quiet.** Do not narrate background work, routine commands, checks, retries, or progress. Speak up only for a required approval, a blocker, a material change to the requested flow, or final handover. Report any verification limits in the handover.
+- **Keep images on disk.** Use a dedicated, run-specific folder such as `%TEMP%\ClockynVideos\<slug>-<run-id>\` (call it `$W`). Keep recording frames, screenshots, preview PNGs, verification stills, and any contact sheet there. Use local Playwright and the existing scripts with file output. Do not paste, attach, open in an image-returning tool, or emit image bytes, Base64, or data URLs as part of routine work. A screenshot tool that returns the image to chat is not disk-only even if it also saves a file.
+- **Use text-first checks.** Read only the requested video entry, relevant screens/selectors, mock fixtures, and nearby test examples. Use visibility, expected labels, role/state, and element bounds for checks instead of screenshot dumps. Keep verbose command output in `$W`; inspect only the first actionable error and nearby lines or a short pass/fail summary. Do not dump frame manifests, traces, or logs into chat.
+- **Preserve a small checkpoint.** Keep a short `$W\progress.txt` with the video ID and role, app revision or build identity, last verified stage, paths to the config/spec/recording, and the next action or blocker. Save the spec in `$W` before placing the temporary copy in `e2e\specs`. On resume, use the same folder and verify that the inputs still match before reusing outputs; do not replay completed stages merely to reconstruct chat history.
+- **Retry only after a diagnosis or a known transient failure.** Check the first failing stage, not the whole pipeline. If the same failure recurs without new evidence, stop and report the blocker with the checkpoint path. Never weaken an assertion or omit coverage to get a passing run.
+- Use separate work folders for separate runs. Before capture, check for competing e2e processes or occupied ports; confirm the served build and mock are yours. Do not stop another run or use production data to get around a collision. Never commit videos or work files.
 
 ### 1. Understand the flow from the code, before writing anything
 
@@ -69,7 +76,7 @@ Copy `scripts/config.example.json` (a complete working example: "How do I add a 
 
 Each scene: `pill` (top-right label; **always `""`: never show "Step 1", "Step 2"...**), `caption` (HTML, wrap the key words in `<em>` to colour them),
 `narration` (plain text, what the voice says; keep it the same words as the caption), and for scenes 2..N `startMark` (the recording mark when that screen starts) and
-`anchors`: `[{ "mark": "s2_tap", "at": 3.9 }]` meaning "the tap named s2_tap must land 3.9 s after this scene starts" (put it on the words "tap Add on the Staff card"). To choose `at`: render once with `-Preview`, read the scene lengths it prints, and estimate where the tap word falls in the sentence (character position / sentence length x scene length); then check a preview still taken at that second shows the finger pressing the target.
+`anchors`: `[{ "mark": "s2_tap", "at": 3.9 }]` meaning "the tap named s2_tap must land 3.9 s after this scene starts" (put it on the words "tap Add on the Staff card"). To choose `at`: render once with `-Preview`, read the scene lengths it prints, and estimate where the tap word falls in the sentence (character position / sentence length x scene length). Check the recorded tap position and timing against the target, then sample that moment if the visual alignment is uncertain.
 `"at": "realtime"` means "as long after the scene start as it really took in the recording" (use for typing/filling a form).
 
 Writing rules for the script:
@@ -106,12 +113,13 @@ Pacing rules (the voice-over at normal pace is ~12 words per 5 s; the recording 
 ```powershell
 cd C:\POC\clockyn_frontend
 npm run e2e:build        # skip only if the build is already from the current code
-$env:VIDEO_WORK_DIR = "C:\POC\clockyn_videos\<slug>"
+$env:VIDEO_WORK_DIR = $W  # existing run folder containing config.json
 npx playwright test -c e2e/playwright.config.ts e2e/specs/zz-record-<slug>.spec.ts --project phone
 ```
 
 It must end with `RECORDED <n> frames; <n> taps; marks {...}` and `1 passed`. Every mark named in `config.json` must be in that list.
-If it fails on a selector or timing, fix the spec and re-run; do not weaken the flow into something the screen does not do.
+Assert the expected screen, critical controls, and final outcome in the recording spec. Confirm all configured marks are present and ordered as intended before rendering.
+If it fails on a selector or timing, fix the spec and re-run only that spec; do not weaken the flow into something the screen does not do.
 
 ### 5. Preview, then render
 
@@ -120,9 +128,13 @@ $S = "C:\POC\clockyn_frontend\.github\skills\clockyn-screen-video\scripts"
 powershell -File $S\render.ps1 -Work $W -Preview "1.5,6,10,14,18"   # seconds into the video: fast stills, no video yet
 ```
 
-Look at every `$W\preview-*.png` (open the images). Check: nothing overlaps or is cut off, captions fit in two lines, the finger is on the thing
-being described, the right screen is showing when the words describe it. The render prints the **playback speed per segment**; a warning means the
-recording pace and the narration disagree: change `at`, the `waitForTimeout` pauses, or the sentence length.
+Choose preview timestamps from the timing output: the title, a dense caption or key tap, and the final outcome. Add timestamps only for a suspected issue.
+Check the rendered layout locally using DOM bounds and computed line height where possible: captions fit in two lines, content is not clipped, and the
+screen and tap marks match the caption. Use the playback-speed report to spot pacing problems; adjust `at`, the pauses, or the sentence length as needed.
+
+**Selective visual review:** If the checks cannot resolve a visual issue (for example, a transition overlap or an off-target finger), downscale one
+representative still or make one small contact sheet locally and load only that image. Use a full-resolution crop only if detail is unreadable. Never
+open every preview or final still by default. If visual review is skipped or inconclusive, report that limit rather than claiming the whole video was inspected.
 
 When the previews are right:
 
@@ -130,7 +142,9 @@ When the previews are right:
 powershell -File $S\render.ps1 -Work $W          # about 3 to 5 minutes (frame-by-frame render, then ffmpeg)
 ```
 
-Output: `$W\<slug>.mp4`. Reuse `-SkipTts` when only visuals changed. First run creates `$W\venv` (installs `imageio-ffmpeg`, which bundles ffmpeg).
+Output: `$W\<slug>.mp4`. Reuse the recording for caption or timing edits that do not change the captured flow. Reuse `-SkipTts` only when the cached
+WAVs still match the scene order, narration, voice, and rate. Re-record when UI, data, actions, or capture timing changes. First run creates `$W\venv`
+(installs `imageio-ffmpeg`, which bundles ffmpeg). Wait for the active render to finish; do not start a second one because its output is quiet.
 
 ### 6. Verify the finished file (do not skip, do not claim success from the render log)
 
@@ -138,16 +152,19 @@ Output: `$W\<slug>.mp4`. Reuse `-SkipTts` when only visuals changed. First run c
 & "$W\venv\Scripts\python.exe" $S\check.py "$W\<slug>.mp4" "$W\check"
 ```
 
-- Open the stills it writes. Compare them with the intended storyboard (opening card, each step's screen, the final result).
+- Compare the recording assertions and the scene/mark checklist with the storyboard (opening card, each action, final result). Keep final stills on disk
+  and use the same selective visual review policy; prioritize the moment affected by any change made after preview. A codec or loudness check alone does not verify content.
 - Expect: H.264 High, `yuv420p`, AAC, 1080x1920, the length you planned (no fixed range), size a few MB per minute (Video Hub limit is 500 MB), audio mean about -25 to -12 dB. The audio must run to the last frame (music fades out at the end).
   A silent file reads about -91 dB.
 - You cannot hear the audio. Say that you checked loudness and timing but did not listen.
 
 ### 7. Clean up and hand over
 
-- Delete `e2e/specs/zz-record-<slug>.spec.ts`. `git status` must show no leftover spec, no work files, no video in the repo.
-- Keep the spec as `$W\record-flow.spec.ts.txt` next to the video so the video can be re-recorded after a UI change.
-- Tell the user: the file path, length and size, what the screens show, and the caveats below.
+- Move the verified MP4, config, and `record-flow.spec.ts.txt` to a persistent delivery folder outside the repo (for example `C:\POC\clockyn_videos\<slug>\`).
+  Verify the files are there before cleaning up. Do not silently replace an existing delivery.
+- Delete only this run's temporary spec from `e2e\specs`. Use `git status` to confirm no new temporary spec, work files, or video remain in the repo.
+- After successful handover, clean up this run's disposable frames and stills by exact path. If blocked, keep the work folder and checkpoint for resume.
+- In the final reply, give the verified file path, length and size, a short coverage summary, and the applicable caveats below.
 
 ## Upload to the Video Hub
 
@@ -171,7 +188,8 @@ Web console (`ClockynConsole`) > Support > Video Hub > **Upload video**: enter a
 | Finger is off the target | tap through `tap()/type()/pick()` only; do not call `.click()` directly in the flow |
 | `Voice 'x' is not installed` | pick a name from the voice list (prerequisites) |
 | `python -m venv failed` / `ffmpeg` missing | install Python 3 and put it on PATH; or put ffmpeg on PATH (mux.py falls back to it) |
-| Playwright port in use / flaky servers | stop other `npm run e2e` runs; the e2e config reuses running servers |
+| Playwright port in use / flaky servers | the e2e config can reuse running servers; confirm their owner and build, then wait or stop only a stale process you started |
+| Chat sends an HTTP 408 after capture or review | resume from `progress.txt` in a fresh chat; pass the work-folder path and next action, not images or full logs |
 | Screens for staff/employee show the "mobile only" modal | the e2e build sets `EXPO_PUBLIC_ALLOW_WEB_EMPLOYEE=true`; rebuild with `npm run e2e:build`, do not use a normal web build |
 
 ## Which video to make

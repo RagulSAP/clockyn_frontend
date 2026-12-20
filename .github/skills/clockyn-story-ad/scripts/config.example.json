@@ -1,0 +1,23 @@
+{
+  "slug": "clockyn-tamil-20s",
+  "music": "generated",
+  "fps": 30,
+  "total": 20,
+  "shop": "அருள் டெக்ஸ்டைல்ஸ்",
+  "brand": "Clockyn",
+  "features": ["வருகைப் பதிவு", "CRM"],
+  "tagline": "இரண்டும் ஒரே ஆப்பில்!",
+  "cta": "இன்றே முயற்சி செய்யுங்கள்",
+  "starts": [0, 2.60, 5.72, 9.20, 11.69, 14.31],
+  "outro": 18.1,
+  "cuts": {},
+  "musicLufs": -28,
+  "scenes": [
+    {"actor":"owner","voice":"ta-IN-ValluvarNeural","caption":["மீனா, இருபது பேரோட","அட்டெண்டன்ஸ்…"],"text":"மீனா, இருபது பேரோட அட்டெண்டன்ஸ்..."},
+    {"actor":"owner","voice":"ta-IN-ValluvarNeural","caption":["கஸ்டமர் ஃபாலோ அப்…","எப்படிச் சமாளிக்கிறது?"],"text":"கஸ்டமர் ஃபாலோ அப்... எப்படிச் சமாளிக்கிறது?"},
+    {"actor":"friend","voice":"ta-IN-PallaviNeural","caption":["நான் Clockyn தான்","யூஸ் பண்றேன். இங்க பாருங்க!"],"text":"நான் க்ளாக் இன் தான் யூஸ் பண்றேன். இங்க பாருங்க!"},
+    {"actor":"friend","voice":"ta-IN-PallaviNeural","caption":["யார் வந்திருக்காங்கன்னு","உடனே தெரியும்."],"text":"யார் வந்திருக்காங்கன்னு உடனே தெரியும்.","screen":"attendance"},
+    {"actor":"friend","voice":"ta-IN-PallaviNeural","caption":["எந்த லீட் யார்கிட்ட","இருக்குன்னும் பாக்கலாம்."],"text":"எந்த லீட் யார்கிட்ட இருக்குன்னும் பாக்கலாம்.","screen":"crm"},
+    {"actor":"owner","voice":"ta-IN-ValluvarNeural","caption":["அட, நம்ம பட்ஜெட்டுலயே!","இன்னிக்கே ட்ரை பண்றேன்."],"text":"அட, நம்ம பட்ஜெட்டுலயே! இன்னிக்கே ட்ரை பண்றேன்."}
+  ]
+}

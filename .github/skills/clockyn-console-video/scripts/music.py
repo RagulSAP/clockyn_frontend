@@ -60,8 +60,14 @@ CHORDS = [
 ]
 
 
-def smooth_env(t0, t1, attack=0.9, release=1.1):
-    return np.clip((t - t0) / attack, 0, 1) * np.clip((t1 - t) / release, 0, 1)
+def smooth_env(times, t0, t1, attack=0.9, release=1.1):
+    return np.clip((times - t0) / attack, 0, 1) * np.clip((t1 - times) / release, 0, 1)
+
+
+def sample_slice(start, end):
+    i0 = int(np.searchsorted(t, start, side="left"))
+    i1 = int(np.searchsorted(t, end, side="left"))
+    return i0, i1, t[i0:i1]
 
 
 pad = np.zeros(n)
@@ -70,18 +76,19 @@ bar = 0
 while bar * CHORD < total + 1.0:
     t0 = bar * CHORD
     notes = CHORDS[bar % len(CHORDS)]
-    env = smooth_env(t0 - 0.6, t0 + CHORD + 0.9)          # overlap neighbouring chords so changes are seamless
+    i0, i1, times = sample_slice(t0 - 0.6, t0 + CHORD + 0.9)
+    env = smooth_env(times, t0 - 0.6, t0 + CHORD + 0.9)
     for f in notes:
         for detune in (0.998, 1.002):                       # two slightly detuned voices = warmth
-            pad += env * (np.sin(2 * np.pi * f * detune * t) + 0.25 * np.sin(2 * np.pi * 2 * f * detune * t))
+            pad[i0:i1] += env * (np.sin(2 * np.pi * f * detune * times) + 0.25 * np.sin(2 * np.pi * 2 * f * detune * times))
     # gentle plucked bell notes, one per beat, walking up the chord an octave higher
     order = [0, 2, 1, 3]
     for b in range(4):
         tn = t0 + b * BEAT
         f = notes[order[b]] * 4
-        local = np.clip(t - tn, 0, None)
-        gate = (t >= tn).astype(float)
-        arp += gate * np.exp(-local * 3.2) * (np.sin(2 * np.pi * f * t) + 0.2 * np.sin(2 * np.pi * 2 * f * t)) * 0.5
+        i0, i1, times = sample_slice(tn, min(tn + 12.0, total + 1.0))
+        local = times - tn
+        arp[i0:i1] += np.exp(-local * 3.2) * (np.sin(2 * np.pi * f * times) + 0.2 * np.sin(2 * np.pi * 2 * f * times)) * 0.5
     bar += 1
 
 pad /= max(1e-9, np.abs(pad).max())

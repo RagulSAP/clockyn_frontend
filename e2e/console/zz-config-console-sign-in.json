@@ -1,0 +1,274 @@
+{
+  "slug": "console-sign-in",
+  "question": "How do I sign in to the Clockyn Console and what happens when my session ends?",
+  "introIcon": "login",
+  "badge": "Operator sign-in",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -28,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "How do I sign in to the <em>Clockyn Console</em> and what happens when my session ends?",
+      "narration": "How do I sign in to the Clockyn Console and what happens when my session ends?"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Welcome back</em> is the sign-in page for console operators; customers do not sign in here.",
+      "narration": "Welcome back is the sign-in page for console operators; customers do not sign in here.",
+      "startMark": "s2_start"
+    },
+    {
+      "pill": "",
+      "caption": "There is <em>no password</em>. Sign in uses your e-mail address and a one-time code.",
+      "narration": "There is no password. Sign in uses your e-mail address and a one-time code.",
+      "startMark": "s3_start"
+    },
+    {
+      "pill": "",
+      "caption": "Only addresses added by a <em>super admin</em> are allowed; an unknown address shows Email not found.",
+      "narration": "Only addresses added by a super admin are allowed; an unknown address shows Email not found.",
+      "startMark": "s4_start",
+      "anchors": [
+        {
+          "mark": "s4_email",
+          "at": 0.5
+        },
+        {
+          "mark": "s4_submit",
+          "at": 3.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "This recording stages that response with a fake address, then continues with the test operator.",
+      "narration": "This recording stages that response with a fake address, then continues with the test operator.",
+      "startMark": "s5_start"
+    },
+    {
+      "pill": "",
+      "caption": "Type your console address and select <em>Send OTP</em> to request the code.",
+      "narration": "Type your console address and select Send OTP to request the code.",
+      "startMark": "s6_start",
+      "anchors": [
+        {
+          "mark": "s6_email",
+          "at": 0.6
+        },
+        {
+          "mark": "s6_send",
+          "at": 3.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The page changes to <em>Check your email</em> and partly hides the destination address.",
+      "narration": "The page changes to Check your email and partly hides the destination address.",
+      "startMark": "s7_start"
+    },
+    {
+      "pill": "",
+      "caption": "The code has <em>six digits</em> and expires after five minutes.",
+      "narration": "The code has six digits and expires after five minutes.",
+      "startMark": "s8_start"
+    },
+    {
+      "pill": "",
+      "caption": "You can type one digit per box or paste the entire code into a box.",
+      "narration": "You can type one digit per box or paste the entire code into a box.",
+      "startMark": "s9_start",
+      "anchors": [
+        {
+          "mark": "s9_paste",
+          "at": 0.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Resend code</em> is unavailable for thirty seconds after sending; a new code invalidates the old one.",
+      "narration": "Resend code is unavailable for thirty seconds after sending; a new code invalidates the old one.",
+      "startMark": "s10_start"
+    },
+    {
+      "pill": "",
+      "caption": "The training mock uses fixed code <em>123456</em>; it does not send an e-mail.",
+      "narration": "The training mock uses fixed code 123456; it does not send an e-mail.",
+      "startMark": "s11_start"
+    },
+    {
+      "pill": "",
+      "caption": "An incorrect code displays <em>Invalid OTP</em>; it may also expire after five minutes.",
+      "narration": "An incorrect code displays Invalid OTP; it may also expire after five minutes.",
+      "startMark": "s12_start",
+      "anchors": [
+        {
+          "mark": "s12_invalid",
+          "at": 0.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Five incorrect entries lock the code; wait five minutes before asking for another.",
+      "narration": "Five incorrect entries lock the code; wait five minutes before asking for another.",
+      "startMark": "s13_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Too many incorrect OTP attempts.</em> is the lockout message shown by the page.",
+      "narration": "Too many incorrect OTP attempts is the lockout message shown by the page.",
+      "startMark": "s14_start",
+      "anchors": [
+        {
+          "mark": "s14_lock",
+          "at": 4.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The server also rate-limits repeated requests from one network, temporarily refusing further attempts.",
+      "narration": "The server also rate-limits repeated requests from one network, temporarily refusing further attempts.",
+      "startMark": "s15_start"
+    },
+    {
+      "pill": "",
+      "caption": "Use <em>Change Email</em> to return and correct a typo before requesting another code.",
+      "narration": "Use Change Email to return and correct a typo before requesting another code.",
+      "startMark": "s16_start",
+      "anchors": [
+        {
+          "mark": "s16_back",
+          "at": 0.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Enter e-mail; select <em>Remember me</em> only on a private computer, not shared; verify the code.",
+      "narration": "Enter e-mail; select Remember me only on a private computer, not shared; verify the code.",
+      "startMark": "s17_start",
+      "anchors": [
+        {
+          "mark": "signin_email",
+          "at": 0.9
+        },
+        {
+          "mark": "signin_sent",
+          "at": 1.8
+        },
+        {
+          "mark": "signin_code",
+          "at": 2.9
+        },
+        {
+          "mark": "signin_done",
+          "at": 4.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Remember me</em> keeps you signed in after closing and disables the thirty-minute idle timeout.",
+      "narration": "Remember me keeps you signed in after closing and disables the thirty-minute idle timeout.",
+      "startMark": "s21_start"
+    },
+    {
+      "pill": "",
+      "caption": "Without Remember me, thirty idle minutes sign you out; the page checks once a minute.",
+      "narration": "Without Remember me, thirty idle minutes sign you out; the page checks once a minute.",
+      "startMark": "s22_start"
+    },
+    {
+      "pill": "",
+      "caption": "Remember me does not extend the server session; it lasts up to twelve hours by default.",
+      "narration": "Remember me does not extend the server session; it lasts up to twelve hours by default.",
+      "startMark": "s23_start"
+    },
+    {
+      "pill": "",
+      "caption": "Use the log-out icon at the bottom of the left menu to open confirmation.",
+      "narration": "Use the log-out icon at the bottom of the left menu to open confirmation.",
+      "startMark": "s24_start",
+      "anchors": [
+        {
+          "mark": "s24_logout",
+          "at": 2.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The <em>Log out of Clockyn?</em> dialog says another e-mail code is needed; Stay signed in cancels.",
+      "narration": "The Log out of Clockyn dialog says another e-mail code is needed; Stay signed in cancels.",
+      "startMark": "s25_start"
+    },
+    {
+      "pill": "",
+      "caption": "Choose <em>Log out</em> to clear this session, then sign in again without Remember me.",
+      "narration": "Choose Log out to clear this session, then sign in again without Remember me.",
+      "startMark": "s26_start",
+      "anchors": [
+        {
+          "mark": "s26_confirm",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "After thirty idle minutes, the next check silently returns you to sign-in, without a message.",
+      "narration": "After thirty idle minutes, the next check silently returns you to sign-in, without a message.",
+      "startMark": "s27_start"
+    },
+    {
+      "pill": "",
+      "caption": "A short-lived test token lets us show the expiry message without waiting twelve hours.",
+      "narration": "A short-lived test token lets us show the expiry message without waiting twelve hours.",
+      "startMark": "s28_start"
+    },
+    {
+      "pill": "",
+      "caption": "When it ends, the page says: <em>Your session expired. Please sign in again.</em>",
+      "narration": "When it ends, the page says: Your session expired. Please sign in again.",
+      "startMark": "s29_start",
+      "anchors": [
+        {
+          "mark": "s29_expired",
+          "at": 5.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "A <em>403</em> is different: you remain signed in, but your role cannot do that action.",
+      "narration": "A 403 is different: you remain signed in, but your role cannot do that action.",
+      "startMark": "s30_start"
+    },
+    {
+      "pill": "",
+      "caption": "If a super admin removes your account, your next request sends you back to sign-in.",
+      "narration": "If a super admin removes your account, your next request sends you back to sign-in.",
+      "startMark": "s31_start"
+    },
+    {
+      "pill": "",
+      "caption": "Deleting an organisation or account asks for another e-mail code, covered in their dedicated videos.",
+      "narration": "Deleting an organisation or account asks for another e-mail code, covered in their dedicated videos.",
+      "startMark": "s32_start"
+    },
+    {
+      "pill": "",
+      "caption": "Protect your mailbox, never share a sign-in code, and log out on shared devices.",
+      "narration": "Protect your mailbox, never share a sign-in code, and log out on shared devices.",
+      "startMark": "s33_start"
+    }
+  ],
+  "endMark": "s33_end"
+}

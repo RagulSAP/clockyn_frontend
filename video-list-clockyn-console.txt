@@ -11,7 +11,7 @@ scenario, broadcast audience examples and a safety recap.
 
 HOW TO USE THIS FILE (for the person or AI making the videos)
 - Pick videos by ID ("make C09"). Make ONE video per request, never all at once.
-- Use the TITLE as the video's title card and SLUG as the file name.
+- Use the TITLE as the video's title card. Render as <slug>.mp4, then deliver the verified video as <ID>_<slug>.mp4 (e.g. C05_console-daily-routine.mp4).
 - The FLOW lines are a storyboard, not final wording. COVERS is the checklist: every item must be shown or said in the video. Before writing
   the narration, read the real page (ClockynConsole/pages/<page>.html and js) and the matching Knowledge Base article
   (ClockynConsole/kb/...) and use the exact labels on the screen. If the real page differs from this list, follow the real page and tell the user.
@@ -26,7 +26,7 @@ HOW TO USE THIS FILE (for the person or AI making the videos)
 - CAN RECORD: yes = the console test mock already serves that page; mock data = the page works but needs demo data added to the mock first;
   partly = something cannot be shown in a recording (e-mail code, payment gateway, push notification, browser permission pop-up): show
   everything up to that point and narrate the rest.
-- STATUS: TODO for all videos (nothing is made yet).
+- STATUS: TODO until a video is ready and handed over.
 - WHERE THE FILES GO: these are internal training videos for Clockyn operators. Do NOT upload them to the Video Hub: every Active video there is
   shown to customers in the app (Support > Video Hub). Keep the MP4 files in a shared internal folder (for example the team drive) and link
   them from the Knowledge Base later if wanted.
@@ -89,7 +89,7 @@ C02  What is on the console screen: the menu, the top bar, the bell and the chat
              statistic tiles (many are links), search and filters above tables, Export (Excel or PDF of the rows shown), loading bars, empty
              list text, "Try again" after an error, small messages at the bottom, confirmation boxes, phone layout (tables become cards).
      WATCH OUT: the search box in the Dashboard top bar does not filter anything yet: do not use it. Live Chat is no longer in the left menu.
-     CAN RECORD: yes     STATUS: TODO
+     CAN RECORD: yes     STATUS: DONE
 
 C03  Who can do what in the console: super admin and Staff operator?
      SLUG: console-roles     WHO: Any operator     ROLE: super admin and Staff (record both)     LENGTH: 3 to 4 min     PRIORITY: P1
@@ -103,7 +103,7 @@ C03  Who can do what in the console: super admin and Staff operator?
              videos, add, edit or delete FAQs and manage console users; "read only" = those buttons are simply not shown, and the server
              refuses them even if called; role changes work at once on the server but the buttons update at the next sign-in.
      WATCH OUT: say clearly that plans, coupons and deleting organisations are open to every operator and change what customers pay or lose.
-     CAN RECORD: mock data (needs a second operator with role 2)     STATUS: TODO
+     CAN RECORD: mock data (needs a second operator with role 2)     STATUS: DONE
 
 C04  How do I change my name, the theme and add people who can sign in to the console?
      SLUG: console-settings     WHO: Any operator (Users card: super admin)     ROLE: super admin     LENGTH: 3 to 4 min     PRIORITY: P1
@@ -117,7 +117,7 @@ C04  How do I change my name, the theme and add people who can sign in to the co
              says the person can no longer sign in, their next click sends them to the login page.
      WATCH OUT: the console does not stop you deleting your own row or the last super admin; if no super admin is left a developer has to add
                 one in the database. Staff operators do not see the Users card at all.
-     CAN RECORD: mock data (operators list)     STATUS: TODO
+     CAN RECORD: mock data (operators list)     STATUS: DONE
 
 C05  What should I check every morning in the console?
      SLUG: console-daily-routine     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -129,7 +129,7 @@ C05  What should I check every morning in the console?
              Created rows (customer started to pay and never finished); Today and Next 7 days on the expiring card; write down anything unusual
              and hand it over at the end of the day.
      NOTE: the weekly and monthly routine is C38.
-     CAN RECORD: partly (uses several pages; some need mock data, see C18, C14, C32)     STATUS: TODO
+     CAN RECORD: partly (uses several pages; some need mock data, see C18, C14, C32)     STATUS: DONE
 
 C06  How do I use the Knowledge Base and its assistant in the console?
      SLUG: console-knowledge-base     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
@@ -142,7 +142,7 @@ C06  How do I use the Knowledge Base and its assistant in the console?
              questions that use the last topic, Clear, Close (Escape), full-screen on a phone; "Ask KB" in the top bar works from every page.
      WATCH OUT: the assistant is NOT AI. It searches the knowledge base articles and shows the best passage. It does not read live data
                 (it cannot tell you how many organisations signed up today) and it can miss unusual wording. Say this in the video.
-     CAN RECORD: yes (the knowledge base is static files)     STATUS: TODO
+     CAN RECORD: yes (the knowledge base is static files)     STATUS: DONE
 
 
 =============================================================================================
@@ -162,7 +162,7 @@ C07  What do the Dashboard numbers, Active Today and the charts show?
              total); everything here is read only.
      WATCH OUT: Active Plans here and Active plans on the Organizations page can differ for a day or two (the list turns an overdue plan into
                 Expired).
-     CAN RECORD: yes (mock serves stats, active orgs, monthly revenue, plan breakdown)     STATUS: TODO
+     CAN RECORD: yes (mock serves stats, active orgs, monthly revenue, plan breakdown)     STATUS: DONE
 
 C08  How do I find customers whose plan is about to end and follow up?
      SLUG: expiring-plans-renewals     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
@@ -175,7 +175,7 @@ C08  How do I find customers whose plan is about to end and follow up?
              payment the company leaves the list when you refresh); Recent Organizations: newest first, starts with five rows, View All and Show
              Less, columns Plan ("Free Trial" if never subscribed), Users (the owner is not counted), Status (Active, Free trial, Expired,
              Inactive), Expires, and a row opens the company's analytics.
-     CAN RECORD: yes (mock has expiring data)     STATUS: TODO
+     CAN RECORD: yes (mock has expiring data)     STATUS: DONE
 
 C09  How do I find a company in the Organizations list: search, filters, sort and export?
      SLUG: organizations-list     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
@@ -192,7 +192,7 @@ C09  How do I find a company in the Organizations list: search, filters, sort an
              Plan End; the export needs two small libraries from the internet.
      WATCH OUT: the Free trial tile counts trials that already ended and show "Expired" in the table; there is no "Deactivated" badge (a
                 deactivated company only shows an Activate button instead of Deactivate); filtering by Inactive may give nothing.
-     CAN RECORD: yes (the export needs internet access to the CDN)     STATUS: TODO
+     CAN RECORD: yes (the export needs internet access to the CDN)     STATUS: DONE
 
 C10  How do I see one company's details, attendance and punch photos?
      SLUG: organization-analytics     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -207,7 +207,7 @@ C10  How do I see one company's details, attendance and punch photos?
              Employees table (Name, Emp ID, Role, Department, Branch, Mobile, Today In, Today Out, Status) with search.
      WATCH OUT: the plan fields read only an Active subscription, so an expired company shows "No Plan" here even though the list shows its
                 expired plan; the chart skips days with no punch; the page is read only (nothing can be changed here).
-     CAN RECORD: mock data (organization analytics and punch photos; use demo photos, never real people)     STATUS: TODO
+     CAN RECORD: mock data (organization analytics and punch photos; use demo photos, never real people)     STATUS: DONE
 
 C11  How do I register a company for a customer who cannot register in the app?
      SLUG: register-organization     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
@@ -220,7 +220,7 @@ C11  How do I register a company for a customer who cannot register in the app?
              MSME, business category); Register Organization; the company name is also used as the owner's name on the new account; after
              registering: the new row shows Free Trial status and the Joined date, its page shows the Org ID to copy, the staff limit and the
              employee numbers, and a welcome chat can be started from the Chat icon (what to say first is in C31).
-     CAN RECORD: partly (the two codes cannot be received in a recording; show the fields and narrate)     STATUS: TODO
+     CAN RECORD: partly (the two codes cannot be received in a recording; show the fields and narrate)     STATUS: DONE
 
 C12  How do I deactivate, reactivate or delete a company?
      SLUG: deactivate-activate-delete-organization     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
@@ -232,7 +232,7 @@ C12  How do I deactivate, reactivate or delete a company?
              "cannot be undone"; the row shows Activate instead of Deactivate for a deactivated company.
      WATCH OUT: the page has an Edit dialog but no button opens it, so say plainly that editing a company's name or address is not available
                 from the console today. Do not claim deactivating stops billing.
-     CAN RECORD: partly (the code arrives by e-mail)     STATUS: TODO
+     CAN RECORD: partly (the code arrives by e-mail)     STATUS: DONE
 
 C13  How do I find a person and check their attendance and punch photos on the Users page?
      SLUG: users-page     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
@@ -247,7 +247,7 @@ C13  How do I find a person and check their attendance and punch photos on the U
      WATCH OUT: owners are hidden from the table, so the Role "Admin" filter always shows nothing; the Today column shows a dash for everyone for now;
                 the bin button "Delete user" does not work (the backend has no endpoint, it shows "Not Found"); users cannot be edited here.
                 Say these three things on screen so nobody waits for them.
-     CAN RECORD: mock data (users and attendance with demo photos)     STATUS: TODO
+     CAN RECORD: mock data (users and attendance with demo photos)     STATUS: DONE
 
 C14  How do I handle an account deletion request from a company owner?
      SLUG: account-deletion-requests     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -264,7 +264,7 @@ C14  How do I handle an account deletion request from a company owner?
              and subscriptions stay; the backend can be set to anonymise instead of delete; a staff member removed by a company admin is purged
              after a retention period (30 days by default).
      WATCH OUT: deleting is permanent: there is no undo and no recycle bin. Show the checklist as an on-screen list.
-     CAN RECORD: partly (mock data for the request list; the code arrives by e-mail)     STATUS: TODO
+     CAN RECORD: partly (mock data for the request list; the code arrives by e-mail)     STATUS: DONE
 
 
 =============================================================================================
@@ -283,7 +283,7 @@ C15  How do I add, edit or delete a plan on the Subscriptions page?
              months" is refused); Edit (pencil): clearing the offer text removes it, a new price applies to future purchases only; Delete (bin):
              refused when any subscription or order uses the plan; there is no hide switch; how the app shows plans (a card per duration:
              1 Month, 6 Months, 1 Year, "/staff/mo").
-     CAN RECORD: mock data (plans are served by the plans mock, the subscriptions table needs demo data)     STATUS: TODO
+     CAN RECORD: mock data (plans are served by the plans mock, the subscriptions table needs demo data)     STATUS: DONE
 
 C16  How is a customer's price worked out: free months, coupons, GST, renewal and changes?
      SLUG: how-plan-price-works     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
@@ -780,4 +780,4 @@ C42  Paid but the plan did not activate                         4-5 min   any
 C43  Broadcast audience examples                                4-5 min   any
 C44  Actions that cannot be undone                              4-5 min   any
 
-Done so far: none. Nothing is recorded yet.
+Done so far: C02 (console-tour), C03 (console-roles), C04 (console-settings), C05 (console-daily-routine).

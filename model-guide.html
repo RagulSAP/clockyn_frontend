@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Compass | Clockyn's Copilot field guide</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1017;--panel:#121b26;--line:#293646;--muted:#acbbcc;--lime:#c2fa82}
+body{margin:0;background:var(--bg);color:#f2f6fb;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main,header,footer{width:min(1150px,92%);margin:auto}
+header,.row,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+strong{font-size:18px;letter-spacing:-.5px}
+small,.label,.num{font:600 12px/1.5 Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase}
+small,p,footer{color:var(--muted)}
+.label,a,em{color:var(--lime);font-style:normal}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(40px,5.4vw,72px);line-height:1.06;letter-spacing:-.055em;margin:14px 0}
+.intro{position:relative;padding:48px 0 30px}
+.intro p{font-size:17px}
+.compass{position:absolute;right:5%;top:12px;width:240px;pointer-events:none}
+button,input{font:inherit;color:inherit;border:1px solid #37485b;border-radius:10px;background:transparent;padding:10px 15px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,a:hover{color:var(--lime);border-color:var(--lime)}
+:focus-visible{outline:3px solid #86d7ff;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+nav button{border-radius:30px}
+[aria-pressed=true],[aria-pressed=true]:hover{background:var(--lime);color:#101c18;border-color:var(--lime)}
+#pick{display:grid;grid-template-columns:1fr 1.6fr auto;align-items:center;gap:24px;padding:24px;border:1px solid #45614c;border-radius:18px;background:linear-gradient(110deg,#20392e,#142525)}
+#pick p{color:#d2e2da}
+#pick button{border-color:#658474}
+h2{font-size:26px;letter-spacing:-1px}
+.tools{margin:36px 0 18px}
+input{width:min(100%,320px);background:var(--panel)}
+input::placeholder{color:var(--muted)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+article{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:21px;scroll-margin:20px}
+article:focus{border-color:var(--lime)}
+.num{color:var(--muted)}
+.vendor{color:var(--accent);display:flex;align-items:center;gap:8px}
+.vendor:before{content:"";background:currentColor;width:9px;height:9px;transform:rotate(45deg);border-radius:2px}
+h3{font-size:24px;letter-spacing:-.8px;margin:13px 0 4px}
+.fit{color:var(--accent);font-size:15px;font-weight:600}
+article p{font-size:15px;margin:8px 0 18px}
+summary{cursor:pointer;font-size:14px;font-weight:600;border-top:1px solid var(--line);padding-top:14px;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--accent);font-size:19px;line-height:1}
+details[open] summary:after{content:"−"}
+.prompt{background:#0c131c;border-radius:10px;padding:14px;margin-top:14px}
+.prompt p{color:#e2eaf4;margin:0 0 10px;user-select:all}
+.prompt button{font-size:13px;padding:6px 11px;color:var(--accent)}
+footer{margin:36px auto;padding:24px 0;border-top:1px solid var(--line);font-size:14px}
+footer p{max-width:720px}
+@media(max-width:850px){.compass{display:none}#pick{grid-template-columns:1fr;gap:10px;justify-items:start}.intro{padding:30px 0 20px}}
+@media(max-width:600px){header small{font-size:10px}input{width:100%}nav button{font-size:13px;padding:8px 12px}article,#pick{padding:17px}}
+@media print{
+  :root{color-scheme:light}
+  *{color:black!important;background:white!important}
+  nav,button,input,.compass{display:none}
+  #cards{display:block}
+  article{break-inside:avoid;margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#c2fa82"/><path d="M24 7 19 19 7 25 13 13Z" fill="#101c18"/><circle cx="16" cy="16" r="2" fill="#c2fa82"/></svg><strong>Model Compass</strong></div>
+  <small>Clockyn / Copilot field guide</small>
+</header>
+<main>
+  <section class="intro">
+    <span class="label">18 models &nbsp; / &nbsp; 1 router &nbsp; / &nbsp; 38 prompts</span>
+    <h1>Which model<br>should I <em>use?</em></h1>
+    <p>Choose a task for a starting pick, then explore the alternatives.</p>
+    <svg class="compass" viewBox="0 0 260 260" aria-hidden="true">
+      <defs><radialGradient id="glow"><stop stop-color="#91efaa" stop-opacity=".22"/><stop offset="1" stop-color="#91efaa" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="130" cy="130" r="130" fill="url(#glow)"/>
+      <g fill="none" stroke="#455969"><circle cx="130" cy="130" r="111"/><circle cx="130" cy="130" r="100" stroke-width="7" stroke-dasharray="1 6.85"/><circle cx="130" cy="130" r="76"/><circle cx="130" cy="130" r="43"/><path d="M130 16V244M16 130H244"/></g>
+      <path d="M192 56 146 144 114 116Z" fill="#c2fa82"/><path d="M68 204 146 144 114 116Z" fill="#60948a"/>
+      <circle cx="130" cy="130" r="12" fill="#101b23" stroke="#c2fa82" stroke-width="4"/>
+      <circle cx="54" cy="130" r="5" fill="#ab9aff"/><circle cx="209" cy="208" r="5" fill="#79cfff"/>
+    </svg>
+  </section>
+  <nav aria-label="Choose your task"></nav>
+  <section id="pick" aria-live="polite">
+    <div><span class="label">Start with</span><h2 id="choice"></h2></div>
+    <p id="why"></p><button id="jump">See both prompts ↓</button>
+  </section>
+  <div class="tools">
+    <div class="row"><h2>Model directory</h2><small id="count" aria-live="polite"></small></div>
+    <input id="search" type="search" placeholder="Search models, tasks or prompts…" aria-label="Search models, tasks or prompts">
+  </div>
+  <div id="cards"></div>
+  <noscript>Enable JavaScript in your browser to view the interactive guide.</noscript>
+</main>
+<footer>
+  <p>These picks are practical starting points, not benchmark rankings. The list and retirement label reflect your picker. Tools, permissions and credits depend on your setup. Use demo data for recordings.</p>
+  <a href="https://docs.github.com/en/copilot/reference/ai-models/model-comparison">GitHub’s model comparison ↗</a>
+</footer>
+<script>
+const models = [
+  ['Copilot Fusion','Mixed tasks or an unclear starting point',
+   'A router, not a single model. It chooses the model and execution approach based on your task and effort setting.',
+   'Review the Clockyn onboarding flow, identify the biggest obstacle for a new admin and propose one change with a test plan.',
+   'Compare the attendance FAQ with the current screens. Correct mismatched labels and list anything that needs a product decision.'],
+  ['Claude Sonnet 5.5','Everyday features and UI changes',
+   'A good default for turning a clear requirement into a focused change without unnecessary steps.',
+   'Add a clear-filters action to the attendance screen. Reuse the existing controls and check the empty state on mobile.',
+   'Improve the employee invite form so errors appear beside the right fields. Keep the API contract and test invalid input.'],
+  ['Claude Haiku 5.5','Quick questions and short edits',
+   'Use it when the relevant context fits in one snippet and you can check the answer immediately.',
+   'Explain this TypeScript error in plain English and show the smallest type-safe fix.',
+   'Rewrite these three punch-in errors in under 70 characters each. Keep the next action clear.'],
+  ['Gemini 4 Carbon','Privacy-conscious implementation',
+   'A strong fit for complex code where data handling and access rules need explicit safeguards.',
+   'Implement a safe attendance-log formatter that excludes employee names, phone numbers and photo URLs. Test with fictional records.',
+   'Use the existing permission helper to hide payroll exports from staff. Add role-based UI tests and document the required server check.'],
+  ['Gemini 4 Neon','Research, documentation and tutorial prep',
+   'Useful for combining evidence from code, screens and documents into a deliverable with several steps.',
+   'Prepare the V07 tutorial storyboard from the app video list and actual screen labels. Flag any mismatch before drafting narration.',
+   'Trace how leave approval works across the UI and tests. Write a manager FAQ that distinguishes pending and approved requests.'],
+  ['Gemini 4 Hydrogen','Fast, clearly specified tool workflows',
+   'Pick it for a short sequence of searches, edits and checks when you already know the steps.',
+   'Find uses of the old Check In label, update only employee-facing strings to Punch In, then run the localization checks.',
+   'Run the attendance tests, group failures by screen and rerun only the failing cases. Report reproducible failures without changing code.'],
+  ['GPT-6.3 Astra','Long coding sessions and terminal work',
+   'Use it to carry a substantial change through investigation, implementation, test runs and fixes.',
+   'Build an offline punch queue using the existing sync layer. Test reconnects, duplicate retries and app restarts, then summarize the evidence.',
+   'Reproduce the failing Android build locally, isolate the first real error, apply a minimal fix and rerun the same build.'],
+  ['GPT-6.2 Sol','Hard bugs and business rules',
+   'Choose it when several explanations seem plausible and the fix depends on reasoning through edge cases.',
+   'An overnight shift appears on two payroll days. Trace the timezone conversions, reproduce it with a test and fix the day assignment.',
+   'Compare two ways to calculate overtime across split shifts. Show where they disagree and identify the policy decision we need.'],
+  ['GPT-6.1 Terra','Routine development and terminal tasks',
+   'A practical choice for everyday repository work with an obvious way to verify the result.',
+   'Add a loading indicator to the leave history screen using our shared component. Run the relevant screen tests.',
+   'Identify the existing command for running one employee test suite, run it and explain any setup errors.'],
+  ['GPT-6 Luna','Small, repetitive coding tasks',
+   'Use it for narrow transformations with a clear output format rather than a broad investigation.',
+   'Convert these five attendance status strings into a TypeScript union and update the local prop type.',
+   'Generate six fictional shift fixtures in the supplied JSON format, including a night shift and a day off.'],
+  ['Claude Sonnet 5','General coding and design review',
+   'A good alternative for discussing a design before implementing a contained feature.',
+   'Review this leave request component. Suggest how to separate validation from rendering without changing the user experience.',
+   'Add a confirmation dialog to cancel a pending invite. Follow our existing dialog pattern and test both actions.'],
+  ['GPT-6 Astra','Planned, multi-stage refactors',
+   'Useful for longer changes where each stage should be checked before the next begins.',
+   'Consolidate duplicate date formatters screen by screen. Capture current outputs first and verify each migration against them.',
+   'Move the attendance report to the shared table component. Check sorting, pagination and empty results after each stage.'],
+  ['GPT-6.2 Astra','Cross-module changes with independent checks',
+   'An alternative for extended agent work where a passing unit test alone is not enough.',
+   'Implement a new optional employee field from form to export. Verify a saved record in the UI and inspect the exported demo row.',
+   'Migrate notification preferences to the new schema. Test old records and confirm saved choices survive a fresh app launch.'],
+  ['GPT-5.6 Sol','Tracing difficult bugs across a codebase',
+   'Useful for following state through many files and explaining how separate pieces interact.',
+   'Trace why switching branches sometimes shows the previous attendance list. Map the cache keys and prove the cause with a regression test.',
+   'Follow a leave balance from API response to dashboard. Explain why the detail view and summary disagree after cancellation.'],
+  ['GPT-5.3-Codex','Well-defined coding assignments',
+   'Give it a concrete engineering ticket, acceptance criteria and a command or test that proves completion.',
+   'Implement CSV escaping in the report exporter. Cover commas, quotes and multiline cells with exact-output tests.',
+   'Add a browser test for approving a leave request using demo data. Verify the status after reload and run the test twice.'],
+  ['GPT-6.1 Sol','Complex algorithms and state transitions',
+   'A useful alternative for code that must satisfy several interacting constraints at once.',
+   'Design a shift overlap validator that handles midnight and adjacent shifts. Provide a decision table before coding.',
+   'Model the allowed leave request transitions. Prevent an already cancelled request from being approved and test every valid transition.'],
+  ['GPT-6 Sol','Interactive development with checkpoints',
+   'Use it when you want to work through a change together and inspect intermediate results.',
+   'Show me two ways to paginate the employee directory. Wait for my choice before editing, then test the first and last pages.',
+   'Walk me through adding a department filter. Start with the data flow and pause before changing the request format.'],
+  ['GPT-5.6 Luna','Simple batch transformations',
+   'A lightweight alternative for predictable formatting or boilerplate with a sample to follow.',
+   'Convert these ten English labels into localization keys using the naming pattern in the first two entries.',
+   'Turn this list of shift scenarios into table-driven test inputs. Preserve the expected values exactly.'],
+  ['Claude Haiku 4.5','Retiring · short legacy follow-ups',
+   'Marked retiring in your picker. Finish small existing conversations here; start new lightweight work with Haiku 5.5.',
+   'Summarize the attendance fix from this chat in three bullets for the release notes.',
+   'Turn the decisions above into a short handoff for a new chat. Include the remaining test and any open question.']
+];
+const tasks = [
+  ['Not sure',0,'Let Fusion choose the approach. If you need repeatable comparisons, select one named model instead.'],
+  ['Build a feature',1,'Start with Sonnet for a focused feature or UI improvement. For a change spanning several systems and repeated test runs, try GPT-6.3 Astra.'],
+  ['Debug',7,'Use Sol to reason through competing causes. If the main work is reproducing a build failure in the terminal, choose GPT-6.3 Astra.'],
+  ['Large project',6,'Choose Astra when the work needs repeated cycles of editing, running commands and verifying results. For planning alone, try GPT-6.2 Sol.'],
+  ['Quick edit',2,'Use Haiku for a short explanation or wording fix. For a batch of structured code edits, try GPT-6 Luna.'],
+  ['Tests & tools',5,'Choose Hydrogen for a known sequence of commands. For a self-contained implementation ticket with acceptance tests, try GPT-5.3-Codex.'],
+  ['Privacy',3,'Start with Carbon when adding safeguards for employee data. Specify which roles and fields are allowed, then verify them with tests.'],
+  ['Docs & tutorials',4,'Use Neon to reconcile real screen labels, code and source notes. Recording and rendering also require the right tools, regardless of model.']
+];
+const $ = id => document.getElementById(id);
+const nav = document.querySelector('nav');
+let selected = 0;
+function choose(button,index,why){
+  selected = index;
+  for(const item of nav.children) item.setAttribute('aria-pressed',item === button);
+  $('choice').textContent = models[index][0];
+  $('why').textContent = why;
+}
+for(const [label,index,why] of tasks){
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.onclick = () => choose(button,index,why);
+  nav.append(button);
+}
+nav.firstChild.click();
+const vendors = {Copilot:['GitHub','#c2fa82'],Claude:['Anthropic','#ffaf8a'],Gemini:['Google','#b7a4ff'],GPT:['OpenAI','#7fdaff']};
+function render(){
+  const query = $('search').value.trim().toLowerCase();
+  const cards = $('cards');
+  cards.replaceChildren();
+  models.forEach(([name,fit,description,...prompts],index)=>{
+    const [vendor,color] = vendors[name.split(/[ -]/)[0]];
+    if(![vendor,...models[index]].join(' ').toLowerCase().includes(query)) return;
+    const card = document.createElement('article');
+    card.id = 'm'+index;
+    card.tabIndex = -1;
+    card.style.setProperty('--accent',color);
+    card.innerHTML = `<div class="row"><small class="vendor">${vendor}</small><span class="num">${String(index+1).padStart(2,'0')}</span></div>
+      <h3>${name}</h3><div class="fit">${fit}</div><p>${description}</p>
+      <details><summary>2 example prompts</summary>${prompts.map((text,i)=>`<div class="prompt"><p>${text}</p><button aria-live="polite">Copy prompt ${i+1}</button></div>`).join('')}</details>`;
+    cards.append(card);
+  });
+  const total = cards.childElementCount;
+  $('count').textContent = `${total} / ${models.length}`;
+  if(!total) cards.textContent = 'No matches. Try “leave”, “UI” or a model name.';
+}
+$('search').oninput = render;
+$('jump').onclick = ()=>{
+  if(!$('m'+selected)){
+    $('search').value = '';
+    render();
+  }
+  const card = $('m'+selected);
+  card.querySelector('details').open = true;
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:'start'});
+};
+$('cards').onclick = async event=>{
+  const button = event.target.closest('button');
+  if(!button || button.disabled) return;
+  const text = button.previousElementSibling;
+  const label = button.textContent;
+  button.disabled = true;
+  try{
+    await navigator.clipboard.writeText(text.textContent);
+    button.textContent = 'Copied ✓';
+  }catch(error){
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = 'Copy blocked — copy selected text manually';
+  }finally{
+    setTimeout(()=>{button.textContent=label; button.disabled=false},3000);
+  }
+};
+render();
+const printState = new Map();
+window.onbeforeprint = ()=>document.querySelectorAll('details').forEach(item=>{
+  printState.set(item,item.open);
+  item.open = true;
+});
+window.onafterprint = ()=>{
+  printState.forEach((open,item)=>item.open=open);
+  printState.clear();
+};
+</script>
+</body>
+</html>
