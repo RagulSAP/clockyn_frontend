@@ -1,0 +1,71 @@
+Clockyn | அருள் டெக்ஸ்டைல்ஸ் | Google Flow
+20 seconds • 5 clips × 4 seconds • Portrait 9:16
+
+ஒவ்வொரு clip-க்கும் « » உள்ளே இருக்கிற prompt-ஐ மட்டும் தனியா copy பண்ணி Flow-ல paste பண்ணுங்க.
+Duration: 4s. Aspect ratio: 9:16. Camera directions English-ல இருக்கும். Actors பேசுறது casual Chennai Tamil + English.
+முதல் clip-ல ரெண்டு பேரும் நல்லா தெரியுற ஒரு frame-ஐ save பண்ணிக்கோங்க. Reference image option இருந்தா clips 2, 5-க்கு அதையே use பண்ணுங்க.
+
+01  |  00:00–00:04  |  எல்லாமே நான்தான்!
+
+«Create one continuous 4-second vertical 9:16 live-action shot. A small Chennai textile shop, morning light from the left, stacks of colourful cotton sarees behind a wooden counter. Two real-looking Tamil adults in a candid medium two-shot. On the left, Arul, 38, short black hair, thick moustache, light blue shirt with rolled-up sleeves. On the right, Meena, 35, the owner of the neighbouring shop, teal saree, maroon blouse, jasmine in a low bun. Arul is ticking off names in a paper register when his phone buzzes beside a pile of customer callback slips. He glances at Meena, half laughing at his own predicament. Meena listens silently.
+Only Arul speaks, starting immediately, in everyday Chennai Tamil with English words mixed in naturally. Use this exact spoken line, with a small exasperated sigh at the end:
+“மீனா, இருபது பேரு! Attendance, customer follow-up… எல்லாமே நான்தான்!”
+Natural lip sync, quiet shop ambience. No translation, extra speech, music, captions, graphics, animation or beauty filters.»
+
+02  |  00:04–00:08  |  மீனா என்ன use பண்றாங்க?
+
+«Create one continuous 4-second vertical 9:16 live-action shot. Inside a small Chennai textile shop, morning light from the left, folded colourful sarees and a wooden counter. Look over Arul's light blue shirt on the left towards Meena on the right, a 35-year-old Tamil shop owner in a teal saree, maroon blouse and jasmine in a low bun. Match the reference faces and clothes if supplied. She gives Arul a knowing smile, takes out her black phone and turns it towards him on the last two words. Only the back of the phone faces the camera. Arul leans in silently.
+Only Meena speaks. Warm, matter-of-fact Chennai Tamil mixed with English, like a friend sharing a tip, not an announcer. Pronounce Clockyn as “க்ளாக் இன்”. Say only:
+“எங்க கடையில Clockyn தான் use பண்றேன். இங்க பாருங்க!”
+Natural lip sync, quiet shop ambience. No translation, extra speech, music, captions, graphics, animation or beauty filters.»
+
+03  |  00:08–00:12  |  Attendance
+Phone screen: screenshots\03b-working.png   |   Full-screen insert: 03-attendance-9x16.png
+
+«Create one continuous 4-second vertical 9:16 photoreal live-action close-up in a Chennai textile shop. Warm morning light from the left. Over the shoulder of a man in a light blue shirt, see a woman in a teal saree holding a black smartphone upright above an open paper attendance register on a wooden counter. The phone is almost square to the camera. Her fingertip points beside a punch-in time without covering it. Keep the phone steady. If a screen reference is supplied, preserve its exact interface, names and times. Otherwise keep the display softly out of focus for a later screen insert. Do not invent any interface or text.
+Only Meena speaks off camera. She is a 35-year-old Tamil woman explaining her own shop's app to a friend, warm and conversational, casual Chennai Tamil with English mixed in. Say only:
+“யார் எப்போ punch in பண்ணாங்கன்னு உடனே தெரியும்!”
+Quiet shop ambience. No translation, other voices, music, captions, added graphics or animation.»
+
+04  |  00:12–00:16  |  CRM & customer follow-up
+Phone screen: screenshots\04b-assignment.png   |   Full-screen insert: 04-crm-9x16.png
+
+«Create one continuous 4-second vertical 9:16 live-action shot at a Chennai textile shop counter. Soft morning light from the left. Start on a handwritten customer order slip next to a folded maroon saree. Shift focus to a black smartphone held upright by Meena in a teal saree. Arul's light blue sleeve is visible on the left. Meena points just beside the Kiran Textiles lead, keeping the display visible. If a screen reference is supplied, preserve the exact client and assignee names. Otherwise keep the display softly out of focus for a later screen insert. Do not invent any interface or text.
+Only Meena speaks off camera. Same warm 35-year-old Tamil woman's voice, continuing her explanation in casual Chennai Tamil mixed with English. Say only:
+“இந்த lead யாருக்கு assign ஆச்சுன்னும் பாக்கலாம்.”
+Quiet shop ambience. No translation, other voices, music, captions, added graphics or animation.»
+
+05  |  00:16–00:20  |  நம்ம budget-லயே!
+End card: 05-clockyn-9x16.png
+
+«Create one continuous 4-second vertical 9:16 live-action reaction shot. Return to the Chennai textile shop, wooden counter, colourful folded sarees, morning light from the left. Match the reference faces and wardrobe if supplied. Look past Meena's teal saree and jasmine bun on the right towards Arul on the left, a 38-year-old Tamil shop owner with short black hair, thick moustache and a light blue shirt with rolled-up sleeves. He looks up from her phone, pleasantly surprised, smiles at her and closes the register as he reaches for his own phone. A small genuine reaction, not a sales pitch. Meena stays silent.
+Only Arul speaks, starting immediately in the same relaxed Chennai Tamil mixed with English. Say only:
+“அட, நம்ம budget-லயே! இன்னிக்கே try பண்றேன்!”
+Natural lip sync, quiet shop ambience. No translation, extra speech, music, captions, prices, graphics, animation or beauty filters.»
+
+Screenshots எப்படி use பண்றது?
+
+• Clip 3-ல Meena-வோட staff list, clip 4-ல customer leads. Phone screen reference கொடுக்க முடிஞ்சா மேலே குறிப்பிட்ட original PNG-ஐ use பண்ணுங்க. Dashboard view வேணும்னா screenshots\03a-overview.png, screenshots\04a-leads.png இருக்கு.
+• Flow-ல app text மாறிடலாம். Clear-ஆ காட்ட best option: editor-ல 00:09–00:12 நேரத்துக்கு 03-attendance-9x16.png, 00:13–00:16 நேரத்துக்கு 04-crm-9x16.png படத்தை full screen overlay பண்ணுங்க. Meena-வோட audio அப்படியே ஓடட்டும்.
+• 00:18.5–00:20 நேரத்துக்கு 05-clockyn-9x16.png overlay பண்ணுங்க. Arul-வோட dialogue-ஐ cut பண்ணாதீங்க. இந்த images-ஐ தனி clips-ஆ கடைசியில add பண்ண வேண்டாம். Total 20 seconds தான்.
+• Screenshots எல்லாம் Clockyn app-ல sample data வச்சு எடுத்தது. Meena காட்டுறது அவங்க கடை. 20 பேர் வேலை பாக்குறது Arul கடையில.
+• Flow-ல Tamil audio சரியா வரலனா, ஒவ்வொரு clip-லயும் quotes-க்குள்ள இருக்கிற dialogue-ஐ மட்டும் தனியா record பண்ணி voice track-ஆ use பண்ணலாம்.
+
+Optional 24-second cut | முதல் dialogue-க்கு இன்னும் கொஞ்சம் time வேணும்னா
+
+Clip 01-க்கு பதிலா 01A, 01B use பண்ணுங்க. Order: 01A → 01B → 02 → 03 → 04 → 05.
+மொத்தம் 6 clips × 4 seconds. மேலே சொன்ன overlay timings-க்கு 4 seconds add பண்ணுங்க.
+
+01A  |  00:00–00:04
+
+«One continuous 4-second vertical 9:16 live-action medium two-shot. A small Chennai textile shop, morning light from the left, stacks of colourful sarees and a wooden counter. On the left, Arul, 38, short black hair, thick moustache, light blue shirt with rolled-up sleeves, turns the pages of his attendance register. On the right, Meena, 35, the neighbouring shop owner in a teal saree, maroon blouse and jasmine in a low bun, listens. Arul starts a thought, then his phone buzzes and interrupts him. He glances down. Natural expressions, no animation.
+Only Arul speaks, in casual Chennai Tamil mixed with English. Say only:
+“மீனா, இருபது பேரோட attendance…”
+Quiet shop ambience, natural lip sync, no music, translation, other voices or captions.»
+
+01B  |  00:04–00:08
+
+«One continuous 4-second vertical 9:16 live-action close-up in a small Chennai textile shop. Morning light from the left, folded colourful sarees behind a wooden counter. Match the reference if supplied. Arul, 38, short black hair, thick moustache, light blue shirt with rolled-up sleeves, picks up a customer callback slip beside his buzzing phone. He looks to his right at Meena in a teal saree and asks for help with a tired smile. Meena stays silent.
+Only Arul speaks, in casual Chennai Tamil mixed with English. Say only:
+“Customer follow-up வேற… இதெல்லாம் எப்படி manage பண்றது?”
+Quiet shop ambience, natural lip sync, no animation, music, translation, other voices or captions.»
