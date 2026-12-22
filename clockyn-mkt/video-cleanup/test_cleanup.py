@@ -8,11 +8,51 @@ import numpy as np
 from PIL import Image
 
 import reconstruct
-from cleanup import Clip, MergeClip, Region, export, merge, preview, run_ffmpeg, selection
+from cleanup import (Clip, MergeClip, Region, add_screens, export, merge, open_screen_video,
+                     preview, run_ffmpeg, screen_image, selection)
 from logo import Logo, load_image
 
 
 class CleanupTests(unittest.TestCase):
+    def test_screen_cutover_matches_preview_and_keeps_audio(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, layer, output = folder / "ad.mp4", folder / "screens.mov", folder / "result.mp4"
+            run_ffmpeg(["-f", "lavfi", "-i", "color=red:s=90x160:r=2:d=120",
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=120",
+                        "-c:v", "libx264", "-c:a", "aac", str(source)])
+            run_ffmpeg(["-f", "lavfi", "-i", "color=lime:s=1080x1920:r=1:d=120,format=rgba,"
+                        "fade=in:st=17:d=1:alpha=1", "-c:v", "qtrle", str(layer)])
+            with patch("cleanup.SCREEN_LAYER", layer):
+                self.assertEqual(screen_image((90, 160), 17.5).getpixel((45, 80))[3], 0)
+                self.assertEqual(screen_image((90, 160), 18).getpixel((45, 80)), (0, 255, 0, 255))
+                self.assertEqual(screen_image((90, 160), 119.5).getpixel((45, 80))[3], 255)
+                add_screens(source, output)
+                with self.assertRaises(FileExistsError):
+                    add_screens(source, source)
+            result = MergeClip.open(output)
+            self.assertEqual((result.width, result.height, result.duration, result.fps), (1080, 1920, 120, 2))
+            self.assertEqual(audio(output), audio(source))
+            raw = run_ffmpeg(["-ss", "17.5", "-i", str(output), "-frames:v", "2", "-vf", "scale=2:2",
+                              "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            colors = np.frombuffer(raw, np.uint8).reshape(2, 4, 3)[:, 0]
+            np.testing.assert_allclose(colors, [[255, 0, 0], [0, 255, 0]], atol=6)
+
+    def test_screens_reject_incompatible_input_and_missing_layer(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "ad.mp4"
+            source.touch()
+            for width, duration, sound, error in [(1920, 120, True, "9:16"), (1080, 119.9, True, "120 seconds"),
+                                                   (1080, 120, False, "no audio")]:
+                clip = MergeClip(source, width, 1920, duration, 30, sound)
+                with self.subTest(clip=clip), patch.object(MergeClip, "open", return_value=clip):
+                    with self.assertRaisesRegex(ValueError, error):
+                        open_screen_video(source)
+            clip = MergeClip(source, 1080, 1920, 120, 30, True)
+            with patch.object(MergeClip, "open", return_value=clip), patch("cleanup.SCREEN_LAYER", source.with_suffix(".mov")):
+                with self.assertRaisesRegex(FileNotFoundError, "Restore"):
+                    open_screen_video(source)
+
     def test_merge_preserves_order_and_audio_timing_across_mixed_clips(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)

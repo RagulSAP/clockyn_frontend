@@ -1,4 +1,4 @@
-"""Local video cleanup, branding and merging."""
+"""Local video cleanup, branding, merging and timed Clockyn screens."""
 
 import math
 import subprocess
@@ -20,6 +20,9 @@ from PIL import Image, ImageDraw, ImageTk
 
 import reconstruct
 from logo import Logo, load_image
+
+
+SCREEN_LAYER = Path(__file__).resolve().parent / "assets" / "Clockyn-screens-120s.mov"
 
 
 @dataclass(frozen=True)
@@ -183,6 +186,59 @@ def merge(clips: list[MergeClip], output: Path) -> None:
         ])
 
 
+def open_screen_video(path: Path) -> MergeClip:
+    if path.suffix.lower() != ".mp4" or not path.is_file():
+        raise ValueError("Choose the assembled 120-second MP4.")
+    clip = MergeClip.open(path)
+    if clip.width * 16 != clip.height * 9 or abs(clip.duration - 120) > 0.5 / clip.fps:
+        raise ValueError(f"Choose a 9:16 portrait video exactly 120 seconds long.\n"
+                         f"Selected: {clip.width} x {clip.height}, {clip.duration:.3f} seconds.")
+    if not clip.has_audio:
+        raise ValueError("The MP4 has no audio. Export the video with its dialogue first.")
+    if not SCREEN_LAYER.is_file():
+        raise FileNotFoundError(f"Restore the Clockyn screen layer at:\n{SCREEN_LAYER}")
+    with av.open(str(SCREEN_LAYER)) as layer:
+        if not layer.streams.video:
+            raise ValueError(f"No video in the Clockyn screen layer:\n{SCREEN_LAYER}")
+        video = layer.streams.video[0]
+        codec = video.codec_context
+        if (not video.duration or not video.time_base or not video.average_rate
+                or video.duration * video.time_base != 120
+                or (codec.width, codec.height) != (1080, 1920)
+                or not codec.format or not any(c.is_alpha for c in codec.format.components)):
+            raise ValueError(f"Expected the original 120-second transparent layer:\n{SCREEN_LAYER}")
+    return clip
+
+
+def screen_image(display: tuple[int, int], time: float) -> Image.Image:
+    with av.open(str(SCREEN_LAYER)) as layer:
+        video = layer.streams.video[0]
+        # The layer can run at a different frame rate. Use the frame already on screen.
+        target = int(time * video.average_rate)
+        layer.seek(int(time / video.time_base), stream=video)
+        for frame in layer.decode(video):
+            if frame.pts is not None and frame.pts * video.time_base * video.average_rate >= target:
+                rgba = frame.reformat(width=display[0], height=display[1], format="rgba")
+                return Image.fromarray(rgba.to_ndarray())
+    raise ValueError("No Clockyn screen frame at this position.")
+
+
+def add_screens(source: Path, output: Path) -> None:
+    clip = open_screen_video(source)
+    with new_mp4(output) as encoded:
+        run_ffmpeg([
+            "-i", str(source), "-i", str(SCREEN_LAYER),
+            "-filter_complex", "[0:v:0]scale=1080:1920:flags=lanczos,setsar=1[base];"
+            "[base][1:v:0]overlay=format=rgb,format=yuv420p[ad]",
+            "-map", "[ad]", "-map", "0:a:0", "-fps_mode", "passthrough",
+            "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-c:a", "copy",
+            "-movflags", "+faststart", str(encoded),
+        ])
+        result = MergeClip.open(encoded)
+        if not result.has_audio or abs(result.duration - clip.duration) > 0.5 / clip.fps:
+            raise ValueError("The output duration or audio check failed.")
+
+
 def export(clip: Clip, regions: list[Region], output: Path, *, ai: bool = False,
            progress: Callable[[float], None] | None = None, logo: Logo | None = None) -> None:
     if not regions and not logo:
@@ -265,6 +321,9 @@ class Editor:
         root.geometry(f"{min(1240, root.winfo_screenwidth()-80)}x{min(840, root.winfo_screenheight()-110)}")
         self.clip: Clip | None = None
         self.merging = False
+        self.screen_mode = False
+        self.screen_clip: MergeClip | None = None
+        self.screen_time = 0.0
         self.merge_clips: list[MergeClip] = []
         self.merge_index = 0
         self.edit_time = 0.0
@@ -362,7 +421,7 @@ class Editor:
         caption(panel, "Editing tools", font=("Segoe UI Semibold", 19), color=TEXT).pack(
             anchor="w", padx=20, pady=(18, 14))
         self.tool = ctk.CTkSegmentedButton(
-            panel, values=["Clean up", "Logo", "Merge"], height=40, width=278, corner_radius=10, font=BOLD,
+            panel, values=["Clean up", "Logo", "Merge", "Screens"], height=40, width=278, corner_radius=10, font=BOLD,
             fg_color=BG, unselected_color=BG, unselected_hover_color=BUTTON, selected_color="#146555",
             selected_hover_color="#197764", text_color=TEXT, command=self.change_tool)
         self.tool.pack(fill="x", padx=20)
@@ -370,10 +429,54 @@ class Editor:
         self.cleanup_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.logo_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.merge_panel = ctk.CTkFrame(panel, fg_color="transparent")
+        self.screens_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.build_cleanup_panel(self.cleanup_panel)
         self.build_logo_panel(self.logo_panel)
         self.build_merge_panel(self.merge_panel)
+        self.build_screens_panel(self.screens_panel)
         self.cleanup_panel.pack(fill="x", padx=20, pady=18)
+
+    def build_screens_panel(self, panel: ctk.CTkFrame) -> None:
+        title = ctk.CTkFrame(panel, fg_color="transparent")
+        title.pack(fill="x")
+        caption(title, "Clockyn screens", color=TEXT, font=("Segoe UI Semibold", 17)).pack(side="left")
+        self.screens_info = ctk.CTkButton(title, text="i", width=30, height=30, corner_radius=15,
+                                         border_spacing=0, cursor="hand2",
+                                         font=("Georgia", 17, "bold"), fg_color=BUTTON, hover_color=HOVER,
+                                         text_color=MINT, command=self.screens_help)
+        self.screens_info.grid_propagate(False)
+        self.screens_info.pack(side="right")
+        caption(panel, "Add 25 timed app screens and the download card to the 120-second Clockyn ad.").pack(
+            anchor="w", pady=(6, 14))
+        card = ctk.CTkFrame(panel, fg_color="#222b3d", corner_radius=12)
+        card.pack(fill="x")
+        caption(card, "Merged MP4   /   9:16 portrait", font=BOLD, color=TEXT).pack(
+            anchor="w", padx=12, pady=(10, 2))
+        caption(card, "120 seconds with audio", color=MINT).pack(anchor="w", padx=12, pady=(0, 10))
+        caption(panel, "Jump to a preview", color=TEXT, font=BOLD).pack(anchor="w", pady=(16, 6))
+        self.cue_buttons = []
+        for seconds, label in [(18, "Support"), (74, "Agent reply"), (114, "Download card")]:
+            button = action(panel, f"{seconds // 60:02}:{seconds % 60:02}    {label}",
+                            lambda t=seconds: self.jump_to_screen(t))
+            button.configure(anchor="w", height=32)
+            button.pack(fill="x", pady=(0, 6))
+            self.cue_buttons.append(button)
+        caption(panel, "Exports a new 1080 x 1920 MP4 with the original audio.").pack(anchor="w", pady=(6, 0))
+
+    def screens_help(self) -> None:
+        messagebox.showinfo(
+            "How to add Clockyn screens",
+            "1. Finish any cleanup or logo edits and export them first. Use Merge to save your clips "
+            "as one 120-second portrait (9:16) MP4 with audio.\n\n"
+            "2. In Screens, click Open MP4 and select that finished video. Do not add the MOV to Merge.\n\n"
+            "3. Scrub the timeline or jump to a preview. The first screen appears at 00:18. "
+            "The 25 screens and download card use the Clockyn ad's fixed timing, not speech detection.\n\n"
+            "4. Click Add screens and choose a new MP4 filename. Your original video stays untouched.",
+            parent=self.root)
+
+    def jump_to_screen(self, seconds: int) -> None:
+        self.slider.set(seconds)
+        self.redraw()
 
     def build_merge_panel(self, panel: ctk.CTkFrame) -> None:
         title = ctk.CTkFrame(panel, fg_color="transparent")
@@ -482,11 +585,17 @@ class Editor:
         if not path:
             return
         try:
-            clip = Clip.open(Path(path))
-        except (OSError, ValueError, RuntimeError, StopIteration) as exc:
+            if self.screen_mode:
+                self.screen_clip = open_screen_video(Path(path))
+            else:
+                self.clip = Clip.open(Path(path))
+        except (OSError, ValueError, RuntimeError, StopIteration, av.error.FFmpegError) as exc:
             messagebox.showerror("Cannot open video", str(exc) or "No video stream found.")
             return
-        self.clip = clip
+        if self.screen_mode:
+            self.sync_controls()
+            self.show_clip(18)
+            return
         self.regions.clear()
         self.reset_logo()
         self.sync_controls()
@@ -498,7 +607,13 @@ class Editor:
         self.show_clip()
 
     @property
+    def editing(self) -> bool:
+        return not (self.merging or self.screen_mode)
+
+    @property
     def current_clip(self) -> Clip | None:
+        if self.screen_mode:
+            return self.screen_clip
         if self.merging:
             return self.merge_clips[self.merge_index] if self.merge_clips else None
         return self.clip
@@ -610,6 +725,13 @@ class Editor:
         self.open_button.configure(state=state, text="Add MP4s" if self.merging else "Open MP4")
         self.tool.configure(state=state)
         self.slider.configure(state=state if self.current_clip else "disabled")
+        if self.screen_mode:
+            screen_state = state if self.screen_clip else "disabled"
+            for button in self.cue_buttons:
+                button.configure(state=screen_state)
+            self.save_button.configure(text="Add screens", state=screen_state)
+            self.summary.configure(text="Clockyn  /  120 s")
+            return
         if self.merging:
             count = len(self.merge_clips)
             total = sum(clip.duration for clip in self.merge_clips)
@@ -647,30 +769,42 @@ class Editor:
     def change_tool(self, name: str) -> None:
         self.origin = None
         self.canvas.delete("drag")
-        panels = {"Clean up": self.cleanup_panel, "Logo": self.logo_panel, "Merge": self.merge_panel}
+        panels = {"Clean up": self.cleanup_panel, "Logo": self.logo_panel, "Merge": self.merge_panel,
+                  "Screens": self.screens_panel}
         for panel in panels.values():
             panel.pack_forget()
-        was_merging = self.merging
+        was_editing = self.editing
+        if was_editing:
+            self.edit_time = self.time.get()
+        elif self.screen_mode:
+            self.screen_time = self.time.get()
         self.merging = name == "Merge"
+        self.screen_mode = name == "Screens"
         panels[name].pack(fill="both" if self.merging else "x", expand=self.merging, padx=20, pady=18)
         self.canvas.configure(cursor="fleur" if name == "Logo" else "crosshair")
-        if was_merging != self.merging:
-            if self.merging:
-                self.edit_time = self.time.get()
-                self.preview_toggle.pack_forget()
-                self.canvas.configure(cursor="arrow", bg="black")
-            else:
-                self.preview_toggle.pack(side="right", before=self.file_label)
-                self.canvas.configure(bg=STAGE)
-            self.empty_title.configure(text="Merge your videos" if self.merging else "Start with a video")
-            self.empty_hint.configure(text="Choose two or more MP4s to combine." if self.merging
-                                      else "Clean up a mark, add your logo, or do both.")
-            self.choose_button.configure(text="Add MP4s" if self.merging else "Choose an MP4")
-            self.sync_controls()
-            self.show_clip(0 if self.merging else self.edit_time)
+        if was_editing and self.editing:
+            self.draw_logo()
+            self.hint()
             return
-        self.draw_logo()
-        self.hint()
+        if self.editing:
+            self.preview_toggle.pack(side="right", before=self.file_label)
+            self.canvas.configure(bg=STAGE)
+            title, hint = "Start with a video", "Clean up a mark, add your logo, or do both."
+            position = self.edit_time
+        else:
+            self.preview_toggle.pack_forget()
+            self.canvas.configure(cursor="arrow", bg="black")
+            if self.screen_mode:
+                title, hint = "Add Clockyn screens", "Choose the finished 120-second portrait ad."
+                position = self.screen_time
+            else:
+                title, hint = "Merge your videos", "Choose two or more MP4s to combine."
+                position = 0
+        self.empty_title.configure(text=title)
+        self.empty_hint.configure(text=hint)
+        self.choose_button.configure(text="Add MP4s" if self.merging else "Choose an MP4")
+        self.sync_controls()
+        self.show_clip(position)
 
     def hint(self) -> None:
         if self.saving or self.preview_task or not self.clip:
@@ -759,7 +893,7 @@ class Editor:
 
     def draw_logo(self) -> None:
         self.canvas.delete("logo")
-        if self.merging or not self.logo or not self.clip:
+        if not self.editing or not self.logo or not self.clip:
             return
         sx, sy = self.display[0] / self.clip.width, self.display[1] / self.clip.height
         image = self.logo.image
@@ -796,7 +930,7 @@ class Editor:
         self.canvas.delete("all")
         current = self.time.get()
         self.clock.set(f"{current:.2f} / {clip.duration:g} s")
-        edits = not self.merging and self.show_result.get()
+        edits = self.editing and self.show_result.get()
         ai_preview = self.ai.get() and edits and bool(self.regions)
         quick = self.regions if edits and not self.ai.get() else []
         size = self.display
@@ -806,11 +940,17 @@ class Editor:
         try:
             data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
             self.photo = tk.PhotoImage(data=data)
-        except (OSError, RuntimeError, ValueError, tk.TclError) as exc:
+            if self.screen_mode:
+                self.screen_photo = ImageTk.PhotoImage(screen_image(size, current))
+        except (OSError, RuntimeError, ValueError, av.error.FFmpegError, tk.TclError) as exc:
             self.status.set(f"Preview failed: {exc}")
             return
         self.canvas.create_image((self.display[0] - size[0]) // 2, (self.display[1] - size[1]) // 2,
                                  anchor="nw", image=self.photo)
+        if self.screen_mode:
+            self.canvas.create_image(0, 0, anchor="nw", image=self.screen_photo)
+            self.status.set("Previewing the timed screens. Add screens exports the entire ad.")
+            return
         if self.merging:
             self.status.set("Add another MP4 to merge." if len(self.merge_clips) < 2 else
                             "Previewing the selected clip. Merge MP4 saves the full list as a new video.")
@@ -850,7 +990,7 @@ class Editor:
         self.status.set("AI preview ready. Scrub the timeline to check the repair as the background moves.")
 
     def press(self, event: tk.Event) -> None:
-        if self.merging or not self.clip or self.saving:
+        if not self.editing or not self.clip or self.saving:
             return
         if self.tool.get() == "Logo":
             if not self.logo:
@@ -906,7 +1046,12 @@ class Editor:
             self.cancel.set()
             self.save_button.configure(state="disabled")
             return
-        if self.merging:
+        if self.screen_mode:
+            if not self.screen_clip:
+                return
+            first = self.screen_clip
+            suffix = "with-screens"
+        elif self.merging:
             if len(self.merge_clips) < 2:
                 return
             first = self.merge_clips[0]
@@ -926,7 +1071,10 @@ class Editor:
         self.cancel.clear()
         self.progress = 0.0
         self.set_saving(True)
-        if self.merging:
+        if self.screen_mode:
+            self.status.set("Adding Clockyn screens. Keep this window open...")
+            task = self.worker.submit(add_screens, first.path, Path(path))
+        elif self.merging:
             self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")
             task = self.worker.submit(merge, self.merge_clips.copy(), Path(path))
         else:
@@ -942,7 +1090,7 @@ class Editor:
         if saving:
             self.progress_bar.place(relx=0, rely=1, relwidth=1, anchor="sw")
             self.progress_bar.set(0)
-            if self.merging or not (self.ai.get() and self.regions):
+            if not self.editing or not (self.ai.get() and self.regions):
                 self.progress_bar.configure(mode="indeterminate")
                 self.progress_bar.start()
         else:
@@ -959,7 +1107,7 @@ class Editor:
         if not task.done():
             if self.cancel.is_set():
                 self.status.set("Cancelling after the current frame...")
-            elif not self.merging and self.ai.get() and self.regions:
+            elif self.editing and self.ai.get() and self.regions:
                 self.progress_bar.set(self.progress)
                 self.status.set(f"Reconstructing video: {self.progress:.1%}. Keep this window open."
                                 if reconstruct.MODEL.exists() else

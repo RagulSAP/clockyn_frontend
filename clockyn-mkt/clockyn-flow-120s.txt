@@ -1,0 +1,244 @@
+CLOCKYN  |  யார்கிட்ட கேக்கறது?  |  Who do I ask?
+One 02:00 portrait commercial  •  Chennai Tamil + English  •  live action
+
+FLOW: Copy MASTER PROMPT through END PROMPT as your creative brief. If your
+selected model offers shorter generations, reuse the STYLE AND CAST section
+with each numbered beat. Each beat is exactly 8 seconds; its timing is local
+to that shot. Keep the project in one timeline. Do not speak the headings.
+The screenshot and editing instructions AFTER END PROMPT are for the editor.
+
+============================ MASTER PROMPT ============================
+
+STYLE AND CAST
+Make one 120-second, photorealistic vertical 9:16 Tamil commercial. Fifteen
+connected eight-second beats. It should feel like a small film, not a list
+of features. The question that ties it together: when the person responsible
+for everybody's salary needs help himself, who can he ask?
+
+Our shop is long and narrow, in Chennai. Wooden cubbies of folded cotton
+sarees behind a worn teak counter. Side light from the LEFT, slow ceiling fan,
+natural skin texture. One folded maroon saree, heavy cream attendance register,
+blue pen, black phones. Repeat the register from the opening at the very end.
+Eye-level 35 mm two-shots, 50 mm reaction shots, restrained camera motion.
+Warm natural colours, not orange. No glossy luxury showroom or stock grins.
+
+Arul: Tamil shop owner and company admin, 38, 20 employees. Short brushed-up
+black hair, thick moustache, slight stubble, pale blue rolled-sleeve shirt,
+thin red thread on right wrist. Frame left. Middle-low male Chennai voice.
+He feels responsible for a missed shift. Downturned mouth, drawn eyebrows,
+heavy shoulders. NO smile in the opening, not even a polite one. Then curious,
+then focused. His face softens when someone helps. His first real smile is
+when he hands Aarav his salary in beat 14.
+Meena: neighbouring shop owner who already runs her business on Clockyn, 35.
+Teal saree with narrow gold border, maroon blouse, jasmine in tied-back hair,
+small gold earrings. Frame right. Grounded, warm female Chennai voice. She
+listens before offering advice. Never looks amused by Arul's difficulty.
+Aarav: shop employee, 24, clean-shaven, short wavy hair, mustard polo with
+navy collar and a black watch. Clear young male Tamil voice. Never timid.
+Priya: a real person in this fictional story, not a bot. Clockyn support
+agent, early thirties, deep navy kurta, neat low ponytail, calm female voice.
+Only seen at her desk in beat 10. She replies by TEXT, not by phone or video.
+
+Direction: everyday Chennai Tamil mixed naturally with English, exactly as
+quoted. Pronounce Clockyn “க்ளாக்-இன்”, clockyn.in “க்ளாக்-இன் டாட் இன்”,
+CRM, FAQ and PDF as individual letters. No translation or new lines. Only
+the named person speaks. Sync visible dialogue carefully. VO means we hear
+the character's thought or written message; nobody on camera moves their
+lips for VO. No talking over each other. Finish each line before the cut.
+Keep the same voices throughout. Simple fabric rustles, pen scratches and
+low shop ambience, soft keyboard in the support shot. No baked-in music.
+
+IMPORTANT: Film PEOPLE, not software. The actual screens will be inserted
+over the picture in editing, with your audio continuing underneath. Never
+turn any display towards camera. Show backs, hands and eyelines. No fake
+screen, insert, text, lettering, phone UI, captions, logo, notification,
+icons, QR, calendar numbers, salary figures or store page. No black gaps.
+Render real footage for every second, including VO sections. Use clean cuts;
+no fades, transitions or extra intro/outro. Deliver 9:16 with sound.
+
+01  |  00:00–00:08  |  The blank line
+0.0–0.6   The pen stops above a blank line. Hear the fan. Arul freezes.
+0.6–3.2   Aarav, standing opposite him, quietly points at the register.
+AARAV: “சார், அன்னிக்கு full shift நான் இருந்தேனே.”
+3.2–3.8   Arul checks again. Eyes down, forehead creases. A small breath.
+3.8–7.7   He is upset with himself, not angry at the employee. Voice drops.
+ARUL: “அடடா… இருபது பேருக்கு attendance போடுறதுல உன்னை மிஸ் பண்ணிட்டேனே!”
+7.7–8.0   He corrects the missed entry immediately. No smile, no joke.
+
+02  |  00:08–00:16  |  What if I get stuck?
+0.0–0.5   Same counter, later. Meena puts down the folded maroon saree.
+0.5–4.4   Arul looks up from the corrected register, still troubled.
+ARUL: “App போடலாம் மீனா… ஆனா ஏதாவது புரியலன்னா யார்கிட்ட கேக்கறது?”
+4.4–7.8   Meena nods and takes her phone out, like sharing a useful contact.
+MEENA: “அதுக்குத்தான் நான் Clockyn use பண்றேன். இங்க பாருங்க.”
+7.8–8.0   Arul leans forward. Curious, not sold yet.
+
+03  |  00:16–00:24  |  A person on the other end
+0.0–1.9   Close on Arul. His eyebrows lift slightly; he expects an upsell.
+ARUL: “Support-க்கு தனியா காசா?”
+1.9–2.2   Meena shakes her head gently. Her phone faces him.
+2.2–7.7   Her voice continues over the demo. Calm, definite, not a sales pitch.
+MEENA VO: “இல்லங்க! எல்லா plan-லயும் admin-க்கு Live Chat இருக்கு. Agent-கிட்ட பேச extra charge கிடையாது.”
+7.7–8.0   Hold on Arul absorbing the answer. No smile yet.
+
+04  |  00:24–00:32  |  Someone shows you how
+0.0–1.0   Meena taps her phone. Arul brings out his own and follows along.
+1.0–7.7   Meena gestures once, then lets him do it himself. Close-up of his
+          thumb pausing a guide, looking back at his own phone and tapping.
+MEENA VO: “நான் முதல் staff-ஐ எப்படிச் சேர்த்தேன் தெரியுமா? Video Hub-ல பாத்து, அப்படியே செஞ்சேன்.”
+7.7–8.0   Arul nods once. Match cut on his thumb.
+
+05  |  00:32–00:40  |  A shift begins
+0.0–2.0   Another working day. Arul checks the shift on his phone. The
+          paper register is closed. Aarav walks into the shop for work.
+2.0–4.9   Aarav taps his own black phone. No one else touches it.
+4.9–6.0   Keep Aarav's full face visible. He looks straight into the selfie
+          camera at eye level for verification. Show the BACK of his phone.
+6.0–8.0   He sees the result, pockets the phone and reaches for fabric.
+AARAV VO, 0.3–7.6: “Shift set பண்ணிட்டாங்க. கடைக்கு வந்ததும் face-உம் location-உம் check ஆகி, punch-in ஆயிடுச்சு.”
+
+06  |  00:40–00:48  |  From a question to a decision
+0.0–2.9   Arul checks who's working while matching fabric at the counter.
+ARUL VO: “இப்போ யார் வேலைல இருக்காங்கன்னு உடனே தெரியுது.”
+3.0–4.9   An employee holds a phone, asking for leave. No spoken line.
+5.0–7.8   Arul checks the dates and taps once to approve. Small nod.
+ARUL VO: “Leave கேட்டா, தேதியைப் பாத்து இங்கேயே approve பண்ணிடலாம்.”
+7.8–8.0   The maroon fabric unfolds across the counter.
+
+07  |  00:48–00:56  |  A customer order is not a loose slip
+0.0–1.0   Arul picks up a maroon saree order slip. This time he knows
+          where to look. Fast, natural glance from the slip to his phone.
+1.0–5.9   He checks the lead and signals Aarav to handle the follow-up.
+ARUL VO: “Kiran Textiles follow-up யார்கிட்ட? CRM-ல பாத்தா… ஆரவ்கிட்ட!”
+6.0–7.9   He sends a separate update to the shop team. No visible display.
+ARUL VO: “Team update-க்கு Chat இருக்கு.”
+
+08  |  00:56–01:04  |  The question that matters
+0.0–2.9   Quick memory: Arul finding a face-punch answer on the phone.
+ARUL VO: “சின்ன doubt-னா FAQ-ல தேடிக்கலாம்.”
+3.0–3.8   Now it is month end. A page turns. A tan pay envelope sits beside
+          the laptop. Warm afternoon light. The fan sound returns.
+3.8–7.8   He wants one person's record, not the whole team's. Hands pause.
+ARUL: “ஆனா… ஆரவோட attendance மட்டும் PDF-ஆ எப்படி எடுக்கறது?”
+7.8–8.0   He remembers Meena's advice. His eyes move to the phone.
+
+09  |  01:04–01:12  |  Ask Clockyn
+0.0–3.0   Weekday afternoon. Close on Arul opening Live Chat and typing
+          the question himself. His face is pensive, not bewildered.
+3.0–7.9   He sends it and leaves his phone beside the pay envelope.
+          Hear Meena's advice as a memory; she is NOT physically there.
+MEENA VO, 0.2–7.8: “Monday to Friday, காலை பத்து முதல் சாயங்காலம் ஆறு வரை. Usually அஞ்சு நிமிஷத்துக்குள்ள reply வரும்.”
+No stopwatch or countdown. This is an example, not a guaranteed response time.
+
+10  |  01:12–01:20  |  Meet Priya
+0.0–2.0   Cut to a small, believable support office. Priya in a navy kurta
+          reads the question, thinks, then types. Her face is in focus.
+          No headset, filmed display, talking mouth or fake call interface.
+2.0–7.9   One soft message sound. Cut back to Arul reading. We hear Priya's
+          written reply as an editorial voice-over, not an app audio message.
+PRIYA VO: “View Reports-ல Monthly Summary போங்க. பேர், மாசம் select பண்ணி, Generate and View PDF தட்டுங்க.”
+Keep the answer helpful and unhurried. No other voices.
+
+11  |  01:20–01:28  |  His report, not everybody's
+0.0–2.0   Arul follows Priya's instructions. His shoulders finally loosen.
+ARUL VO: “அட, அதுக்குள்ள reply வந்துடுச்சே!”
+2.0–5.0   He chooses Aarav and the month, then taps to generate the PDF.
+ARUL VO: “இதோ, ஆரவோட report மட்டும்!”
+5.0–7.9   Match cut to the laptop. Arul checks the same report option there.
+ARUL VO: “App-லயும் எடுக்கலாம், clockyn.in-லயும் எடுக்கலாம்.”
+
+12  |  01:28–01:36  |  The accountant needs Excel
+0.0–2.0   Back on Arul at the counter. His eyes are focused, voice lighter.
+ARUL: “Accountant-க்கு Excel வேணுமே…”
+2.0–7.8   He checks Staff Salary, taps Export, selects Excel. Show fingers
+          and the phone back, never a generated spreadsheet or screen.
+ARUL VO: “View Staff Salary-ல sheet இருக்கு. Export பண்ணா… Excel-லேயே கிடைக்குது!”
+7.8–8.0   His hand slides the envelope towards the edge of the counter.
+
+13  |  01:36–01:44  |  Aarav can check too
+0.0–2.0   Aarav checks the attendance calendar on his own phone.
+2.0–4.0   One tap opens his payslip. He reads it carefully.
+4.0–7.0   He checks the earnings and deductions, then the take-home amount.
+AARAV VO, 0.2–6.9: “என் attendance நானே பாக்கலாம். Payslip-ல எவ்வளவு பிடிச்சிருக்காங்க, கைக்கு எவ்வளவு வரும்னும் தெரியுது.”
+7.0–8.0   Return to Aarav's face as he looks up confidently at Arul.
+
+14  |  01:44–01:52  |  The answer to the opening
+0.0–1.8   Exact angle of beat 01, same register, now closed. Arul physically
+          hands Aarav ONE tan salary envelope. Hold the handover. Clockyn
+          did NOT transfer money. No payment alert or bank animation.
+ARUL: “இந்தா ஆரவ், உன் salary.”
+1.8–4.5   Aarav takes it, meets his eyes and smiles, relieved.
+AARAV: “சார், இந்த மாசம் ஒரு நாளும் மிஸ் ஆகல!”
+4.5–5.0   Arul exhales and finally smiles. Let it feel earned.
+5.0–7.8   He pats the closed register and looks towards his phone.
+ARUL: “ஆமா… இப்போ எனக்கும் கேக்க ஒரு ஆள் இருக்காங்க.”
+7.8–8.0   Hold their eye contact. No cutaway here.
+
+15  |  01:52–02:00  |  An invitation from the owner
+0.0–2.0   Arul faces the lens for the first time. Warm and direct.
+ARUL: “உங்க business-க்கும் Clockyn ட்ரை பண்ணுங்க.”
+2.0–7.6   His voice continues over an editor-supplied download card.
+ARUL VO: “Google Play Store, Apple App Store-ல download பண்ணுங்க. புது company-க்கு ஒரு மாசம் free trial!”
+7.6–8.0   Half a breath of clean ambience. Keep filming the shop to the end.
+No generated end card. No fade to black.
+
+============================== END PROMPT ==============================
+
+EDITOR ONLY  |  Real screens, not AI replicas
+
+Use the same identity references throughout, where supported. They are in
+flow-60s: 01-worried-reference.png for Arul's opening and 01-cast-reference.png
+for the two shop owners. Use a still from beat 01 for Aarav. Reuse the same
+voice choices. Do not use the smiling reference as beat 01's starting frame.
+Use the actual duration options offered by Flow; a subscription does not
+turn a text prompt into a guaranteed 120-second generation.
+
+Only the actor footage and dialogue belong in Flow. Do NOT put the app PNGs
+through image-to-video, style transfer or generative editing. That can redraw
+words, faces and amounts. Join the shots with straight cuts, no overlap.
+Check the first cut at 00:08 and the last at 01:52. Export one portrait MP4
+with audio, exactly 02:00. Watch and correct any mistimed dialogue first.
+
+In Clockyn Video Studio choose Screens > Open MP4. Select the finished video,
+check the preview and click Add screens. Click the round i for help.
+
+Manual editor alternative: video-cleanup\assets\Clockyn-screens-120s.mov
+Put it on the track ABOVE the finished video at 00:00 in an editor supporting
+QuickTime Animation / alpha. Leave opacity at 100%, scale to fit 9:16, normal
+blend, no AI, no speed change. Do not append it in Merge. The empty portions
+are transparent. Actor audio runs continuously. Do not add captions over UI.
+Choose ONE method, not both. Add any licensed music as one track, under speech.
+
+Manual alternatives: flow-120s\screens contains the 25 original app PNGs.
+The first two numbers in each filename are START and END in seconds from
+00:00. Example: 074-080-reply.png = 01:14 to 01:20, not an extra six seconds.
+Fit the entire screenshot without cropping or stretching. For a manual edit,
+use flow-120s\download.png for the final six seconds. Here is the cue sheet:
+
+00:18–00:21  Support hub                 00:21–00:24  Online hours + usual reply
+00:25–00:28  Video Hub list              00:28–00:30  Real add-staff guide
+00:30–00:32  Add Staff                   00:32–00:34  Shift Settings
+00:35–00:37  Punch In                    00:38–00:40  Punched In!
+00:40–00:43  Working staff               00:43–00:45  Staff requests
+00:45–00:48  Approve leave               00:49–00:51  CRM overview
+00:51–00:54  Kiran Textiles / Aarav      00:54–00:56  Team Chat
+00:56–00:59  FAQ answer                  01:07–01:12  Admin asks for one PDF
+01:14–01:20  Priya's reply               01:20–01:22  Monthly Summary
+01:22–01:25  Phone report                01:25–01:28  Desktop report
+01:30–01:33  Staff Salary                01:33–01:36  Export choices
+01:36–01:38  Employee calendar           01:38–01:40  Payslip
+01:40–01:43  Deductions and net pay      01:54–02:00  Download / trial end card
+
+Proof and limits: actual Clockyn web build with sample data, not client records
+or a native recording. Screens are full, aspect-fitted stills. The admin chat
+is a staged example, not a measured response. The guide list uses entries from
+video-list.txt and shows a frame from the actual add-staff tutorial. The actor's
+20 employees and the demo organisation's staff count are different. All-plan
+inclusion/no extra fee refers to Live Chat only, not every feature. Confirm offer
+terms before publishing. Support is for company admins, Mon–Fri 10 AM–6 PM IST.
+Replies usually arrive within five minutes during support hours, not guaranteed.
+
+Post description links:
+https://clockyn.in
+https://play.google.com/store/apps/details?id=com.clockyn.app&hl=en_IN&gl=IN
+https://apps.apple.com/in/app/clockyn-attendance-payroll/id6840534744

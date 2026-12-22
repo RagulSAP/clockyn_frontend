@@ -8,9 +8,10 @@ and caches it under .models. After setup and caching, cleanup runs offline.
 No API key is needed and no video or frames are uploaded. In VS Code,
 select this folder's .venv\Scripts\python.exe to run cleanup.py directly.
 
-Open an MP4 to clean it up or add a logo, or choose Merge to join files.
-Switching tabs keeps your edits and merge list separate. Opening another
-clip in Clean up or Logo resets both editing layers.
+Open an MP4 to clean it up or add a logo, choose Merge to join files,
+or use Screens to finish the two-minute Clockyn ad. Switching tabs keeps
+edits, the merge list and the Screens video separate. Opening another clip
+in Clean up or Logo resets both editing layers.
 
 Merge
 -----
@@ -25,6 +26,20 @@ The first audio track of each clip is converted to stereo AAC. Missing
 or short tracks get silence; an entirely silent list stays video-only.
 Merge uses the files as saved. To include edits, export those clips first
 and add the exported files, or open the merged MP4 to edit it as a whole.
+
+Screens
+-------
+Use this tab only for the 120-second Clockyn ad. Click the round i button
+for instructions. Finish any cleanup, branding and merging first. In
+Screens, choose Open MP4 and select the finished 9:16 portrait MP4 with
+audio. The preview starts at 00:18, the first screen. Scrub or use the
+preview buttons to check Support, the agent reply and the download card.
+
+Click Add screens and choose a new filename. The export is a 1080 x 1920
+MP4 with the original first audio track. The 25 screen inserts and final
+card follow fixed times, not the dialogue. The transparent layer is stored
+in assets\Clockyn-screens-120s.mov. Do not put it in Merge or apply the
+separate Add-screens.cmd again.
 
 Logo
 ----
