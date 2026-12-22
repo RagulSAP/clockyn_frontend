@@ -1,11 +1,108 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from cleanup import Clip, export, preview, run_ffmpeg, selection
+import cv2
+import numpy as np
+from PIL import Image
+
+import reconstruct
+from cleanup import Clip, Region, export, preview, run_ffmpeg, selection
+from logo import Logo, load_image
 
 
 class CleanupTests(unittest.TestCase):
+    def test_logo_only_and_combined_exports_keep_alpha_audio_and_timing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = folder / "video.mp4"
+            run_ffmpeg([
+                "-f", "lavfi", "-i", "color=black:s=200x120:r=10:d=1",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                "-vf", "drawbox=42:32:56:26:white:fill", "-c:v", "libx264", "-c:a", "aac", str(source),
+            ])
+            clip = Clip.open(source)
+            image = Image.new("RGBA", (60, 30), (255, 0, 0, 255))
+            image.paste((0, 0, 0, 0), (30, 0, 60, 30))
+            image.save(folder / "custom logo.png")
+            logo = Logo.place(load_image(folder / "custom logo.png"), (200, 120), (70, 45), 30, 50)
+            box = Region(37, 27, 66, 36, 0.5, None)
+            for mode, regions, ai in [("logo", [], True), ("quick", [box], False), ("ai", [box], True)]:
+                with self.subTest(mode=mode), patch("reconstruct.inpaint", side_effect=lambda a, m: np.zeros_like(a)) as fill:
+                    output = folder / f"{mode}.mp4"
+                    export(clip, regions, output, ai=ai, logo=logo)
+                    if mode != "ai":
+                        fill.assert_not_called()
+                    else:
+                        fill.assert_called()
+                    self.assertEqual(audio(source), audio(output))
+                    raw = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+                    frames = np.frombuffer(raw, np.uint8).reshape(10, 120, 200, 3)
+                    for index, frame in enumerate(frames):
+                        cleaned = bool(regions) and index >= 5
+                        # Opaque half at 50% opacity blends with the already cleaned background.
+                        np.testing.assert_allclose(frame[44, 54], [128, 0, 0] if cleaned else [255, 127, 127], atol=9)
+                        np.testing.assert_allclose(frame[44, 84], 0 if cleaned else 255, atol=9)
+                        np.testing.assert_allclose(frame[90, 110], 0, atol=9)
+
+    def test_portrait_logo_stays_in_frame_without_stretching(self) -> None:
+        source = Image.new("RGBA", (30, 90), (24, 100, 200, 128))
+        logo = Logo.place(source, (640, 360), (640, 360), 50, 50)
+        self.assertEqual((logo.x, logo.y, logo.image.size), (580, 180, (60, 180)))
+        self.assertEqual(logo.image.getpixel((5, 5))[3], 64)
+        moved = logo.move((640, 360), -250, 420)
+        self.assertEqual((moved.x, moved.y), (0, 180))
+
+    def test_motion_alignment_follows_texture_and_rejects_scene_cut(self) -> None:
+        rng = np.random.default_rng(2)
+        texture = rng.integers(0, 256, (300, 300, 3), dtype=np.uint8)
+        anchor = cv2.GaussianBlur(texture, (5, 5), 0)
+        mask = np.zeros(anchor.shape[:2], np.uint8)
+        mask[108:142, 90:165] = 1
+        shifted = np.roll(anchor, 8, axis=1)
+        marked = shifted.copy()
+        marked[mask > 0] = 255
+        repair = reconstruct.align(anchor, marked, mask)
+        self.assertIsNotNone(repair)
+        self.assertLess(cv2.absdiff(repair, shifted)[mask > 0].mean(), 2)
+        self.assertIsNone(reconstruct.align(anchor, 255 - anchor, mask))
+
+    @unittest.skipUnless(reconstruct.MODEL.is_file(), "Run AI preview once to cache LaMa")
+    def test_ai_improves_on_edge_fill_for_a_moving_pattern(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            reference = Path(directory) / "reference.mp4"
+            marked = reference.with_name("marked.mp4")
+            quick = reference.with_name("quick.mp4")
+            restored = reference.with_name("restored.mp4")
+            run_ffmpeg([
+                "-f", "lavfi", "-i", "color=0xdda645:s=464x640:r=24:d=0.5",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=0.5",
+                "-vf", "drawgrid=w=30:h=20:t=3:c=0x183b5d,drawbox=212:423:61:60:teal:fill,"
+                "drawbox=360:520:36:28:purple:fill,drawbox=272:630:96:3:brown:fill,crop=360:640:2*n:0",
+                "-c:v", "libx264", "-crf", "12", "-c:a", "aac", str(reference),
+            ])
+            run_ffmpeg([
+                "-i", str(reference), "-vf", "drawbox=267:563:68:30:white:fill",
+                "-c:v", "libx264", "-crf", "12", "-c:a", "copy", str(marked),
+            ])
+            clip = Clip.open(marked)
+            regions = [Region(262, 558, 78, 40, 0, None)]
+            export(clip, regions, quick)
+            export(clip, regions, restored, ai=True)
+
+            def patch(path: Path) -> np.ndarray:
+                data = run_ffmpeg(["-i", str(path), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+                frames = np.frombuffer(data, np.uint8).reshape(12, 640, 360, 3)
+                return frames[:, 563:593, 267:335].astype(float)
+
+            target = patch(reference)
+            baseline, result = patch(quick), patch(restored)
+            self.assertLess(np.abs(result - target).mean(), 0.6 * np.abs(baseline - target).mean())
+            self.assertLess(np.abs(np.diff(result - target, axis=0)).mean(),
+                            np.abs(np.diff(baseline - target, axis=0)).mean())
+            self.assertEqual(audio(restored), audio(marked))
+
     def test_corner_switch_preview_export_and_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "two marks.mp4"
@@ -31,9 +128,6 @@ class CleanupTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 export(clip, regions, source)
 
-            def audio(path: Path) -> bytes:
-                return run_ffmpeg(["-i", str(path), "-vn", "-c:a", "copy", "-f", "adts", "-"])
-
             self.assertEqual(audio(output), audio(source))
             frames = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "gray", "-f", "rawvideo", "-"])
             self.assertEqual(len(frames), 60 * 180 * 320)
@@ -55,6 +149,10 @@ class CleanupTests(unittest.TestCase):
                 selection(clip, (180, 320), (2, 2), (20, 20), start, end)
         with self.assertRaises(ValueError):
             selection(clip, (180, 320), (2, 2), (2, 20), "0", "")
+
+
+def audio(path: Path) -> bytes:
+    return run_ffmpeg(["-i", str(path), "-vn", "-c:a", "copy", "-f", "adts", "-"])
 
 
 if __name__ == "__main__":
