@@ -1,0 +1,44 @@
+Clockyn | 20-sec continuous Google Flow prompt
+Portrait 9:16 | Conversational Chennai Tamil + English mix
+
+Copy the one prompt below into Google Flow. If available, attach these as visual references:
+
+• screenshots\03b-working.png — genuine Clockyn attendance screen.
+• screenshots\04b-assignment.png — genuine Clockyn CRM screen.
+• 05-clockyn-9x16.png — Clockyn logo and end-card design.
+
+PROMPT
+
+Create one complete 20-second portrait 9:16 live-action Clockyn commercial. This must be one full-length generated video, not a 4-second clip, teaser, storyboard, montage of still pictures, or five separately generated clips. Keep the same two actors, clothing, voices, Indian Tamil-English speech and setting consistent from beginning to end. Photorealistic Indian commercial cinematography, natural expressive faces, realistic skin, warm morning window light, natural Chennai small-business ambience, restrained background music. One coherent story with smooth, intentional camera cuts and continuous natural audio.
+
+SETTING AND CAST: A real-looking, modest textile shop in Chennai with folded colourful sarees, a wooden counter, a paper attendance notebook and customer follow-up slips. Arul, the owner, is a 38-year-old Tamil man with short black hair, a moustache and a light-blue rolled-sleeve shirt. Meena, another local business owner who recommends the app, is a 35-year-old Tamil woman wearing a teal saree, maroon blouse and jasmine in her hair. Arul's shop has 20 employees. Show them as approachable local entrepreneurs, not actors delivering a polished sales pitch.
+
+TIMED STORY:
+
+00:00–00:04 — Medium two-shot at the counter. Arul checks the attendance register. His phone buzzes beside the customer follow-up slips. He looks at Meena and speaks with mild, good-humoured frustration.
+
+ARUL: “மீனா, twenty பேரோட attendance… follow-up எல்லாமே manage பண்ண முடியல!”
+
+00:04–00:08 — Keep the same shop, people and clothes. Meena smiles like a friend sharing something she actually uses. She turns her phone towards Arul.
+
+MEENA: “நான் Clockyn use பண்றேன். நீங்களும் பாருங்க!”
+
+00:08–00:12 — Close-up of the actual Clockyn attendance screen on Meena's phone. If the supplied attendance reference can be included as an image, show that exact original app screen clearly on the phone without rewriting, restyling, or inventing any words or numbers. Meena points beside the working staff list without covering it.
+
+MEENA, naturally, while keeping the phone in shot: “யார் punch-in பண்ணாங்கன்னு உடனே தெரியும்.”
+
+00:12–00:16 — A smooth camera move to the actual Clockyn CRM screen on the same phone. If the supplied CRM reference can be included as an image, show that exact original app screen clearly. Preserve its visible names and layout; never invent or mutate the screen text. Meena points to the lead and its assignee.
+
+MEENA: “எந்த lead யார்கிட்ட இருக்குன்னும் பாக்கலாம்.”
+
+00:16–00:18.5 — Return to Arul. He smiles with genuine relief, closes the attendance notebook and picks up his phone. He reacts to Meena, without looking into the camera.
+
+ARUL: “Attendance, CRM… சூப்பர்! நானும் try பண்றேன்!”
+
+00:18.5–00:20 — Brief clean Clockyn brand end card. Use the supplied Clockyn reference if available; otherwise keep the final image simple, with only the accurately spelled word “Clockyn” and the short line “Attendance + CRM”. Do not invent prices, reviews, awards or download links.
+
+VOICE AND AUDIO: Speak the dialogue as written, in relaxed, everyday Chennai Tamil with natural English code-switching, like two local shop owners talking. This is not literary Tamil and not formal Tamil-news delivery. Pronounce Clockyn as “க்ளாக்-இன்”. Arul has a friendly, mildly stressed male voice; Meena has a warm, matter-of-fact female voice. Accurate Tamil lip sync, one speaker at a time, continuous dialogue at a natural pace. No extra spoken words, voice-over announcer, translation, English re-dubbing or separate dialogue invented by the model.
+
+VISUAL RESTRICTIONS: Realistic live action only; no cartoons or animation, no synthetic-looking faces, no extra fingers, no floating phone or illegible app screens, no generated subtitles, no captions or sales text over the scenes, no unprovided company logos. Keep the Clockyn app screen upright and readable. Do not claim features that are not visible in the supplied references.
+
+IMPORTANT FREE-TIER NOTE: This is a single 20-second-generation prompt. If Flow only offers up to 4 seconds for your account, it will not produce this as one continuous 20-second video; use the existing five-clip prompt instead, or generate five clips and join them in an editor.
