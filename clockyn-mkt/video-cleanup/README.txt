@@ -8,8 +8,23 @@ and caches it under .models. After setup and caching, cleanup runs offline.
 No API key is needed and no video or frames are uploaded. In VS Code,
 select this folder's .venv\Scripts\python.exe to run cleanup.py directly.
 
-Open the original MP4. Choose Clean up, Logo, or use both. Switching
-tools keeps existing edits. Opening another clip resets both layers.
+Open an MP4 to clean it up or add a logo, or choose Merge to join files.
+Switching tabs keeps your edits and merge list separate. Opening another
+clip in Clean up or Logo resets both editing layers.
+
+Merge
+-----
+Click Add MP4s and select two or more videos. You can add more later.
+Select a clip to preview it and scrub its timeline. Use Move up and Move
+down to set the order, then Merge MP4 to save a new file. Remove and
+Clear all change the list only; they never delete files.
+
+Clips play end to end, top to bottom. The first clip sets the output
+size and frame rate. Other shapes are padded with black, not cropped.
+The first audio track of each clip is converted to stereo AAC. Missing
+or short tracks get silence; an entirely silent list stays video-only.
+Merge uses the files as saved. To include edits, export those clips first
+and add the exported files, or open the merged MP4 to edit it as a whole.
 
 Logo
 ----
@@ -35,12 +50,18 @@ If the mark changes corners, set the range BEFORE drawing each box.
 For example: 0 to 4 seconds for the first box, 4 to blank for the next.
 End times are exclusive. Editing times does not change existing boxes.
 
-Leave AI reconstruction on for moving backgrounds. Preview and export
-look up to one second before and after each frame, within the same box
-timing range. The window is smaller for high resolutions or frame rates
-to limit memory use. The editor lines up the surrounding texture and
-copies detail exposed by motion, excluding the marked areas. Only gaps
-without a reliable match need a previous repair or local AI reconstruction.
+Leave AI reconstruction on for moving backgrounds. For a single fixed,
+translucent white mark, the editor first checks its shape and opacity
+across the selected time range. If the background changes enough to
+confirm the blend, it reverses the overlay instead of replacing the box.
+This preserves moving edges underneath and needs no model download.
+
+Otherwise preview and export look up to one second before and after
+each frame, within the same box timing range. Higher resolutions and
+frame rates use a smaller window to limit memory use. The editor lines
+up the surrounding texture and copies detail exposed by motion, excluding
+the marked areas. Only gaps without a reliable match need a previous
+repair or local AI reconstruction.
 Start with the original video, not a previously blurred export.
 
 Turn AI reconstruction off for a faster edge fill without motion matching.
@@ -53,8 +74,9 @@ Scrub the timeline to check several positions. For AI cleanup, wait for
 "AI preview ready" before judging the repair. Export can also reuse a
 previous repair to reduce flicker, so it can differ from a still preview.
 
-Export MP4 saves a new H.264 file with the original audio. The original
-is never overwritten. AI can take several seconds per frame on CPU.
+For Clean up and Logo, Export MP4 copies the original audio into a new
+H.264 video. The original is never overwritten. AI can take several
+seconds per frame on CPU.
 Cancel export stops AI processing after the current frame.
 
 Use only where you have permission to edit the visible mark. No repair

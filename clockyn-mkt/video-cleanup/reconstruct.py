@@ -206,6 +206,90 @@ def oriented_rgb(frame: av.VideoFrame) -> np.ndarray:
     return np.ascontiguousarray(np.rot90(frame.to_ndarray(format="rgb24"), frame.rotation // 90))
 
 
+def estimate_opacity(samples: np.ndarray) -> np.ndarray | None:
+    """Accept a fixed white overlay only if it explains several different backgrounds."""
+    # A light overlay lifts the dark end of the brightness range at the same pixels.
+    gray = np.stack([cv2.cvtColor(image, cv2.COLOR_RGB2GRAY) for image in samples])
+    low = np.percentile(gray, 10, axis=0).astype(np.float32)
+    rim = np.ones(low.shape, bool)
+    rim[2:-2, 2:-2] = False
+    background = np.median(low[rim])
+    if background > 210:
+        return None
+    alpha = (low - background) / (255 - background)
+    peak = np.percentile(alpha, 98)
+    if not 0.12 < peak < 0.65:
+        return None
+    mask = (alpha > peak / 2).astype(np.uint8)
+    core = cv2.erode(mask, np.ones((3, 3), np.uint8)) != 0
+    outline = cv2.dilate(mask, np.ones((3, 3), np.uint8)) != 0
+    ring = (cv2.dilate(mask, np.ones((11, 11), np.uint8)) != 0) & ~outline
+    if core.sum() < 12 or ring.sum() < 12:
+        return None
+    opacity = np.median(alpha[core])
+    if not 0.12 < opacity < 0.65 or alpha[core].std() > 0.04 or alpha[ring].std() > 0.04:
+        return None
+    outside = np.median(samples[:, ring], axis=1)
+    inside = np.median(samples[:, core], axis=1)
+    predicted = outside * (1 - opacity) + 255 * opacity
+    consistent = np.max(np.abs(inside - predicted), axis=1) < 15
+    if outside.mean(axis=1).std() < 12 or consistent.mean() < 0.8:
+        return None
+    alpha[~outline | (alpha < opacity * 0.05)] = 0
+    alpha[core | (alpha > opacity * 0.93)] = opacity
+    return alpha
+
+
+@lru_cache(maxsize=8)
+def light_overlay(clip: "Clip", region: "Region", _mtime_ns: int) -> np.ndarray | None:
+    """Sample the selected interval once for both scrubbing and export."""
+    duration = (region.end if region.end is not None else clip.duration) - region.start
+    count = min(48, int(duration * clip.fps))
+    if count < 16 or region.width * region.height > 256 * 256:
+        return None
+    samples = []
+    with av.open(str(clip.path)) as source:
+        video = source.streams.video[0]
+        offset = video.start_time or 0
+        step = duration / count
+        frames = source.decode(video)
+        for i in range(count):
+            time = region.start + i * step
+            if (i == 0 and region.start > 0) or (i > 0 and step > 2):
+                source.seek(offset + int(time / video.time_base), stream=video)
+                frames = source.decode(video)
+            for frame in frames:
+                if frame.pts is None:
+                    raise ValueError("Cannot analyze a video frame without a timestamp.")
+                seconds = float((frame.pts - offset) * video.time_base)
+                if region.end is not None and seconds >= region.end:
+                    break
+                if seconds + 0.5 / clip.fps < time or seconds < region.start:
+                    continue
+                rgb = oriented_rgb(frame)
+                x, y = region.x, region.y
+                samples.append(rgb[y:y+region.height, x:x+region.width].copy())
+                break
+            if len(samples) == i:
+                break
+    return estimate_opacity(np.stack(samples)) if len(samples) >= 16 else None
+
+
+def unblend(patch: np.ndarray, alpha: np.ndarray) -> None:
+    # Invert the original blend instead of synthesizing moving detail. Chroma has
+    # softer edges than luma in subsampled MP4s.
+    luma = cv2.cvtColor(patch, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    chroma = patch - luma[:, :, None]
+    color_alpha = cv2.GaussianBlur(alpha, (5, 5), 0.9)
+    restored = (luma - 255 * alpha) / (1 - alpha)
+    rgb = restored[:, :, None] + chroma / (1 - color_alpha[:, :, None])
+    patch[:] = rgb.round().clip(0, 255).astype(np.uint8)
+    # Suppress compression ringing only on the narrow contour, not the whole box.
+    mask = (alpha > alpha.max() / 2).astype(np.uint8)
+    edge = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((5, 5), np.uint8)) != 0
+    patch[edge] = cv2.bilateralFilter(patch, 9, 35, 2.4)[edge]
+
+
 def nearby(samples: Iterable[tuple[int, float, np.ndarray]], time: float) -> Iterator[np.ndarray]:
     # Try wide displacements for coverage, then closer matches for precision.
     originals = [rgb for _, seconds, rgb in samples if abs(seconds - time) <= 1]
@@ -237,7 +321,8 @@ def repaired_frames(frames: Iterable[av.VideoFrame], video: av.VideoStream, clip
     # Never borrow from another box timing range or an already edited frame.
     for active, group in groupby(samples(), key=lambda item: tuple(r for r in regions if r.active(item[1]))):
         engine = Reconstruction()
-        lookahead = radius if active else 0
+        alpha = light_overlay(clip, active[0], clip.path.stat().st_mtime_ns) if len(active) == 1 else None
+        lookahead = radius if active and alpha is None else 0
         past: deque[tuple[int, float, np.ndarray]] = deque(maxlen=lookahead)
         future = deque(islice(group, lookahead + 1))
         while future:
@@ -246,7 +331,10 @@ def repaired_frames(frames: Iterable[av.VideoFrame], video: av.VideoStream, clip
                 if progress:
                     progress(seconds / clip.duration)
                 rgb = original
-                if active:
+                if alpha is not None:
+                    r = active[0]
+                    unblend(rgb[r.y:r.y+r.height, r.x:r.x+r.width], alpha)
+                elif active:
                     references = [*nearby(reversed(past), seconds), *nearby(future, seconds)]
                     rgb = original.copy()
                     engine.repair(rgb, active, references)

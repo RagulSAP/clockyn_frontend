@@ -1,17 +1,19 @@
-"""Local video cleanup and logo editor."""
+"""Local video cleanup, branding and merging."""
 
 import math
 import subprocess
 import tempfile
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from threading import Event
 from tkinter import filedialog, messagebox
 
+import av
 import customtkinter as ctk
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageTk
@@ -36,6 +38,33 @@ class Clip:
         if min(width, height) < 8 or meta["duration"] <= 0 or meta["fps"] <= 0:
             raise ValueError("Cannot determine the video size, duration or frame rate.")
         return cls(path, width, height, meta["duration"], meta["fps"])
+
+
+@dataclass(frozen=True)
+class MergeClip(Clip):
+    has_audio: bool
+
+    @property
+    def output_size(self) -> tuple[int, int]:
+        return self.width + self.width % 2, self.height + self.height % 2
+
+    @classmethod
+    def open(cls, path: Path) -> "MergeClip":
+        with av.open(str(path)) as source:
+            if not source.streams.video:
+                raise ValueError("No video stream found.")
+            video = source.streams.video[0]
+            frame = next(source.decode(video))
+            if frame.rotation % 90:
+                raise ValueError("Only right-angle rotations are supported.")
+            width, height = frame.width, frame.height
+            if frame.rotation % 180:
+                width, height = height, width
+            # Container duration can include extra AAC samples past the final video frame.
+            if not video.duration or video.duration < 0 or not video.time_base or not video.average_rate:
+                raise ValueError("Cannot determine the video duration or frame rate.")
+            duration = float(video.duration * video.time_base)
+            return cls(path, width, height, duration, float(video.average_rate), bool(source.streams.audio))
 
 
 @dataclass(frozen=True)
@@ -105,22 +134,66 @@ def preview(clip: Clip, display: tuple[int, int], time: float, regions: list[Reg
     return image
 
 
-def export(clip: Clip, regions: list[Region], output: Path, *, ai: bool = False,
-           progress: Callable[[float], None] | None = None, logo: Logo | None = None) -> None:
-    if not regions and not logo:
-        raise ValueError("Select a cleanup area or add a logo first.")
+@contextmanager
+def new_mp4(output: Path) -> Generator[Path, None, None]:
     if output.exists():
         raise FileExistsError("Choose a new filename. Existing files will not be replaced.")
     if output.suffix.lower() != ".mp4":
         raise ValueError("Use an .mp4 filename.")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         encoded = Path(tmp) / "output.mp4"
+        yield encoded
+        if output.exists():
+            raise FileExistsError("Output already exists. Choose a different filename.")
+        encoded.rename(output)
+
+
+def merge(clips: list[MergeClip], output: Path) -> None:
+    if len(clips) < 2:
+        raise ValueError("Add at least two videos to merge.")
+    first = clips[0]
+    width, height = first.output_size
+    rate = Fraction(first.fps).limit_denominator(1001)
+    audio = any(clip.has_audio for clip in clips)
+    inputs, graph, streams = [], [], []
+    for index, clip in enumerate(clips):
+        inputs.extend(["-threads", "2", "-i", str(clip.path)])
+        frames = max(1, round(clip.duration * rate))
+        graph.append(
+            f"[{index}:v:0]setpts=PTS-STARTPTS,fps={rate}:eof_action=pass,"
+            f"trim=end_frame={frames},scale={width}:{height}:force_original_aspect_ratio=decrease:"
+            f"force_divisible_by=2:flags=lanczos,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,"
+            f"setsar=1,format=yuv420p[v{index}]")
+        streams.append(f"[v{index}]")
+        if audio:
+            # Trim or pad each segment independently so a short or missing track cannot shift the next one.
+            samples = round(frames * 48000 / rate)
+            sound = (f"[{index}:a:0]aresample=48000:async=1:first_pts=0,apad"
+                     if clip.has_audio else "anullsrc=r=48000:cl=stereo")
+            graph.append(f"{sound},atrim=end_sample={samples},asetpts=PTS-STARTPTS,"
+                         f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{index}]")
+            streams.append(f"[a{index}]")
+    outputs = "[video][audio]" if audio else "[video]"
+    graph.append(f"{''.join(streams)}concat=n={len(clips)}:v=1:a={int(audio)}{outputs}")
+    sound_args = ["-map", "[audio]", "-c:a", "aac", "-b:a", "192k"] if audio else ["-an"]
+    with new_mp4(output) as encoded:
+        run_ffmpeg([
+            *inputs, "-filter_complex", ";".join(graph), "-map", "[video]", *sound_args,
+            "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-movflags", "+faststart", str(encoded),
+        ])
+
+
+def export(clip: Clip, regions: list[Region], output: Path, *, ai: bool = False,
+           progress: Callable[[float], None] | None = None, logo: Logo | None = None) -> None:
+    if not regions and not logo:
+        raise ValueError("Select a cleanup area or add a logo first.")
+    with new_mp4(output) as encoded:
         if ai and regions:
             reconstruct.render(clip, regions, encoded, progress, logo)
         else:
             video = ["-map", "0:v:0", "-vf", filters(regions)]
             if logo:
-                png = Path(tmp) / "logo.png"
+                png = encoded.with_name("logo.png")
                 logo.image.save(png)
                 # Blend after cleanup, in RGB so odd pixel coordinates stay exact.
                 graph = (f"[0:v:0]{filters(regions)}[base];[base][1:v:0]"
@@ -131,9 +204,6 @@ def export(clip: Clip, regions: list[Region], output: Path, *, ai: bool = False,
                 "-c:v", "libx264", "-crf", "17", "-preset", "fast",
                 "-c:a", "copy", "-movflags", "+faststart", str(encoded),
             ])
-        if output.exists():
-            raise FileExistsError("Output already exists. Choose a different filename.")
-        encoded.rename(output)
 
 
 BG = "#0d1018"
@@ -194,6 +264,10 @@ class Editor:
         root.minsize(920, 640)
         root.geometry(f"{min(1240, root.winfo_screenwidth()-80)}x{min(840, root.winfo_screenheight()-110)}")
         self.clip: Clip | None = None
+        self.merging = False
+        self.merge_clips: list[MergeClip] = []
+        self.merge_index = 0
+        self.edit_time = 0.0
         self.regions: list[Region] = []
         self.logo: Logo | None = None
         self.logo_source: Image.Image | None = None
@@ -268,9 +342,12 @@ class Editor:
         self.empty = ctk.CTkFrame(self.stage, fg_color=STAGE, bg_color=STAGE)
         self.empty.place(relx=0.5, rely=0.5, anchor="center")
         ctk.CTkLabel(self.empty, text="", image=poster()).pack(pady=(0, 12))
-        caption(self.empty, "Start with a video", color=TEXT, font=("Segoe UI Semibold", 24)).pack()
-        caption(self.empty, "Clean up a mark, add your logo, or do both.").pack(pady=(5, 20))
-        action(self.empty, "Choose an MP4", self.open, primary=True, width=176).pack()
+        self.empty_title = caption(self.empty, "Start with a video", color=TEXT, font=("Segoe UI Semibold", 24))
+        self.empty_title.pack()
+        self.empty_hint = caption(self.empty, "Clean up a mark, add your logo, or do both.")
+        self.empty_hint.pack(pady=(5, 20))
+        self.choose_button = action(self.empty, "Choose an MP4", self.open, primary=True, width=176)
+        self.choose_button.pack()
         self.canvas = tk.Canvas(self.stage, highlightthickness=0, bg=STAGE, cursor="crosshair")
         self.canvas.place(relx=0.5, rely=0.5, anchor="center", width=1, height=1)
         self.canvas.bind("<ButtonPress-1>", self.press)
@@ -285,16 +362,51 @@ class Editor:
         caption(panel, "Editing tools", font=("Segoe UI Semibold", 19), color=TEXT).pack(
             anchor="w", padx=20, pady=(18, 14))
         self.tool = ctk.CTkSegmentedButton(
-            panel, values=["Clean up", "Logo"], height=40, width=278, corner_radius=10, font=BOLD,
+            panel, values=["Clean up", "Logo", "Merge"], height=40, width=278, corner_radius=10, font=BOLD,
             fg_color=BG, unselected_color=BG, unselected_hover_color=BUTTON, selected_color="#146555",
             selected_hover_color="#197764", text_color=TEXT, command=self.change_tool)
         self.tool.pack(fill="x", padx=20)
         self.tool.set("Clean up")
         self.cleanup_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.logo_panel = ctk.CTkFrame(panel, fg_color="transparent")
+        self.merge_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.build_cleanup_panel(self.cleanup_panel)
         self.build_logo_panel(self.logo_panel)
+        self.build_merge_panel(self.merge_panel)
         self.cleanup_panel.pack(fill="x", padx=20, pady=18)
+
+    def build_merge_panel(self, panel: ctk.CTkFrame) -> None:
+        title = ctk.CTkFrame(panel, fg_color="transparent")
+        title.pack(fill="x")
+        caption(title, "Merge videos", color=TEXT, font=("Segoe UI Semibold", 17)).pack(side="left")
+        self.clear_button = ctk.CTkButton(title, text="Clear all", width=72, height=26, fg_color="transparent",
+                                         hover_color=BUTTON, text_color=MUTED, command=self.clear_clips)
+        self.clear_button.pack(side="right")
+        caption(panel, "Select a clip to preview. Videos play in order from top to bottom.").pack(
+            anchor="w", pady=(4, 12))
+        caption(panel, "First clip sets the output size and fps. Other clips fit without cropping.").pack(
+            side="bottom", anchor="w", pady=(3, 0))
+        self.merge_format = caption(panel, "Output: MP4", color=MINT, font=BOLD)
+        self.merge_format.pack(side="bottom", anchor="w", pady=(14, 0))
+        row = ctk.CTkFrame(panel, fg_color="transparent")
+        row.pack(side="bottom", fill="x", pady=(10, 0))
+        self.up_button = action(row, "Move up", lambda: self.move_clip(-1), width=84)
+        self.up_button.pack(side="left")
+        self.down_button = action(row, "Move down", lambda: self.move_clip(1), width=96)
+        self.down_button.pack(side="left", padx=7)
+        self.remove_clip_button = action(row, "Remove", self.remove_clip, width=82)
+        self.remove_clip_button.configure(text_color="#ffacb7")
+        self.remove_clip_button.pack(side="right")
+        box = ctk.CTkFrame(panel, fg_color=BG, corner_radius=12)
+        box.pack(fill="both", expand=True)
+        self.clip_list = tk.Listbox(box, height=3, width=1, bg=BG, fg=TEXT, font=("Consolas", -14),
+                                    highlightthickness=0, borderwidth=0, activestyle="none", exportselection=False,
+                                    selectbackground="#146555", selectforeground=TEXT, selectborderwidth=1)
+        scroll = ctk.CTkScrollbar(box, command=self.clip_list.yview, width=12)
+        scroll.pack(side="right", fill="y", pady=8, padx=(0, 4))
+        self.clip_list.configure(yscrollcommand=scroll.set)
+        self.clip_list.pack(fill="both", expand=True, padx=(8, 0), pady=8)
+        self.clip_list.bind("<<ListboxSelect>>", self.select_clip)
 
     def build_cleanup_panel(self, panel: ctk.CTkFrame) -> None:
         caption(panel, "Remove a mark", color=TEXT, font=("Segoe UI Semibold", 17)).pack(anchor="w")
@@ -363,6 +475,9 @@ class Editor:
         return label, slider
 
     def open(self) -> None:
+        if self.merging:
+            self.add_clips()
+            return
         path = filedialog.askopenfilename(filetypes=[("MP4 video", "*.mp4")])
         if not path:
             return
@@ -380,13 +495,90 @@ class Editor:
         self.start.insert(0, "0")
         self.end.delete(0, "end")
         self.show_result.set(False)
+        self.show_clip()
+
+    @property
+    def current_clip(self) -> Clip | None:
+        if self.merging:
+            return self.merge_clips[self.merge_index] if self.merge_clips else None
+        return self.clip
+
+    def show_clip(self, position: float = 0) -> None:
+        self.cancel_preview()
+        clip = self.current_clip
+        if not clip:
+            self.root.title("Clockyn Video Studio")
+            self.file_label.configure(text="Video preview")
+            self.metadata.configure(text="")
+            self.slider.set(0)
+            self.clock.set("0.00 / 0.00 s")
+            self.canvas.delete("all")
+            self.canvas.place_configure(width=1, height=1)
+            self.empty.place(relx=0.5, rely=0.5, anchor="center")
+            self.status.set("Add at least two MP4s. Your original files stay untouched." if self.merging
+                            else "Local processing. Your original video stays untouched.")
+            return
         self.empty.place_forget()
         self.root.title(f"Clockyn Video Studio | {clip.path.name}")
-        self.file_label.configure(text=self.short_name(clip.path))
+        prefix = f"Clip {self.merge_index + 1}   /   " if self.merging else ""
+        self.file_label.configure(text=prefix + self.short_name(clip.path))
         self.metadata.configure(text=f"{clip.width} x {clip.height}  /  {clip.fps:g} fps")
         self.slider.configure(to=max(0.001, clip.duration - 1 / clip.fps))
-        self.slider.set(0)
+        self.slider.set(position)
         self.fit_stage()
+
+    def add_clips(self) -> None:
+        paths = filedialog.askopenfilenames(title="Add videos to merge", filetypes=[("MP4 videos", "*.mp4")])
+        if not paths:
+            return
+        added = []
+        for path in paths:
+            try:
+                added.append(MergeClip.open(Path(path)))
+            except (OSError, ValueError, RuntimeError, StopIteration, av.error.FFmpegError) as exc:
+                messagebox.showerror("No clips added", f"{Path(path).name}: {str(exc) or 'No video frames found.'}")
+                return
+        self.merge_index = len(self.merge_clips)
+        self.merge_clips.extend(added)
+        self.refresh_clips()
+
+    def refresh_clips(self) -> None:
+        self.clip_list.delete(0, "end")
+        for i, clip in enumerate(self.merge_clips, 1):
+            name = clip.path.stem
+            if len(name) > 17:
+                name = f"{name[:7]}...{name[-7:]}"
+            self.clip_list.insert("end", f"{i:02}  {name:<17}  {clip.duration:5.1f}s")
+        if self.merge_clips:
+            self.clip_list.selection_set(self.merge_index)
+            self.clip_list.activate(self.merge_index)
+            self.clip_list.see(self.merge_index)
+        self.sync_controls()
+        self.show_clip()
+
+    def select_clip(self, _event: tk.Event) -> None:
+        selected = self.clip_list.curselection()
+        if selected and not self.saving and selected[0] != self.merge_index:
+            self.merge_index = selected[0]
+            self.sync_controls()
+            self.show_clip()
+
+    def move_clip(self, offset: int) -> None:
+        target = self.merge_index + offset
+        if 0 <= target < len(self.merge_clips):
+            self.merge_clips.insert(target, self.merge_clips.pop(self.merge_index))
+            self.merge_index = target
+            self.refresh_clips()
+
+    def remove_clip(self) -> None:
+        self.merge_clips.pop(self.merge_index)
+        self.merge_index = min(self.merge_index, max(0, len(self.merge_clips) - 1))
+        self.refresh_clips()
+
+    def clear_clips(self) -> None:
+        self.merge_clips.clear()
+        self.merge_index = 0
+        self.refresh_clips()
 
     @staticmethod
     def short_name(path: Path) -> str:
@@ -399,26 +591,49 @@ class Editor:
 
     def fit_stage(self) -> None:
         self.resize_job = None
-        if not self.clip or self.saving:
+        clip = self.current_clip
+        if not clip or self.saving:
             return
-        clip = self.clip
+        if self.merging:
+            width, height = self.merge_clips[0].output_size
+        else:
+            width, height = clip.width, clip.height
         w, h = self.stage.winfo_width(), self.stage.winfo_height()
-        ratio = min(max(1, w - 24) / clip.width, max(1, h - 24) / clip.height)
-        self.display = max(1, round(clip.width * ratio)), max(1, round(clip.height * ratio))
+        ratio = min(max(1, w - 24) / width, max(1, h - 24) / height)
+        self.display = max(1, round(width * ratio)), max(1, round(height * ratio))
         self.canvas.place_configure(width=self.display[0], height=self.display[1])
         self.logo_photo = None
         self.redraw()
 
     def sync_controls(self) -> None:
+        state = "disabled" if self.saving else "normal"
+        self.open_button.configure(state=state, text="Add MP4s" if self.merging else "Open MP4")
+        self.tool.configure(state=state)
+        self.slider.configure(state=state if self.current_clip else "disabled")
+        if self.merging:
+            count = len(self.merge_clips)
+            total = sum(clip.duration for clip in self.merge_clips)
+            self.summary.configure(text=f"{count} {'clip' if count == 1 else 'clips'}  /  {total:.2f} s")
+            if count:
+                first = self.merge_clips[0]
+                width, height = first.output_size
+                self.merge_format.configure(text=f"MP4   /   {width} x {height}   /   {first.fps:g} fps")
+            else:
+                self.merge_format.configure(text="Output: MP4")
+            self.clip_list.configure(state=state)
+            self.up_button.configure(state=state if self.merge_index > 0 else "disabled")
+            self.down_button.configure(state=state if self.merge_index + 1 < count else "disabled")
+            self.remove_clip_button.configure(state=state if count else "disabled")
+            self.clear_button.configure(state=state if count else "disabled")
+            self.save_button.configure(text="Merge MP4", state=state if count >= 2 else "disabled")
+            return
         enabled = self.clip is not None and not self.saving
         count = len(self.regions)
         areas = f"{count} cleanup {'box' if count == 1 else 'boxes'}"
         self.box_label.configure(text=areas if count else "No boxes yet")
         layers = ([areas] if count else []) + (["Logo"] if self.logo else [])
         self.summary.configure(text="  +  ".join(layers) or "No edits")
-        self.open_button.configure(state="disabled" if self.saving else "normal")
-        self.tool.configure(state="disabled" if self.saving else "normal")
-        for widget in (self.ai_toggle, self.preview_toggle, self.slider, self.start, self.end,
+        for widget in (self.ai_toggle, self.preview_toggle, self.start, self.end,
                        self.load_button, self.icon_button):
             widget.configure(state="normal" if enabled else "disabled")
         for widget in (self.size_slider, self.opacity_slider, self.center_button, self.remove_button):
@@ -432,11 +647,28 @@ class Editor:
     def change_tool(self, name: str) -> None:
         self.origin = None
         self.canvas.delete("drag")
-        self.cleanup_panel.pack_forget()
-        self.logo_panel.pack_forget()
-        panel = self.logo_panel if name == "Logo" else self.cleanup_panel
-        panel.pack(fill="x", padx=20, pady=18)
+        panels = {"Clean up": self.cleanup_panel, "Logo": self.logo_panel, "Merge": self.merge_panel}
+        for panel in panels.values():
+            panel.pack_forget()
+        was_merging = self.merging
+        self.merging = name == "Merge"
+        panels[name].pack(fill="both" if self.merging else "x", expand=self.merging, padx=20, pady=18)
         self.canvas.configure(cursor="fleur" if name == "Logo" else "crosshair")
+        if was_merging != self.merging:
+            if self.merging:
+                self.edit_time = self.time.get()
+                self.preview_toggle.pack_forget()
+                self.canvas.configure(cursor="arrow", bg="black")
+            else:
+                self.preview_toggle.pack(side="right", before=self.file_label)
+                self.canvas.configure(bg=STAGE)
+            self.empty_title.configure(text="Merge your videos" if self.merging else "Start with a video")
+            self.empty_hint.configure(text="Choose two or more MP4s to combine." if self.merging
+                                      else "Clean up a mark, add your logo, or do both.")
+            self.choose_button.configure(text="Add MP4s" if self.merging else "Choose an MP4")
+            self.sync_controls()
+            self.show_clip(0 if self.merging else self.edit_time)
+            return
         self.draw_logo()
         self.hint()
 
@@ -527,7 +759,7 @@ class Editor:
 
     def draw_logo(self) -> None:
         self.canvas.delete("logo")
-        if not self.logo or not self.clip:
+        if self.merging or not self.logo or not self.clip:
             return
         sx, sy = self.display[0] / self.clip.width, self.display[1] / self.clip.height
         image = self.logo.image
@@ -541,46 +773,61 @@ class Editor:
             self.canvas.create_rectangle(x, y, x+w-1, y+h-1, outline=VIOLET, dash=(5, 3), tags="logo")
 
     def seek(self, value: float) -> None:
-        if self.clip:
-            self.clock.set(f"{float(value):.2f} / {self.clip.duration:g} s")
+        clip = self.current_clip
+        if clip:
+            self.clock.set(f"{float(value):.2f} / {clip.duration:g} s")
             if self.pending:
                 self.root.after_cancel(self.pending)
             self.pending = self.root.after(140, self.redraw)
 
-    def redraw(self) -> None:
+    def cancel_preview(self) -> None:
         if self.pending:
             self.root.after_cancel(self.pending)
             self.pending = None
         if self.preview_task:
             self.preview_task.cancel()
             self.preview_task = None
-        clip = self.clip
+
+    def redraw(self) -> None:
+        self.cancel_preview()
+        clip = self.current_clip
         if not clip or self.saving:
             return
         self.canvas.delete("all")
         current = self.time.get()
         self.clock.set(f"{current:.2f} / {clip.duration:g} s")
-        active = [r for r in self.regions if r.active(current)]
-        ai_preview = self.ai.get() and self.show_result.get() and bool(self.regions)
-        quick = self.regions if self.show_result.get() and not self.ai.get() else []
+        edits = not self.merging and self.show_result.get()
+        ai_preview = self.ai.get() and edits and bool(self.regions)
+        quick = self.regions if edits and not self.ai.get() else []
+        size = self.display
+        if self.merging:
+            scale = min(size[0] / clip.width, size[1] / clip.height)
+            size = max(1, round(clip.width * scale)), max(1, round(clip.height * scale))
         try:
-            data = (preview if quick else reconstruct.preview)(clip, self.display, current, quick)
+            data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
             self.photo = tk.PhotoImage(data=data)
         except (OSError, RuntimeError, ValueError, tk.TclError) as exc:
             self.status.set(f"Preview failed: {exc}")
             return
-        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        self.canvas.create_image((self.display[0] - size[0]) // 2, (self.display[1] - size[1]) // 2,
+                                 anchor="nw", image=self.photo)
+        if self.merging:
+            self.status.set("Add another MP4 to merge." if len(self.merge_clips) < 2 else
+                            "Previewing the selected clip. Merge MP4 saves the full list as a new video.")
+            return
         if ai_preview:
             self.draw_logo()
-            self.status.set("Matching nearby frames and repairing gaps..." if reconstruct.MODEL.exists()
-                            else "Matching nearby frames. LaMa (208 MB) downloads only if needed.")
+            self.status.set("Checking transparency and matching nearby frames..." if reconstruct.MODEL.exists()
+                            else "Checking the mark. LaMa (208 MB) downloads only if needed.")
             self.preview_task = self.worker.submit(reconstruct.preview, clip, self.display, current,
                                                    self.regions.copy())
             self.root.after(100, self.finish_preview, self.preview_task)
             return
         if not self.show_result.get():
             sx, sy = self.display[0] / clip.width, self.display[1] / clip.height
-            for r in active:
+            for r in self.regions:
+                if not r.active(current):
+                    continue
                 self.canvas.create_rectangle(r.x*sx, r.y*sy, (r.x+r.width)*sx, (r.y+r.height)*sy,
                                              outline="#25e5ce", width=2)
         self.draw_logo()
@@ -603,7 +850,7 @@ class Editor:
         self.status.set("AI preview ready. Scrub the timeline to check the repair as the background moves.")
 
     def press(self, event: tk.Event) -> None:
-        if not self.clip or self.saving:
+        if self.merging or not self.clip or self.saving:
             return
         if self.tool.get() == "Logo":
             if not self.logo:
@@ -659,24 +906,33 @@ class Editor:
             self.cancel.set()
             self.save_button.configure(state="disabled")
             return
-        if not self.clip or not (self.regions or self.logo):
-            return
-        suffix = "branded" if self.logo else "clean"
+        if self.merging:
+            if len(self.merge_clips) < 2:
+                return
+            first = self.merge_clips[0]
+            suffix = "merged"
+        else:
+            if not self.clip or not (self.regions or self.logo):
+                return
+            first = self.clip
+            suffix = "branded" if self.logo else "clean"
         path = filedialog.asksaveasfilename(
-            initialdir=str(self.clip.path.parent), initialfile=f"{self.clip.path.stem}-{suffix}.mp4",
+            initialdir=str(first.path.parent), initialfile=f"{first.path.stem}-{suffix}.mp4",
             defaultextension=".mp4", filetypes=[("MP4 video", "*.mp4")], confirmoverwrite=False,
         )
         if not path:
             return
-        if self.preview_task:
-            self.preview_task.cancel()
-            self.preview_task = None
+        self.cancel_preview()
         self.cancel.clear()
         self.progress = 0.0
         self.set_saving(True)
-        self.status.set("Exporting a new MP4. Keep this window open...")
-        task = self.worker.submit(export, self.clip, self.regions.copy(), Path(path),
-                                  ai=self.ai.get(), progress=self.report_progress, logo=self.logo)
+        if self.merging:
+            self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")
+            task = self.worker.submit(merge, self.merge_clips.copy(), Path(path))
+        else:
+            self.status.set("Exporting a new MP4. Keep this window open...")
+            task = self.worker.submit(export, first, self.regions.copy(), Path(path),
+                                      ai=self.ai.get(), progress=self.report_progress, logo=self.logo)
         self.root.after(150, self.finish, task, path)
 
     def set_saving(self, saving: bool) -> None:
@@ -686,7 +942,7 @@ class Editor:
         if saving:
             self.progress_bar.place(relx=0, rely=1, relwidth=1, anchor="sw")
             self.progress_bar.set(0)
-            if not (self.ai.get() and self.regions):
+            if self.merging or not (self.ai.get() and self.regions):
                 self.progress_bar.configure(mode="indeterminate")
                 self.progress_bar.start()
         else:
@@ -703,7 +959,7 @@ class Editor:
         if not task.done():
             if self.cancel.is_set():
                 self.status.set("Cancelling after the current frame...")
-            elif self.ai.get() and self.regions:
+            elif not self.merging and self.ai.get() and self.regions:
                 self.progress_bar.set(self.progress)
                 self.status.set(f"Reconstructing video: {self.progress:.1%}. Keep this window open."
                                 if reconstruct.MODEL.exists() else

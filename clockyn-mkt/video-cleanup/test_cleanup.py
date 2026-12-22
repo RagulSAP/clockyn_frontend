@@ -8,11 +8,64 @@ import numpy as np
 from PIL import Image
 
 import reconstruct
-from cleanup import Clip, Region, export, preview, run_ffmpeg, selection
+from cleanup import Clip, MergeClip, Region, export, merge, preview, run_ffmpeg, selection
 from logo import Logo, load_image
 
 
 class CleanupTests(unittest.TestCase):
+    def test_merge_preserves_order_and_audio_timing_across_mixed_clips(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            clips = []
+            for color, size, fps, tone in [
+                ("red", "160x90", 24, "440:duration=0.5"),
+                ("lime", "90x160", 30, None),
+                ("blue", "320x180", 25, "880:duration=1.2"),
+            ]:
+                path = folder / f"{color} clip.mp4"
+                args = ["-f", "lavfi", "-i", f"color={color}:s={size}:r={fps}:d=1"]
+                if tone:
+                    args.extend(["-f", "lavfi", "-i", f"sine=frequency={tone}", "-c:a", "aac"])
+                run_ffmpeg([*args, "-c:v", "libx264", str(path)])
+                clips.append(MergeClip.open(path))
+
+            output = folder / "merged.mp4"
+            merge(clips, output)
+            result = MergeClip.open(output)
+            self.assertEqual((result.width, result.height, result.fps, result.duration), (160, 90, 24, 3))
+            raw = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            frames = np.frombuffer(raw, np.uint8).reshape(72, 90, 160, 3)
+            expected = np.repeat(np.eye(3) * 255, 24, axis=0)
+            np.testing.assert_allclose(frames[:, 45, 80], expected, atol=6)
+            self.assertLess(frames[24:48, 45, 10].max(), 6)  # Portrait clip has side padding.
+
+            raw = run_ffmpeg(["-i", str(output), "-vn", "-ar", "48000", "-ac", "1", "-f", "f32le", "-"])
+            sound = np.frombuffer(raw, np.float32)
+            self.assertLess(np.abs(sound[26000:95000]).max(), 0.001)
+            for start, frequency in [(0, 440), (96000, 880)]:
+                spectrum = np.abs(np.fft.rfft(sound[start+2400:start+14400]))
+                self.assertEqual(spectrum.argmax() * 4, frequency)
+
+    def test_merge_keeps_short_silent_clip_and_protects_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            clips = []
+            for color, fps, count in [("red", 24, 12), ("blue", 60, 1)]:
+                path = folder / f"{color}.mp4"
+                run_ffmpeg(["-f", "lavfi", "-i", f"color={color}:s=96x160:r={fps}",
+                            "-frames:v", str(count), "-c:v", "libx264", str(path)])
+                clips.append(MergeClip.open(path))
+            output = folder / "silent.mp4"
+            with self.assertRaises(ValueError):
+                merge(clips[:1], output)
+            with self.assertRaises(FileExistsError):
+                merge(clips, clips[0].path)
+            merge(clips, output)
+            self.assertFalse(MergeClip.open(output).has_audio)
+            raw = run_ffmpeg(["-i", str(output), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            frames = np.frombuffer(raw, np.uint8).reshape(13, 160, 96, 3)
+            np.testing.assert_allclose(frames[-1, 80, 48], [0, 0, 255], atol=6)
+
     def test_logo_only_and_combined_exports_keep_alpha_audio_and_timing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -67,6 +120,44 @@ class CleanupTests(unittest.TestCase):
         self.assertIsNotNone(repair)
         self.assertLess(cv2.absdiff(repair, shifted)[mask > 0].mean(), 2)
         self.assertIsNone(reconstruct.align(anchor, 255 - anchor, mask))
+
+    def test_translucent_mark_preserves_moving_detail_in_preview_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, output = folder / "marked.mp4", folder / "clean.mp4"
+            y, x = np.ogrid[:96, :128]
+            disk = (x - 78)**2 + (y - 54)**2 < 16**2
+            expected = []
+            for i in range(36):
+                background = np.full((96, 128), 30 + (i * 17) % 140, np.uint8)
+                background[:, 38+2*i:44+2*i] += 65
+                expected.append(background)
+                marked = background.copy()
+                marked[disk] = np.round(0.7 * background[disk] + 0.3 * 255)
+                Image.fromarray(marked).save(folder / f"{i}.png")
+            run_ffmpeg([
+                "-framerate", "24", "-i", str(folder / "%d.png"), "-pix_fmt", "yuv420p",
+                "-c:v", "libx264", "-crf", "10", str(source),
+            ])
+            clip = Clip.open(source)
+            regions = [Region(57, 33, 42, 42, 0, None)]
+            with patch("reconstruct.inpaint", side_effect=AssertionError("Detail should not be synthesized")):
+                data = reconstruct.preview(clip, (128, 96), 19 / 24, regions)
+                still = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+                self.assertGreater(int(still[54, 78]) - int(still[54, 70]), 58)
+                export(clip, regions, output, ai=True)
+            raw = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "gray", "-f", "rawvideo", "-"])
+            frames = np.frombuffer(raw, np.uint8).reshape(36, 96, 128)
+            error = np.abs(frames - np.asarray(expected, dtype=float))[:, disk]
+            self.assertLess(error.mean(axis=1).max(), 5)
+
+    def test_opaque_or_colored_marks_do_not_trigger_white_overlay_correction(self) -> None:
+        samples = np.empty((24, 36, 36, 3), np.uint8)
+        samples[:] = np.arange(24)[:, None, None, None] * 7 + 24
+        for color in ((110, 110, 110), (180, 90, 90)):
+            with self.subTest(color=color):
+                samples[:, 8:28, 8:28] = color
+                self.assertIsNone(reconstruct.estimate_opacity(samples))
 
     def test_pan_recovers_detail_from_both_directions_in_preview_and_export(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
