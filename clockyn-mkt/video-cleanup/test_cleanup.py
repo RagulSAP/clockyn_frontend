@@ -68,6 +68,54 @@ class CleanupTests(unittest.TestCase):
         self.assertLess(cv2.absdiff(repair, shifted)[mask > 0].mean(), 2)
         self.assertIsNone(reconstruct.align(anchor, 255 - anchor, mask))
 
+    def test_pan_recovers_detail_from_both_directions_in_preview_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "pan.mp4"
+            output = source.with_name("recovered.mp4")
+            texture = np.random.default_rng(14).integers(0, 256, (192, 336), dtype=np.uint8)
+            texture = cv2.GaussianBlur(texture, (3, 3), 0)
+            Image.fromarray(texture).save(source.with_suffix(".png"))
+            run_ffmpeg([
+                "-loop", "1", "-framerate", "24", "-i", str(source.with_suffix(".png")),
+                "-frames:v", "11", "-vf", "crop=288:192:4*n:0,drawbox=202:138:28:18:white:fill",
+                "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "12", str(source),
+            ])
+            clip = Clip.open(source)
+            regions = [Region(200, 136, 32, 22, 0, None)]
+            # The middle frame needs both earlier and later pixels to cover the entire box.
+            expected = np.stack([texture[138:156, 202+4*i:230+4*i] for i in range(11)]).astype(float)
+            with patch("reconstruct.inpaint", side_effect=AssertionError("All pixels are visible elsewhere")):
+                export(clip, regions, output, ai=True)
+                for index in (0, 5, 10):
+                    data = reconstruct.preview(clip, (288, 192), index / 24, regions)
+                    still = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+                    self.assertLess(np.abs(still[138:156, 202:230] - expected[index]).mean(), 5)
+            raw = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "gray", "-f", "rawvideo", "-"])
+            frames = np.frombuffer(raw, np.uint8).reshape(11, 192, 288)
+            error = np.abs(frames[:, 138:156, 202:230] - expected)
+            self.assertLess(error.mean(axis=(1, 2)).max(), 6)
+
+    def test_partial_reveal_excludes_another_mark_and_rejects_a_scene_cut(self) -> None:
+        texture = np.random.default_rng(60).integers(0, 256, (192, 192, 3), dtype=np.uint8)
+        texture = cv2.GaussianBlur(texture, (3, 3), 0)
+        regions = [Region(98, 94, 32, 24, 0, None), Region(71, 94, 16, 24, 0, None)]
+        shifted = np.roll(texture, -20, axis=1)
+        for cut in (False, True):
+            current = texture.copy()
+            reference = 255 - shifted if cut else shifted.copy()
+            for r in regions:
+                box = np.s_[r.y:r.y+r.height, r.x:r.x+r.width]
+                current[box] = reference[box] = 255
+            with self.subTest(cut=cut), patch("reconstruct.inpaint", side_effect=lambda rgb, _: np.zeros_like(rgb)):
+                reconstruct.Reconstruction().repair(current, regions, [reference])
+                # Black indicates fallback. Only the strip between the two marks is a safe source.
+                self.assertFalse(current[94:118, 98:107].any())
+                self.assertFalse(current[94:118, 119:130].any())
+                if cut:
+                    self.assertFalse(current[94:118, 98:130].any())
+                else:
+                    self.assertLess(cv2.absdiff(current, texture)[94:118, 110:115].mean(), 3)
+
     @unittest.skipUnless(reconstruct.MODEL.is_file(), "Run AI preview once to cache LaMa")
     def test_ai_improves_on_edge_fill_for_a_moving_pattern(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

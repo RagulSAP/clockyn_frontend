@@ -2,9 +2,10 @@ Clockyn Video Studio (Windows)
 
 Double-click Start.cmd in File Explorer. The first run needs Python 3.10+
 with Tk and internet access to install the dependencies in a local .venv.
-The first AI cleanup preview or export downloads the LaMa model (208 MB) from
+The first repair that needs AI to fill gaps downloads the LaMa model (208 MB) from
 https://huggingface.co/Carve/LaMa-ONNX (Apache 2.0), verifies its checksum
-and caches it under .models. No video or frames are uploaded. In VS Code,
+and caches it under .models. After setup and caching, cleanup runs offline.
+No API key is needed and no video or frames are uploaded. In VS Code,
 select this folder's .venv\Scripts\python.exe to run cleanup.py directly.
 
 Open the original MP4. Choose Clean up, Logo, or use both. Switching
@@ -34,16 +35,23 @@ If the mark changes corners, set the range BEFORE drawing each box.
 For example: 0 to 4 seconds for the first box, 4 to blank for the next.
 End times are exclusive. Editing times does not change existing boxes.
 
-Uncheck AI reconstruction for the original, much faster edge fill. This
-can leave a soft or streaky patch, especially on patterned backgrounds.
+Leave AI reconstruction on for moving backgrounds. Preview and export
+look up to one second before and after each frame, within the same box
+timing range. The window is smaller for high resolutions or frame rates
+to limit memory use. The editor lines up the surrounding texture and
+copies detail exposed by motion, excluding the marked areas. Only gaps
+without a reliable match need a previous repair or local AI reconstruction.
+Start with the original video, not a previously blurred export.
+
+Turn AI reconstruction off for a faster edge fill without motion matching.
+This can leave a soft or streaky patch on patterned backgrounds.
 
 Preview and export
 ------------------
 Toggle Preview edits to hide the outlines and see the combined result.
 Scrub the timeline to check several positions. For AI cleanup, wait for
-"AI still preview" before judging the repair. Export also tracks repaired
-texture between frames where the surrounding detail matches, so the result
-can differ from individual still previews.
+"AI preview ready" before judging the repair. Export can also reuse a
+previous repair to reduce flicker, so it can differ from a still preview.
 
 Export MP4 saves a new H.264 file with the original audio. The original
 is never overwritten. AI can take several seconds per frame on CPU.

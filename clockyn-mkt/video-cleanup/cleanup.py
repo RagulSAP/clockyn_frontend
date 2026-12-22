@@ -306,7 +306,7 @@ class Editor:
                                        command=self.redraw, progress_color="#159578",
                                        fg_color=HOVER, button_color=TEXT, text_color=TEXT)
         self.ai_toggle.pack(anchor="w", padx=14, pady=(12, 4))
-        caption(method, "Turn off for a faster edge fill.").pack(anchor="w", padx=14, pady=(0, 12))
+        caption(method, "Tracks motion. Off: fast edge fill.").pack(anchor="w", padx=14, pady=(0, 12))
         caption(panel, "New box timing", color=TEXT, font=BOLD).pack(anchor="w", pady=(18, 6))
         row = ctk.CTkFrame(panel, fg_color="transparent")
         row.pack(fill="x")
@@ -572,8 +572,8 @@ class Editor:
         self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
         if ai_preview:
             self.draw_logo()
-            self.status.set("Reconstructing preview..." if reconstruct.MODEL.exists()
-                            else "Downloading and verifying the LaMa model (208 MB)...")
+            self.status.set("Matching nearby frames and repairing gaps..." if reconstruct.MODEL.exists()
+                            else "Matching nearby frames. LaMa (208 MB) downloads only if needed.")
             self.preview_task = self.worker.submit(reconstruct.preview, clip, self.display, current,
                                                    self.regions.copy())
             self.root.after(100, self.finish_preview, self.preview_task)
@@ -600,7 +600,7 @@ class Editor:
         self.photo = tk.PhotoImage(data=task.result())
         self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
         self.draw_logo()
-        self.status.set("AI still preview. Export also aligns the repair across frames to reduce flicker.")
+        self.status.set("AI preview ready. Scrub the timeline to check the repair as the background moves.")
 
     def press(self, event: tk.Event) -> None:
         if not self.clip or self.saving:
@@ -706,7 +706,8 @@ class Editor:
             elif self.ai.get() and self.regions:
                 self.progress_bar.set(self.progress)
                 self.status.set(f"Reconstructing video: {self.progress:.1%}. Keep this window open."
-                                if reconstruct.MODEL.exists() else "Preparing LaMa (208 MB download)...")
+                                if reconstruct.MODEL.exists() else
+                                f"Matching frames: {self.progress:.1%}. LaMa (208 MB) downloads if needed.")
             self.root.after(150, self.finish, task, path)
             return
         self.set_saving(False)
