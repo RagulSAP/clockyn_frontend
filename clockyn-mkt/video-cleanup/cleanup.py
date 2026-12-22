@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from threading import Event
+from time import monotonic
 from tkinter import filedialog, messagebox
 
 import av
@@ -23,6 +24,8 @@ from logo import Logo, load_image
 
 
 SCREEN_LAYER = Path(__file__).resolve().parent / "assets" / "Clockyn-screens-120s.mov"
+TRANSITIONS = ("Straight cut", "Soft dissolve", "Fade through black", "Wipe left")
+PREVIEW_FPS = 30
 
 
 @dataclass(frozen=True)
@@ -151,23 +154,73 @@ def new_mp4(output: Path) -> Generator[Path, None, None]:
         encoded.rename(output)
 
 
-def merge(clips: list[MergeClip], output: Path) -> None:
-    if len(clips) < 2:
-        raise ValueError("Add at least two videos to merge.")
-    first = clips[0]
-    width, height = first.output_size
-    rate = Fraction(first.fps).limit_denominator(1001)
-    audio = any(clip.has_audio for clip in clips)
-    inputs, graph, streams = [], [], []
-    for index, clip in enumerate(clips):
-        inputs.extend(["-threads", "2", "-i", str(clip.path)])
-        frames = max(1, round(clip.duration * rate))
-        graph.append(
+def merge_video_graph(counts: list[int], size: tuple[int, int], rate: Fraction, transition: str) -> list[str]:
+    if transition not in TRANSITIONS:
+        raise ValueError("Choose a transition from the Merge menu.")
+    width, height = size
+    effect = {"Soft dissolve": "fade", "Wipe left": "wipeleft"}.get(transition)
+    # Leave at least one unaltered frame per clip. Very short joins stay straight cuts.
+    half = round(rate / 5) if transition != "Straight cut" else 0
+    joins = [0] + [min(half, (a - 1) // 2, (b - 1) // 2) for a, b in zip(counts, counts[1:])] + [0]
+    graph, segments = [], []
+    elapsed = 0
+    for index, frames in enumerate(counts):
+        before, after = joins[index:index+2]
+        chain = (
             f"[{index}:v:0]setpts=PTS-STARTPTS,fps={rate}:eof_action=pass,"
             f"trim=end_frame={frames},scale={width}:{height}:force_original_aspect_ratio=decrease:"
             f"force_divisible_by=2:flags=lanczos,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,"
-            f"setsar=1,format=yuv420p[v{index}]")
-        streams.append(f"[v{index}]")
+            "setsar=1,format=yuv420p")
+        if transition == "Fade through black":
+            if before:
+                chain += f",fade=t=in:s=0:n={before}"
+            if after:
+                chain += f",fade=t=out:s={frames-after}:n={after}"
+        elif effect and (before or after):
+            # Overlap only added edge frames, never shorten the timeline or move speech.
+            chain += f",tpad=start_mode=clone:stop_mode=clone:start={before}:stop={after}"
+        label = f"[v{index}]"
+        graph.append(chain + label)
+        if effect and before:
+            offset = float((elapsed - before) / rate)
+            duration = float(2 * before / rate)
+            graph.append(f"{segments.pop()}{label}xfade=transition={effect}:duration={duration:.6f}:"
+                         f"offset={offset:.6f}[join{index}]")
+            label = f"[join{index}]"
+        else:
+            elapsed = 0
+        elapsed += frames
+        segments.append(label)
+    graph.append(f"{''.join(segments)}concat=n={len(segments)}:v=1:a=0,format=yuv420p[video]")
+    return graph
+
+
+def join_preview(pair: list[MergeClip], size: tuple[int, int], rate: Fraction, transition: str) -> bytes:
+    counts = [max(1, round(clip.duration * rate)) for clip in pair]
+    window = max(1, round(rate * 0.8))
+    seek = max(0, counts[0] - window) / rate
+    graph = merge_video_graph([min(n, window) for n in counts], size, rate, transition)
+    data = run_ffmpeg([
+        "-ss", f"{float(seek):.6f}", "-i", str(pair[0].path), "-i", str(pair[1].path),
+        "-filter_complex", ";".join(graph), "-map", "[video]", "-r", str(PREVIEW_FPS),
+        "-fps_mode", "cfr", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+    ])
+    if not data:
+        raise ValueError("No video frames available for this join.")
+    return data
+
+
+def merge(clips: list[MergeClip], output: Path, transition: str = "Straight cut") -> None:
+    if len(clips) < 2:
+        raise ValueError("Add at least two videos to merge.")
+    first = clips[0]
+    rate = Fraction(first.fps).limit_denominator(1001)
+    counts = [max(1, round(clip.duration * rate)) for clip in clips]
+    graph = merge_video_graph(counts, first.output_size, rate, transition)
+    inputs = []
+    audio = any(clip.has_audio for clip in clips)
+    for index, (clip, frames) in enumerate(zip(clips, counts)):
+        inputs.extend(["-threads", "2", "-i", str(clip.path)])
         if audio:
             # Trim or pad each segment independently so a short or missing track cannot shift the next one.
             samples = round(frames * 48000 / rate)
@@ -175,9 +228,9 @@ def merge(clips: list[MergeClip], output: Path) -> None:
                      if clip.has_audio else "anullsrc=r=48000:cl=stereo")
             graph.append(f"{sound},atrim=end_sample={samples},asetpts=PTS-STARTPTS,"
                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{index}]")
-            streams.append(f"[a{index}]")
-    outputs = "[video][audio]" if audio else "[video]"
-    graph.append(f"{''.join(streams)}concat=n={len(clips)}:v=1:a={int(audio)}{outputs}")
+    if audio:
+        streams = "".join(f"[a{i}]" for i in range(len(clips)))
+        graph.append(f"{streams}concat=n={len(clips)}:v=0:a=1[audio]")
     sound_args = ["-map", "[audio]", "-c:a", "aac", "-b:a", "192k"] if audio else ["-an"]
     with new_mp4(output) as encoded:
         run_ffmpeg([
@@ -485,12 +538,20 @@ class Editor:
         self.clear_button = ctk.CTkButton(title, text="Clear all", width=72, height=26, fg_color="transparent",
                                          hover_color=BUTTON, text_color=MUTED, command=self.clear_clips)
         self.clear_button.pack(side="right")
-        caption(panel, "Select a clip to preview. Videos play in order from top to bottom.").pack(
-            anchor="w", pady=(4, 12))
-        caption(panel, "First clip sets the output size and fps. Other clips fit without cropping.").pack(
-            side="bottom", anchor="w", pady=(3, 0))
+        caption(panel, "Select a clip to preview its next join.").pack(anchor="w", pady=(4, 8))
         self.merge_format = caption(panel, "Output: MP4", color=MINT, font=BOLD)
-        self.merge_format.pack(side="bottom", anchor="w", pady=(14, 0))
+        self.merge_format.pack(side="bottom", anchor="w", pady=(10, 0))
+        self.join_button = action(panel, "Preview join", self.preview_join)
+        self.join_button.configure(height=34)
+        self.join_button.pack(side="bottom", fill="x", pady=(8, 0))
+        self.transition_menu = ctk.CTkOptionMenu(
+            panel, values=list(TRANSITIONS), height=34, corner_radius=10, font=BOLD,
+            fg_color=BG, button_color=BUTTON, button_hover_color=HOVER, text_color=TEXT,
+            dropdown_fg_color=PANEL, dropdown_hover_color=HOVER, dropdown_text_color=TEXT,
+            command=lambda _: self.redraw())
+        self.transition_menu.pack(side="bottom", fill="x")
+        caption(panel, "Transition for all joins", color=TEXT, font=BOLD).pack(
+            side="bottom", anchor="w", pady=(10, 4))
         row = ctk.CTkFrame(panel, fg_color="transparent")
         row.pack(side="bottom", fill="x", pady=(10, 0))
         self.up_button = action(row, "Move up", lambda: self.move_clip(-1), width=84)
@@ -695,6 +756,53 @@ class Editor:
         self.merge_index = 0
         self.refresh_clips()
 
+    @property
+    def join_index(self) -> int:
+        return min(self.merge_index, len(self.merge_clips) - 2)
+
+    def preview_join(self) -> None:
+        if self.saving or len(self.merge_clips) < 2:
+            return
+        self.cancel_preview()
+        index = self.join_index
+        first = self.merge_clips[0]
+        rate = Fraction(first.fps).limit_denominator(1001)
+        width, height = first.output_size
+        scale = min(1, 640 / max(width, height))
+        size = max(2, 2 * round(width * scale / 2)), max(2, 2 * round(height * scale / 2))
+        self.status.set("Preparing a silent preview of this join...")
+        self.preview_task = self.worker.submit(join_preview, self.merge_clips[index:index+2],
+                                               size, rate, self.transition_menu.get())
+        self.pending = self.root.after(50, self.play_join, size)
+
+    def play_join(self, size: tuple[int, int], start: float | None = None) -> None:
+        task = self.preview_task
+        if not task:
+            return
+        if not task.done():
+            self.pending = self.root.after(50, self.play_join, size)
+            return
+        if error := task.exception():
+            self.cancel_preview()
+            self.status.set(f"Join preview failed: {error}")
+            return
+        if start is None:
+            start = monotonic()
+            self.status.set(f"{self.transition_menu.get()} preview (silent). Export keeps the original timing.")
+            self.clock.set(f"Join {self.join_index+1} to {self.join_index+2}")
+        data = task.result()
+        step = size[0] * size[1] * 3
+        frame = int((monotonic() - start) * PREVIEW_FPS)
+        if frame * step >= len(data):
+            self.redraw()
+            return
+        image = Image.frombytes("RGB", size, data[frame*step:(frame+1)*step])
+        self.canvas.delete("all")
+        self.join_photo = ImageTk.PhotoImage(image.resize(self.display, Image.Resampling.BILINEAR))
+        self.canvas.create_image(0, 0, anchor="nw", image=self.join_photo)
+        delay = max(1, round((start + (frame+1) / PREVIEW_FPS - monotonic()) * 1000))
+        self.pending = self.root.after(delay, self.play_join, size, start)
+
     @staticmethod
     def short_name(path: Path) -> str:
         return path.name if len(path.name) <= 23 else path.stem[:16] + "..." + path.suffix
@@ -747,7 +855,11 @@ class Editor:
             self.down_button.configure(state=state if self.merge_index + 1 < count else "disabled")
             self.remove_clip_button.configure(state=state if count else "disabled")
             self.clear_button.configure(state=state if count else "disabled")
-            self.save_button.configure(text="Merge MP4", state=state if count >= 2 else "disabled")
+            ready = state if count >= 2 else "disabled"
+            self.transition_menu.configure(state=state)
+            pair = f"  {self.join_index+1} to {self.join_index+2}" if count >= 2 else ""
+            self.join_button.configure(text=f"Preview join{pair}", state=ready)
+            self.save_button.configure(text="Merge MP4", state=ready)
             return
         enabled = self.clip is not None and not self.saving
         count = len(self.regions)
@@ -953,7 +1065,7 @@ class Editor:
             return
         if self.merging:
             self.status.set("Add another MP4 to merge." if len(self.merge_clips) < 2 else
-                            "Previewing the selected clip. Merge MP4 saves the full list as a new video.")
+                            "First clip sets size and fps. Transitions keep the full duration and dialogue timing.")
             return
         if ai_preview:
             self.draw_logo()
@@ -1054,6 +1166,8 @@ class Editor:
         elif self.merging:
             if len(self.merge_clips) < 2:
                 return
+            if self.preview_task:
+                self.redraw()
             first = self.merge_clips[0]
             suffix = "merged"
         else:
@@ -1076,7 +1190,7 @@ class Editor:
             task = self.worker.submit(add_screens, first.path, Path(path))
         elif self.merging:
             self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")
-            task = self.worker.submit(merge, self.merge_clips.copy(), Path(path))
+            task = self.worker.submit(merge, self.merge_clips.copy(), Path(path), self.transition_menu.get())
         else:
             self.status.set("Exporting a new MP4. Keep this window open...")
             task = self.worker.submit(export, first, self.regions.copy(), Path(path),

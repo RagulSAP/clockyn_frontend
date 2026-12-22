@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 import reconstruct
-from cleanup import (Clip, MergeClip, Region, add_screens, export, merge, open_screen_video,
+from cleanup import (Clip, MergeClip, Region, add_screens, export, join_preview, merge, open_screen_video,
                      preview, run_ffmpeg, screen_image, selection)
 from logo import Logo, load_image
 
@@ -86,6 +87,38 @@ class CleanupTests(unittest.TestCase):
                 spectrum = np.abs(np.fft.rfft(sound[start+2400:start+14400]))
                 self.assertEqual(spectrum.argmax() * 4, frequency)
 
+    def test_merge_transitions_match_preview_at_each_join_without_moving_audio(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            clips = []
+            for color, duration in [("red", 1), ("blue", 1.5)]:
+                path = folder / f"{color}.mp4"
+                sound = ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"] if color == "red" else []
+                run_ffmpeg(["-f", "lavfi", "-i", f"color={color}:s=96x64:r=30:d={duration}",
+                            *sound, "-c:v", "libx264", str(path)])
+                clips.append(MergeClip.open(path))
+            clips.append(clips[0])
+            baseline = folder / "straight.mp4"
+            merge(clips, baseline)
+            track = audio(baseline)
+            for style, middle in [
+                ("Soft dissolve", [[127, 0, 127], [127, 0, 127]]),
+                ("Fade through black", [[0, 0, 0], [0, 0, 0]]),
+                ("Wipe left", [[255, 0, 0], [0, 0, 255]]),
+            ]:
+                with self.subTest(style=style):
+                    output = folder / f"{style}.mp4"
+                    merge(clips, output, style)
+                    self.assertEqual(audio(output), track)
+                    self.assertEqual(MergeClip.open(output).duration, 3.5)
+                    raw = run_ffmpeg(["-i", str(output), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+                    frames = np.frombuffer(raw, np.uint8).reshape(105, 64, 96, 3)
+                    np.testing.assert_allclose(frames[30, 32, [16, 80]], middle, atol=6)
+                    np.testing.assert_allclose(frames[75, 32, [16, 80]], middle[::-1], atol=6)
+                    sample = join_preview(clips[:2], (96, 64), Fraction(30), style)
+                    rendered = np.frombuffer(sample, np.uint8).reshape(-1, 64, 96, 3)
+                    np.testing.assert_allclose(rendered[:, 32, [16, 80]], frames[6:54, 32, [16, 80]], atol=8)
+
     def test_merge_keeps_short_silent_clip_and_protects_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -105,6 +138,11 @@ class CleanupTests(unittest.TestCase):
             raw = run_ffmpeg(["-i", str(output), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
             frames = np.frombuffer(raw, np.uint8).reshape(13, 160, 96, 3)
             np.testing.assert_allclose(frames[-1, 80, 48], [0, 0, 255], atol=6)
+            animated = folder / "short-join.mp4"
+            merge([*clips, clips[0]], animated, "Soft dissolve")
+            raw = run_ffmpeg(["-i", str(animated), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            frames = np.frombuffer(raw, np.uint8).reshape(25, 160, 96, 3)
+            np.testing.assert_allclose(frames[12, 80, 48], [0, 0, 255], atol=6)
 
     def test_logo_only_and_combined_exports_keep_alpha_audio_and_timing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

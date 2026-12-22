@@ -1,0 +1,314 @@
+CLOCKYN | யார்கிட்ட கேக்கறது? | Who do I ask?
+8 independent Google Flow prompts x 15 seconds = 02:00 | Portrait 9:16
+Live action | Everyday Chennai Tamil + English | Original Clockyn Screens timing
+
+HOW TO GENERATE (do not paste this section)
+
+Start with 01. Check that Arul looks worried, that Aarav speaks first and that
+Meena sounds like another shop owner, not a presenter. Keep one output per run.
+
+15-SECOND MODE: Select 15 s in Omni Flash 1.2. Copy everything between BEGIN
+and END for ONE clip. A runs for 10 s, then B for 5 s. B's clock starts at zero.
+
+FREE TEST: Google lists up to 10 s for free users, not 15 s. Make two separate
+generations, not an Extend request. For 01A, copy the paragraph(s) immediately
+below BEGIN 01 plus A only. Select 10 s. For 01B, copy those same paragraphs
+plus B only. Select 5 s. Repeat for any other clip. If 5 s isn't offered, use
+a longer available setting, ask for a silent hold after B and trim to 5 s in
+an editor before merging. Never cut a spoken word. Check settings before use:
+https://support.google.com/flow/answer/16526234?hl=en
+
+Use the same model, portrait framing, voices and character references wherever
+available, even in a new project. The reference files are in flow-60s:
+  Arul: 01-worried-reference.png. Use this for the opening, NOT a smiling still.
+  Meena: 01-cast-reference.png for faces and wardrobe, not expressions.
+  Aarav: save a clear frame from approved 01A before adding any screens.
+Use references for identity only. Don't introduce anyone not in the shot.
+Do NOT upload Clockyn screenshots or the download card to Flow.
+
+==============================================================================
+01 | 00:00-00:15 | One missed shift
+BEGIN 01
+Photorealistic 9:16 live action with sound. Play only the supplied sections in
+order, each with its own local clock. Chennai textile shop, dark wooden shelves
+of folded cotton sarees, left window light, teak counter, cream register, blue
+pen. Arul, 38, Tamil owner on the left: brushed-up black hair, thick moustache,
+stubble, pale blue rolled sleeves, red thread on right wrist. His voice is low.
+He feels responsible, shoulders down, worried eyes. Absolutely NO smile.
+Natural Chennai Tamil mixed with English. Lip-sync only the quoted lines, one
+speaker at a time. Clockyn sounds like க்ளாக்-இன். Quiet fan, no music, visible
+screens, readable writing, subtitles, logos or fades. End on a clean cut.
+
+A | 10 seconds
+0.0-0.5   A blue pen stops at a gap in the register. Tilt up to Arul's face.
+0.5-3.0   Aarav, 24, wavy hair, clean-shaven, mustard polo with navy collar,
+          black watch, points gently. His voice is young, clear, not accusing.
+AARAV: “சார், அன்னிக்கு full shift நான் இருந்தேனே.”
+3.0-6.8   Arul checks twice. His brow creases. He corrects the entry at once.
+ARUL: “அடடா… இருபது பேருக்கு attendance போடுறதுல உன்னை மிஸ் பண்ணிட்டேனே!”
+6.8-7.2   Cut to later. Aarav is gone. A maroon saree lands on the counter.
+7.2-10.0  Arul looks up at his friend off camera, still troubled.
+ARUL: “App போட்டா… doubt வந்தா யார்கிட்ட கேக்கறது, மீனா?”
+
+B | 5 seconds
+0.0-0.6   Arul looks across the open register. Opposite him is Meena, 35,
+          the neighbouring shop owner. Teal saree, thin gold border, maroon
+          blouse, jasmine in tied-back hair, gold studs. She listens seriously.
+0.6-4.5   She takes out a black phone. Warm, practical female Chennai voice.
+MEENA: “அதுக்குத்தான் எங்க கடையில நான் Clockyn use பண்றேன். இங்க பாருங்க.”
+4.5-5.0   Phone faces Arul. He leans closer, curious but not convinced.
+END 01
+
+==============================================================================
+02 | 00:15-00:30 | A real person, not another fee
+BEGIN 02
+Photorealistic 9:16 live action with sound. Play the supplied sections in
+order, each with a local clock. Chennai saree shop, folded cotton on dark wood,
+light from left, maroon saree on teak counter. Arul, 38, left, brushed-up black
+hair, thick moustache, stubble, pale blue rolled sleeves, red wrist thread,
+low male voice. Meena, 35, right, teal saree with narrow gold border, maroon
+blouse, jasmine in tied-back hair, gold studs, warm female voice. Both owners.
+Natural Chennai Tamil-English, quoted words only. VO is off-camera narration,
+no moving lips. Arul stays serious. Show phone backs only. No text, UI, logo,
+subtitles, music or fades. Keep filming people under VO. Quiet shop ambience.
+
+A | 10 seconds
+0.0-2.6   At eye level Arul studies Meena's phone, then meets her eyes.
+ARUL: “அப்போ support-க்கு தனியா காசு கட்டணுமா?”
+2.6-3.0   Meena shakes her head. No sales grin.
+3.0-6.0   Close on her hand guiding him to the right place. Answer plainly.
+MEENA VO: “இல்லங்க! எல்லா plan-லயும் admin-க்கு Live Chat இருக்கு.”
+6.0-9.0   Arul listens carefully while she points out the support hours.
+MEENA VO: “நேரா agent-கிட்ட பேசலாம். Extra charge கிடையாது.”
+9.0-10.0  Back to the two-shot. Arul takes out his own black phone.
+
+B | 5 seconds
+0.0-3.0   Meena holds her black phone beside Arul's phone, both screens away
+          from us. She taps a tutorial, then lets him take the next step.
+MEENA VO: “முதல் staff-ஐ எப்படி add பண்ணேன்னு தெரியுமா?”
+3.0-5.0   He watches, pauses the guide with his thumb, nods once.
+MEENA VO: “Video Hub-ல பாத்து அப்படியே செஞ்சேன்.”
+END 02
+
+==============================================================================
+03 | 00:30-00:45 | From setup to a real punch-in
+BEGIN 03
+Photorealistic vertical 9:16 with sound. Play the supplied sections in order,
+each with a local clock. Chennai textile shop, dark wooden saree shelves, teak
+counter, left daylight. Arul, Tamil owner, 38, brushed-up black hair, moustache,
+stubble, pale blue rolled sleeves, red thread on right wrist, low male voice.
+Aarav, employee, 24, wavy hair, clean-shaven, mustard polo with navy collar,
+black watch, clear young male voice. Each has his own black phone. Natural
+Chennai Tamil-English. Quoted VO only, mouths closed. Show real action the
+whole time, never the displays. No UI, captions, logos, music or fades. Fan
+and cloth sounds. Arul is focused, not smiling. Straight cuts.
+
+A | 10 seconds
+0.0-2.0   Arul finishes adding an employee on his phone. Close the register.
+ARUL VO: “Staff-ஐ add பண்ணி…”
+2.0-4.0   He sets the work shift. Cut to the next morning at the doorway.
+ARUL VO: “shift-உம் set பண்ணிட்டேன்.”
+4.0-5.0   Aarav walks in with his own phone in hand. His face is visible.
+5.0-7.0   He stops inside the shop and taps once to punch in.
+AARAV VO: “கடைக்கு வந்ததும் punch-in தட்டினேன்.”
+7.0-8.0   One clear second on Aarav's full face looking straight into his
+          selfie camera at eye level. We see the phone BACK, not its display.
+8.0-10.0  He checks confirmation and pockets the phone.
+AARAV VO: “Face, location check ஆகி… done!”
+
+B | 5 seconds
+0.0-3.0   Arul checks his phone while matching fabric at the counter.
+ARUL VO: “இப்போ யார் வேலைல இருக்காங்கன்னு உடனே தெரியுது.”
+3.0-5.0   Aarav submits a leave request from his own phone. Cut to Arul
+          glancing down at his phone. No notification graphics.
+ARUL VO: “ஆரவ் leave கேட்டிருக்கானே…”
+END 03
+
+==============================================================================
+04 | 00:45-01:00 | No more loose slips
+BEGIN 04
+Photorealistic vertical 9:16, live sound. Play the supplied sections in order,
+each on a local clock. Chennai textile shop, folded cotton on wooden shelves,
+teak counter, maroon saree, soft light from left. Tamil owner Arul, 38, brushed-up
+black hair, thick moustache, stubble, pale blue rolled sleeves, red thread on
+right wrist. He is quietly focused, no smile. Low male Chennai Tamil-English
+VO only; keep lips still. Say CRM and FAQ letter by letter. Film a working
+shop throughout. Phone backs only. No readable slips, UI, subtitles, logos,
+music or fades. Natural cloth sounds. Clean cuts.
+
+A | 10 seconds
+0.0-3.0   Arul checks the dates on a leave request and taps once to approve.
+ARUL VO: “தேதியைப் பாத்துட்டு இங்கேயே approve பண்ணிடலாம்.”
+3.0-4.0   A maroon saree unfurls, revealing a small order slip. He picks it up.
+4.0-6.0   He looks from that slip to his phone, thinking aloud in VO.
+ARUL VO: “Kiran Textiles follow-up யார்கிட்ட?”
+6.0-9.0   He checks the assigned lead and signals to Aarav, 24, wavy hair,
+          mustard polo with navy collar, black watch. Aarav acknowledges.
+ARUL VO: “CRM-ல பாத்தா… ஆரவ்கிட்ட இருக்கு!”
+9.0-10.0  Arul starts typing a separate message to the shop team.
+
+B | 5 seconds
+0.0-1.0   Arul sends a shop update on his black phone.
+ARUL VO: “Team-க்கு Chat.”
+1.0-4.0   Cut to him finding guidance about a face punch on the same phone.
+ARUL VO: “சின்ன doubt-னா FAQ-ல தேடிக்கலாம்.”
+4.0-5.0   Month end. A page turns beside a laptop and one tan pay envelope.
+          Warm afternoon light. Let the ceiling fan come through.
+END 04
+
+==============================================================================
+05 | 01:00-01:15 | Who can help me with just one PDF?
+BEGIN 05
+Photorealistic 9:16 live action with sound. Play the supplied sections in
+order, each with a local clock. Weekday afternoon in a Chennai textile shop,
+wooden saree shelves, light from left, teak counter, laptop, closed cream
+register and tan pay envelope. Arul, 38, brushed-up black hair, moustache,
+stubble, pale blue rolled sleeves, red wrist thread. Low male Chennai voice,
+thoughtful, not smiling. Meena is ONLY a remembered warm female voice, never
+on camera. Natural Tamil-English. Lip-sync direct speech only; for VO keep
+lips still. Say PDF letter by letter. No music, text, screens, captions, logos,
+clock, countdown, phone calls or fades. Show real action under the narration.
+
+A | 10 seconds
+0.0-4.0   Arul pauses with his hand on the envelope. He needs one employee's
+          attendance, not a report for the whole shop. He speaks to himself.
+ARUL: “ஆரவோட attendance மட்டும் PDF-ஆ எப்படி எடுக்கறது?”
+4.0-7.0   He remembers Meena's advice, opens Live Chat and starts typing.
+MEENA VO: “Monday to Friday, காலை பத்து மணியிலிருந்து…”
+7.0-10.0  He sends his question and puts the black phone beside the envelope.
+MEENA VO: “சாயங்காலம் ஆறு மணி வரை agent இருப்பாங்க.”
+
+B | 5 seconds
+0.0-2.0   Arul waits, folding fabric beside his phone. Meena's advice echoes
+          naturally in his memory. This is typical timing, not a promise.
+MEENA VO: “Usually அஞ்சு நிமிஷத்துக்குள்ள reply வரும்.”
+2.0-4.0   Cut to Priya, a human support agent in her early thirties, navy
+          kurta, low ponytail. In a modest office she reads, then types a text
+          reply. Focus on her face. No headset, no speaking or video call.
+4.0-5.0   One soft message sound. Cut to Arul picking up his phone to read.
+END 05
+
+==============================================================================
+06 | 01:15-01:30 | Priya's reply solves it
+BEGIN 06
+Photorealistic vertical 9:16 with sound. Play the supplied sections in order,
+each on a local clock. Chennai textile shop, teak counter, dark saree shelves,
+afternoon light from left, black phone, laptop, tan envelope. Arul, 38, short
+brushed-up black hair, thick moustache, stubble, pale blue rolled sleeves,
+red thread on right wrist, low male Chennai voice. His shoulders relax but no
+smile yet. Natural Tamil-English. VO means unspoken narration, lips still.
+Say PDF as letters, clockyn.in as க்ளாக்-இன் டாட் இன். Never film a display.
+No UI, captions, logos, music, fades or other lines. Quiet shop sounds.
+
+A | 10 seconds
+0.0-5.0   Arul reads a text reply. Hear Priya, a calm female support agent,
+          as editorial VO reading her message, NOT a call or a voice note.
+PRIYA VO: “View Reports-ல Monthly Summary போங்க. பேர், மாசம் select பண்ணி Generate and View PDF தட்டுங்க.”
+5.0-7.0   Arul follows the instructions, pleasantly surprised by the reply.
+ARUL VO: “அட, அதுக்குள்ள reply வந்துடுச்சே!”
+7.0-10.0  He selects Aarav and the month, then downloads the report on his phone.
+ARUL VO: “இதோ, ஆரவோட report மட்டும்!”
+
+B | 5 seconds
+0.0-3.0   Match cut from Arul's phone to his hand on a laptop trackpad.
+          He finds the same download on the website. Camera behind the lid.
+ARUL VO: “App-லயும் எடுக்கலாம், clockyn.in-லயும் எடுக்கலாம்.”
+3.0-5.0   Back on his face. He glances at the pay envelope and speaks softly.
+ARUL: “Accountant-க்கு Excel வேணுமே…”
+END 06
+
+==============================================================================
+07 | 01:30-01:45 | Both sides of payday
+BEGIN 07
+Photorealistic 9:16 live action with sound. Play the supplied sections in
+order, each on a local clock. Chennai textile shop, wooden saree shelves, teak
+counter, soft light from left. Arul, Tamil owner, 38, brushed-up black hair,
+thick moustache, stubble, pale blue rolled sleeves, red thread on right wrist,
+low male voice. Aarav, 24, clean-shaven, wavy hair, mustard polo with navy
+collar, black watch, clear young male voice. Everyday Chennai Tamil-English.
+Only quoted VO, no lip movement. Each uses his own phone. Never show a screen,
+numbers, UI, payment alerts, text, logos or subtitles. No music or fades.
+Natural fan and fabric sounds. Arul stays serious until the handover.
+
+A | 10 seconds
+0.0-3.0   Arul checks the salary sheet on his black phone beside the laptop.
+ARUL VO: “View Staff Salary-ல sheet இருக்கு.”
+3.0-6.0   He taps Export and chooses Excel, then puts down his phone.
+ARUL VO: “Export பண்ணா… Excel-லேயே கிடைக்குது!”
+6.0-8.0   Across the counter, Aarav checks his own attendance calendar.
+AARAV VO: “என் attendance நானே பாக்கலாம்.”
+8.0-10.0  He opens his payslip and reads it carefully.
+AARAV VO: “இதுதான் என் payslip.”
+
+B | 5 seconds
+0.0-3.0   Aarav checks deductions, then the take-home amount on his phone.
+AARAV VO: “எவ்வளவு பிடிச்சாங்க, கைக்கு எவ்வளவுன்னு தெளிவா இருக்கு.”
+3.0-4.0   He lowers the phone and meets Arul's eyes with quiet confidence.
+4.0-5.0   Eye-level two-shot, Arul left, Aarav right. Beside the closed
+          cream register Arul lifts ONE tan salary envelope towards Aarav.
+          End before Aarav takes it. No dialogue during the hand movement.
+END 07
+
+==============================================================================
+08 | 01:45-02:00 | The answer, then the invitation
+BEGIN 08
+Photorealistic vertical 9:16 with sound. Play the supplied sections in order,
+each on a local clock. Chennai textile shop, wooden shelves of cotton sarees,
+left daylight, teak counter, closed cream register, blue pen. Arul, owner, 38,
+brushed-up black hair, thick moustache, stubble, pale blue rolled sleeves, red
+thread on right wrist, low male voice. Natural Chennai Tamil-English, exact
+lines only. Pronounce Clockyn க்ளாக்-இன். Lip-sync direct speech only. VO is
+off camera. Quiet fan, no music, UI, phone display, text, logo, captions,
+payment alert, generated end card, store badges, fade or black frame.
+
+A | 10 seconds
+0.0-1.2   Arul on the left already holds ONE tan envelope out. Aarav, 24,
+          wavy hair, clean-shaven, mustard polo with navy collar, black watch,
+          takes it on the right. A physical salary handover, NOT an app transfer.
+ARUL: “இந்தா ஆரவ், உன் salary.”
+1.2-3.8   Aarav smiles with relief. Clear young male voice, eye contact.
+AARAV: “சார், இந்த மாசம் ஒரு நாளும் மிஸ் ஆகல!”
+3.8-4.3   Arul exhales. His first genuine smile. Let it land.
+4.3-7.0   He taps the closed register gently and looks back at Aarav.
+ARUL: “ஆமா… இப்போ எனக்கும் கேக்க ஒரு ஆள் இருக்காங்க.”
+7.0-9.0   Arul looks into the lens for the first time. Warm, not a hard sell.
+ARUL: “உங்க business-க்கும் Clockyn ட்ரை பண்ணுங்க.”
+9.0-10.0  Hold on the two men in the shop. No further speech in this section.
+
+B | 5 seconds
+0.0-4.8   Arul folds a maroon saree at the counter. He does not move his lips.
+          Hear his own warm invitation over this footage, clear and unhurried.
+ARUL VO: “Google Play Store, Apple App Store-ல download பண்ணுங்க. புது company-க்கு ஒரு மாசம் free trial!”
+4.8-5.0   Hold natural shop ambience. Keep filming right to the cut.
+END 08
+
+==============================================================================
+EDITOR ONLY | Do not paste into Flow
+
+Use one approved take per section. Join 01A, 01B, 02A, 02B ... 08A, 08B, or
+use the eight full clips 01 through 08. Do not include both versions of a clip.
+No gaps, transitions, extra title cards or overlapping audio. Check the starts:
+01 00:00 | 02 00:15 | 03 00:30 | 04 00:45 | 05 01:00 | 06 01:15
+07 01:30 | 08 01:45 | END 02:00. Check that no words are cut at the joins.
+
+In Clockyn Video Studio, Merge to a 9:16 MP4 with sound, exactly 120 seconds.
+Then Screens > Open MP4 > preview > Add screens. Apply once to the full ad,
+never to individual clips. The 25 real screens and final card are timed, not
+speech-triggered. Check these cues before accepting the export:
+
+01  No overlay. See Arul's worried face and the corrected register.
+02  00:18 Support | 00:21 hours | 00:25 Video Hub | 00:28 add-staff guide
+03  00:30 Add Staff | 00:32 shift | 00:35 punch | 00:37 face visible |
+    00:38 success | 00:40 working staff | 00:43 requests
+04  00:45 approve | 00:49 CRM | 00:51 assignment | 00:54 team | 00:56 FAQ
+05  01:07 question | 01:12 Priya visible | 01:14 text reply begins
+06  Reply continues across the cut until 01:20 | 01:20 Monthly Summary |
+    01:22 phone report | 01:25 desktop report
+07  01:30 Staff Salary | 01:33 export | 01:36 calendar | 01:38 payslip |
+    01:40 net pay | 01:43 faces visible again
+08  01:54-02:00 download card. Check both store names and the trial VO.
+
+Use the original clockyn-flow-120s.txt for the detailed screen sources and
+store links. Demo screens use sample data. The chat exchange is illustrative.
+Support hours are IST and response time is typical, not guaranteed. Confirm
+the offer and all-plan Live Chat terms before publication.

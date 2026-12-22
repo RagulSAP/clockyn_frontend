@@ -20,6 +20,16 @@ Select a clip to preview it and scrub its timeline. Use Move up and Move
 down to set the order, then Merge MP4 to save a new file. Remove and
 Clear all change the list only; they never delete files.
 
+Merge works with MP4s of any duration, portrait or landscape. Choose a
+Transition for all joins: Straight cut (default), Soft dissolve, Fade
+through black or Wipe left. Select a clip and click Preview join to see a
+short, silent preview with the next clip. Selecting the last clip previews
+the final join. Change the effect and preview again before exporting.
+
+Transitions take about 0.4 seconds around each cut, without shortening
+the video or overlapping dialogue. Short clips use a shorter transition;
+joins with too few frames for an effect stay straight cuts.
+
 Clips play end to end, top to bottom. The first clip sets the output
 size and frame rate. Other shapes are padded with black, not cropped.
 The first audio track of each clip is converted to stereo AAC. Missing
