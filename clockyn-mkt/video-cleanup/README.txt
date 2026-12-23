@@ -67,19 +67,34 @@ and Clockyn-screens-120s.mov in assets. Do not add those files to Merge.
 
 Phone
 -----
-Open a phone-use clip and choose the real app screen image. Seek to a clear
-frame where the phone display is visible, then click Mark screen corners and
-click its corners clockwise, starting at top-left. The selected frame is the
-replacement start. Leave Stop at blank to track to the end, or enter an earlier
-time to limit the shot. Click Track screen movement, scrub to check the fit,
-adjust opacity if needed, and export a new MP4.
+Open the MP4, select Phone > Auto and click Add screen images. Select one or
+more still PNG, JPEG or WebP files. Use clean screenshots, not decorated cards.
+Enter start (left) and stop (right) in seconds for each image. The stop is
+exclusive: 9 to 12 and 12 to 15 meet exactly, and 15 is valid on a 15s clip.
+Times must not overlap. You can change suggested times before detection.
 
-Tracking uses visible detail around the display bezel and screen. If it loses
-the screen, try a clearer starting frame, a shorter range, or steadier footage.
-Screen replacement does not automatically preserve fingers crossing the display;
-frame the shot so taps happen at the screen edge or do not cover the display.
-The screen image is perspective-warped and rounded to fit the phone; the source
-audio is copied.
+For 01-09-12-video-hub.png, Studio suggests 9 to 12. For 02-05-08-working-staff.png
+it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
+matching images for a single clip, or all 13 for the complete ad.
+
+Click Detect screens & preview. Auto looks for one clearly outlined light or
+grey display with a dark bezel in each selected frame. Use portrait captures
+for upright phones and landscape captures for laptops. It looks again after
+cuts. Review gaps steps through uncertain ranges; these frames are left
+unchanged. Check the fit, especially at cuts. Editing times or adding/removing
+images requires running detection again. Export screen replacement renders all
+detected ranges in one new MP4 with the source audio.
+
+Manual is a separate fallback for a single continuous shot. Choose the screen
+image, seek to the first clear frame, click Mark screen corners and select the
+inner glass clockwise from top-left. Enter the first time to exclude (blank =
+video end), then Track screen movement. Do not manually track across a cut.
+Only the selected mode is exported. To patch a gap manually, open the Auto
+export as the new source.
+
+Images keep their proportions with dark padding where needed. Check the preview
+for other rectangular objects, glare and fingers covering the glass; foreground
+objects are not automatically restored. Opening a new MP4 clears the setup.
 
 Logo
 ----

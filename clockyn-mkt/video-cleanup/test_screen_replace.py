@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 import av
@@ -7,11 +8,85 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from cleanup import MergeClip, export_phone_screen, run_ffmpeg
-from screen_replace import composite_frame, track_screen, validate_corners
+from cleanup import MergeClip, export_phone_screens, run_ffmpeg
+from screen_replace import (ScreenCue, ScreenLayer, ScreenTrack, auto_track_screens, composite_frame,
+                            detect_screen, suggested_times, track_screen, validate_corners)
 
 
 class ScreenReplaceTests(unittest.TestCase):
+    def test_cinematic_times_are_local_or_offset_for_the_merged_ad(self) -> None:
+        image = Path("03-13-15-web-report.png")
+        self.assertEqual(suggested_times(image, 15), ("13", "15"))
+        self.assertEqual(suggested_times(image, 60), ("43", "45"))
+        self.assertEqual(suggested_times(Path("ordinary-photo.jpg"), 60), ("", ""))
+
+    def test_auto_reacquires_after_cut_and_exports_adjacent_screens_with_gaps(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, output = folder / "source.mp4", folder / "output.mp4"
+            red, green = folder / "first.png", folder / "second.jpg"
+            Image.new("RGB", (100, 200), "red").save(red)
+            Image.new("RGB", (100, 200), "lime").save(green)
+            with av.open(str(source), mode="w") as video:
+                stream = video.add_stream("libx264", rate=8)
+                stream.codec_context.width, stream.codec_context.height = 320, 240
+                stream.codec_context.pix_fmt = "yuv420p"
+                for i in range(120):
+                    pixels = np.full((240, 320, 3), 35, dtype=np.uint8)
+                    if i not in (90, 91):
+                        x = 20 + i % 8 if i < 96 else 190
+                        cv2.rectangle(pixels, (x, 20), (x+100, 220), (155, 155, 155), -1)
+                    for packet in stream.encode(av.VideoFrame.from_ndarray(pixels, format="rgb24")):
+                        video.mux(packet)
+                for packet in stream.encode():
+                    video.mux(packet)
+
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                auto_track_screens(source, [ScreenCue(red, 9, 13), ScreenCue(green, 12, 15)])
+            layer, = auto_track_screens(source, [ScreenCue(red, 9, 15)])
+            self.assertEqual(layer.track.missing_ranges(), [(11.25, 11.5)])
+            self.assertIsNone(layer.track.corners_at(71))
+            self.assertIsNone(layer.track.corners_at(120))
+            np.testing.assert_allclose(layer.track.corners_at(95)[0], (27, 20), atol=2)
+            np.testing.assert_allclose(layer.track.corners_at(96)[0], (190, 20), atol=2)
+
+            layers = auto_track_screens(source, [ScreenCue(green, 12, 15), ScreenCue(red, 9, 12)])
+            export_phone_screens(MergeClip.open(source), output, layers, 1)
+            with av.open(str(output)) as video:
+                frames = [f.to_ndarray(format="rgb24")[120] for f in video.decode(video=0)]
+            self.assertEqual(len(frames), 120)
+            for i, x, color in ((71, 70, (155, 155, 155)), (72, 70, (255, 0, 0)),
+                                (90, 70, (35, 35, 35)), (95, 70, (255, 0, 0)),
+                                (96, 70, (35, 35, 35)), (96, 240, (0, 255, 0)),
+                                (119, 240, (0, 255, 0))):
+                np.testing.assert_allclose(frames[i][x], color, atol=10)
+
+    def test_auto_rejects_ambiguous_phones_and_fits_landscape_glass(self) -> None:
+        gray = np.full((240, 320), 20, dtype=np.uint8)
+        for x in (25, 190):
+            cv2.rectangle(gray, (x, 20), (x+100, 220), 150, -1)
+        self.assertIsNone(detect_screen(gray))
+        gray.fill(20)
+        corners = np.int32([(32, 43), (280, 32), (297, 178), (28, 183)])
+        cv2.fillConvexPoly(gray, corners, 150)
+        np.testing.assert_allclose(detect_screen(gray, landscape=True), corners, atol=2)
+
+    def test_grey_display_inside_bezel_keeps_photo_proportions(self) -> None:
+        gray = np.full((640, 360), 225, dtype=np.uint8)
+        cv2.rectangle(gray, (76, 110), (285, 550), 10, -1)
+        cv2.rectangle(gray, (86, 120), (275, 540), 125, -1)
+        for point in ((96, 130), (265, 130), (265, 530), (96, 530)):
+            cv2.circle(gray, point, 4, 10, -1)
+        corners = detect_screen(gray)
+        self.assertIsNotNone(corners)
+        np.testing.assert_allclose(corners, [(86, 120), (275, 120), (275, 540), (86, 540)], atol=2)
+        track = ScreenTrack(0, 0, Fraction(24), (tuple((float(x), float(y)) for x, y in corners),))
+        photo = Image.new("RGB", (120, 160), "white")
+        layer = ScreenLayer(photo, track)
+        result = composite_frame(np.zeros((640, 360, 3), np.uint8), layer.fitted_image, corners, 1)
+        _, _, width, height = cv2.boundingRect(np.uint8(result[:, :, 0] > 128))
+        self.assertAlmostEqual(width / height, photo.width / photo.height, delta=.02)
+
     def test_tracks_moving_screen_and_exports_with_original_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -52,10 +127,11 @@ class ScreenReplaceTests(unittest.TestCase):
             track = track_screen(source, initial, 0, 1.5)
             last = track.corners_at(track.end_frame)
             self.assertIsNotNone(last)
-            np.testing.assert_allclose(last, initial + (27, 9), atol=4)
+            self.assertIsNone(track.corners_at(18))
+            np.testing.assert_allclose(last, initial + (25.5, 8.5), atol=4)
 
             screen = Image.new("RGBA", (120, 160), (245, 20, 20, 255))
-            export_phone_screen(MergeClip.open(source), output, screen, track, 0.92)
+            export_phone_screens(MergeClip.open(source), output, [ScreenLayer(screen, track)], 0.92)
             with av.open(str(output)) as result:
                 self.assertEqual((result.streams.video[0].codec_context.width,
                                   result.streams.video[0].codec_context.height), (320, 240))

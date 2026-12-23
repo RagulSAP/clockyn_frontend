@@ -23,8 +23,9 @@ from PIL import Image, ImageDraw, ImageTk
 
 import reconstruct
 from logo import Logo, load_image
-from screen_replace import (ScreenTrack, composite_frame, render_screen_replacement,
-                            track_screen, validate_corners)
+from screen_replace import (ScreenCue, ScreenLayer, ScreenTrack, auto_track_screens, composite_frame,
+                            frame_range, render_screen_replacement, suggested_times, track_screen,
+                            validate_corners)
 
 
 SCREEN_ASSETS = Path(__file__).resolve().parent / "assets"
@@ -307,12 +308,12 @@ def add_screens(source: Path, output: Path) -> None:
             raise ValueError("The output duration or audio check failed.")
 
 
-def export_phone_screen(clip: Clip, output: Path, screen: Image.Image, track: ScreenTrack,
-                        opacity: float, progress: Callable[[float], None] | None = None,
-                        cancel: Event | None = None) -> None:
+def export_phone_screens(clip: Clip, output: Path, layers: list[ScreenLayer],
+                         opacity: float, progress: Callable[[float], None] | None = None,
+                         cancel: Event | None = None) -> None:
     source = MergeClip.open(clip.path)
     with new_mp4(output) as encoded:
-        render_screen_replacement(clip.path, encoded, screen, track, opacity, progress, cancel)
+        render_screen_replacement(clip.path, encoded, layers, opacity, progress, cancel)
         result = MergeClip.open(encoded)
         if ((result.width, result.height) != (source.width, source.height)
                 or abs(result.duration - source.duration) > 0.5 / source.fps
@@ -393,6 +394,15 @@ def poster() -> ctk.CTkImage:
     return ctk.CTkImage(image, size=(150, 96))
 
 
+@dataclass
+class PhoneRow:
+    path: Path
+    panel: ctk.CTkFrame
+    start: ctk.CTkEntry
+    end: ctk.CTkEntry
+    remove: ctk.CTkButton
+
+
 class Editor:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -413,10 +423,13 @@ class Editor:
         self.phone_points: list[tuple[float, float]] = []
         self.phone_start = 0.0
         self.phone_marking = False
-        self.phone_track: ScreenTrack | None = None
-        self.phone_track_task: Future[ScreenTrack] | None = None
-        self.phone_preview_photo: ImageTk.PhotoImage | None = None
-        self.phone_opacity = tk.DoubleVar(value=92)
+        self.manual_layer: ScreenLayer | None = None
+        self.auto_layers: list[ScreenLayer] = []
+        self.phone_rows: list[PhoneRow] = []
+        self.phone_gaps: list[tuple[float, float]] = []
+        self.gap_index = 0
+        self.phone_track_task: Future[ScreenTrack] | Future[list[ScreenLayer]] | None = None
+        self.phone_opacity = tk.DoubleVar(value=100)
         self.merge_clips: list[MergeClip] = []
         self.merge_index = 0
         self.edit_time = 0.0
@@ -533,10 +546,42 @@ class Editor:
         self.cleanup_panel.pack(fill="x", padx=20, pady=18)
 
     def build_phone_replace_panel(self, panel: ctk.CTkFrame) -> None:
-        title = ctk.CTkFrame(panel, fg_color="transparent")
-        title.pack(fill="x")
-        caption(title, "Replace phone screen", color=TEXT,
-                font=("Segoe UI Semibold", 17)).pack(side="left")
+        self.phone_method = ctk.CTkSegmentedButton(
+            panel, values=["Auto", "Manual"], command=self.change_phone_method,
+            selected_color="#146555", selected_hover_color="#197764", height=32)
+        self.phone_method.set("Auto")
+        self.phone_method.pack(fill="x")
+        self.phone_auto_panel = ctk.CTkFrame(panel, fg_color="transparent")
+        self.phone_manual_panel = ctk.CTkFrame(panel, fg_color="transparent")
+        self.phone_add_button = action(self.phone_auto_panel, "Add screen images", self.add_phone_images)
+        self.phone_add_button.pack(fill="x", pady=(10, 4))
+        caption(self.phone_auto_panel, "Start / stop in seconds. Stop is the first frame without this image.").pack(
+            anchor="w")
+        self.phone_detect_button = action(self.phone_auto_panel, "Detect screens & preview",
+                                          self.start_auto_tracking, primary=True)
+        self.phone_gap_button = action(self.phone_auto_panel, "Review gaps", self.review_phone_gap)
+        self.phone_gap_button.configure(height=30, text_color="#ffcf87")
+        self.phone_gap_button.pack(side="bottom", fill="x", pady=(0, 4))
+        self.phone_detect_button.pack(side="bottom", fill="x", pady=(8, 6))
+        self.phone_list = ctk.CTkScrollableFrame(self.phone_auto_panel, fg_color=BG, height=160)
+        self.phone_list.pack(fill="both", expand=True, pady=(6, 0))
+        self.build_manual_phone_panel(self.phone_manual_panel)
+        self.phone_footer = ctk.CTkFrame(panel, fg_color="transparent")
+        self.phone_footer.pack(side="bottom", fill="x")
+        self.phone_clear_button = action(self.phone_footer, "Clear screen setup", self.clear_phone_screen)
+        self.phone_clear_button.configure(text_color="#ffacb7", height=30)
+        self.phone_clear_button.pack(fill="x")
+        opacity_row = ctk.CTkFrame(self.phone_footer, fg_color="transparent")
+        opacity_row.pack(fill="x", pady=(6, 3))
+        caption(opacity_row, "Screen opacity", color=TEXT, font=BOLD).pack(side="left")
+        self.phone_opacity_label = caption(opacity_row, "100%", color=VIOLET, font=BOLD)
+        self.phone_opacity_label.pack(side="right")
+        self.phone_opacity_slider = track(self.phone_footer, self.change_phone_opacity, from_=65, to=100,
+                                          number_of_steps=35, variable=self.phone_opacity)
+        self.phone_opacity_slider.pack(fill="x")
+        self.phone_auto_panel.pack(fill="both", expand=True)
+
+    def build_manual_phone_panel(self, panel: ctk.CTkFrame) -> None:
         self.phone_image_label = caption(panel, "No screen image selected")
         self.phone_image_label.pack(anchor="w", pady=(8, 8))
         self.phone_image_button = action(panel, "Choose real app screen", self.choose_phone_screen)
@@ -549,26 +594,99 @@ class Editor:
         self.phone_points_label.pack(anchor="w", pady=(6, 8))
         end_row = ctk.CTkFrame(panel, fg_color="transparent")
         end_row.pack(fill="x", pady=(2, 6))
-        caption(end_row, "Stop at (seconds; blank = end)", color=TEXT).pack(anchor="w")
+        caption(end_row, "Stop before (seconds; blank = end)", color=TEXT).pack(anchor="w")
         self.phone_end_entry = ctk.CTkEntry(end_row, height=34, fg_color=BG, border_color=LINE,
                                             text_color=TEXT, font=FONT, placeholder_text="Video end")
         self.phone_end_entry.pack(fill="x", pady=(4, 0))
         self.phone_track_button = action(panel, "Track screen movement", self.start_phone_tracking,
                                          primary=True)
         self.phone_track_button.pack(fill="x", pady=(8, 6))
-        self.phone_clear_button = action(panel, "Clear screen setup", self.clear_phone_screen)
-        self.phone_clear_button.configure(text_color="#ffacb7")
-        self.phone_clear_button.pack(fill="x")
-        opacity_row = ctk.CTkFrame(panel, fg_color="transparent")
-        opacity_row.pack(fill="x", pady=(12, 3))
-        caption(opacity_row, "Screen opacity", color=TEXT, font=BOLD).pack(side="left")
-        self.phone_opacity_label = caption(opacity_row, "92%", color=VIOLET, font=BOLD)
-        self.phone_opacity_label.pack(side="right")
-        self.phone_opacity_slider = track(panel, self.change_phone_opacity, from_=65, to=100,
-                                          number_of_steps=35, variable=self.phone_opacity)
-        self.phone_opacity_slider.pack(fill="x")
-        caption(panel, "Keep fingers clear of the display in the source shot; foreground masking is not automatic.",
-                color=MUTED).pack(anchor="w", pady=(10, 0))
+
+    @property
+    def phone_auto(self) -> bool:
+        return self.phone_method.get() == "Auto"
+
+    @property
+    def phone_layers(self) -> list[ScreenLayer]:
+        if self.phone_auto:
+            return self.auto_layers
+        return [self.manual_layer] if self.manual_layer else []
+
+    def change_phone_method(self, method: str) -> None:
+        self.phone_manual_panel.pack_forget()
+        self.phone_auto_panel.pack_forget()
+        panel = self.phone_auto_panel if method == "Auto" else self.phone_manual_panel
+        panel.pack(fill="both", expand=True)
+        self.sync_controls()
+        self.redraw()
+
+    def add_phone_images(self) -> None:
+        if not self.clip:
+            return
+        paths = filedialog.askopenfilenames(title="Choose one or more real app screens",
+                                            filetypes=[("Screen images", "*.png *.jpg *.jpeg *.webp")])
+        for name in paths:
+            path = Path(name)
+            start, end = suggested_times(path, self.clip.duration)
+            panel = ctk.CTkFrame(self.phone_list, fg_color=PANEL)
+            panel.pack(fill="x", pady=3)
+            caption(panel, path.name, color=TEXT).pack(anchor="w", padx=6)
+            entries = []
+            for value in (start, end):
+                variable = tk.StringVar(value=value)
+                entry = ctk.CTkEntry(panel, width=70, height=28, textvariable=variable,
+                                     fg_color=BG, border_color=LINE)
+                entry.pack(side="left", padx=(6, 0), pady=5)
+                variable.trace_add("write", self.invalidate_auto)
+                entries.append(entry)
+            remove = action(panel, "Remove", lambda p=panel: self.remove_phone_image(p), width=70)
+            remove.configure(height=28, font=SMALL)
+            remove.pack(side="right", padx=5)
+            self.phone_rows.append(PhoneRow(path, panel, entries[0], entries[1], remove))
+        if paths:
+            self.invalidate_auto()
+
+    def remove_phone_image(self, panel: ctk.CTkFrame) -> None:
+        self.phone_rows = [row for row in self.phone_rows if row.panel is not panel]
+        panel.destroy()
+        self.invalidate_auto()
+
+    def invalidate_auto(self, *_args: str) -> None:
+        had_preview = bool(self.auto_layers)
+        self.auto_layers = []
+        self.phone_gaps.clear()
+        self.gap_index = 0
+        self.sync_controls()
+        if had_preview:
+            self.redraw()
+        self.status.set("Check the start and stop times, then detect screens." if self.phone_rows
+                        else "Add screen images for automatic detection.")
+
+    def start_auto_tracking(self) -> None:
+        if not self.clip or self.tracking_phone or self.saving:
+            return
+        cues = []
+        for row in self.phone_rows:
+            try:
+                start, end = float(row.start.get()), float(row.end.get())
+                frame_range(start, end, self.clip.duration, self.clip.fps)
+            except ValueError:
+                messagebox.showerror("Check screen times", f"{row.path.name}: enter a start and a later "
+                                     f"stop between 0 and {self.clip.duration:g} seconds.")
+                return
+            cues.append(ScreenCue(row.path, start, end))
+        self.invalidate_auto()
+        self.begin_tracking()
+        self.phone_track_task = self.worker.submit(auto_track_screens, self.clip.path, cues, self.report_progress)
+        self.root.after(100, self.finish_phone_tracking, self.phone_track_task)
+
+    def review_phone_gap(self) -> None:
+        index = self.gap_index
+        start, stop = self.phone_gaps[index]
+        self.gap_index = (index + 1) % len(self.phone_gaps)
+        self.show_clip(start)
+        self.status.set(f"Gap {index+1}/{len(self.phone_gaps)}: {start:.3f} to {stop:.3f}s. "
+                        "No clear display. These frames stay unchanged.")
 
     def choose_phone_screen(self) -> None:
         path = filedialog.askopenfilename(
@@ -583,6 +701,8 @@ class Editor:
             messagebox.showerror("Cannot open screen image", str(exc))
             return
         self.phone_screen_path = Path(path)
+        if self.manual_layer:
+            self.manual_layer = ScreenLayer(self.phone_screen, self.manual_layer.track)
         self.phone_image_label.configure(text=self.short_name(Path(path)))
         self.sync_controls()
         self.redraw()
@@ -596,9 +716,9 @@ class Editor:
             return
         if not self.clip or not self.phone_screen or self.saving or self.tracking_phone:
             return
-        self.phone_start = self.time.get()
+        self.phone_start = math.floor(self.time.get() * self.clip.fps + 1e-6) / self.clip.fps
         self.phone_points.clear()
-        self.phone_track = None
+        self.manual_layer = None
         self.phone_marking = True
         self.phone_mark_button.configure(text="Cancel corner marking")
         self.phone_points_label.configure(text="0 of 4 corners")
@@ -612,31 +732,31 @@ class Editor:
         try:
             points = validate_corners(self.phone_points, self.clip.width, self.clip.height)
             end_text = self.phone_end_entry.get().strip()
-            last_frame_time = max(0.0, self.clip.duration - 1 / self.clip.fps)
-            end = float(end_text) if end_text else last_frame_time
-            if not self.phone_start < end <= last_frame_time:
-                raise ValueError(f"Choose an end after {self.phone_start:.2f}s and at or before "
-                                 f"{last_frame_time:.2f}s.")
+            end = float(end_text) if end_text else self.clip.duration
+            frame_range(self.phone_start, end, self.clip.duration, self.clip.fps)
         except ValueError as exc:
             messagebox.showerror("Cannot track screen", str(exc))
             return
         self.phone_marking = False
+        self.manual_layer = None
+        self.begin_tracking()
+        self.phone_track_task = self.worker.submit(
+            track_screen, self.clip.path, points, self.phone_start, end, self.report_progress,
+        )
+        self.root.after(100, self.finish_phone_tracking, self.phone_track_task)
+
+    def begin_tracking(self) -> None:
+        self.cancel_preview()
         self.tracking_phone = True
-        self.phone_track = None
         self.cancel.clear()
         self.progress = 0.0
         self.progress_bar.place(relx=0, rely=1, relwidth=1, anchor="sw")
         self.progress_bar.configure(mode="determinate")
         self.progress_bar.set(0)
-        task = self.worker.submit(
-            track_screen, self.clip.path, points, self.phone_start, end, self.report_progress,
-        )
-        self.phone_track_task = task
         self.status.set("Tracking the phone display. Keep this window open...")
         self.sync_controls()
-        self.root.after(100, self.finish_phone_tracking, task)
 
-    def finish_phone_tracking(self, task: Future[ScreenTrack]) -> None:
+    def finish_phone_tracking(self, task: Future[ScreenTrack] | Future[list[ScreenLayer]]) -> None:
         if task is not self.phone_track_task:
             return
         if not task.done():
@@ -648,28 +768,54 @@ class Editor:
         self.tracking_phone = False
         self.progress_bar.place_forget()
         if error := task.exception():
-            self.phone_track = None
             messagebox.showerror("Screen tracking failed", str(error))
         else:
-            self.phone_track = task.result()
+            result = task.result()
+            if isinstance(result, ScreenTrack):
+                assert self.phone_screen is not None
+                self.manual_layer = ScreenLayer(self.phone_screen, result)
+            else:
+                self.auto_layers = result
+                self.phone_gaps = [gap for layer in result for gap in layer.track.missing_ranges()]
         self.sync_controls()
-        self.redraw()
         if error:
+            self.redraw()
             self.status.set(f"Screen tracking failed: {error}")
-        else:
-            self.status.set("Screen tracked. Scrub through the shot and check the perspective fit.")
+            return
+        first = next((float((layer.track.start_frame + i) / layer.track.fps)
+                      for layer in self.phone_layers for i, q in enumerate(layer.track.quads) if q), None)
+        if first is not None:
+            self.show_clip(first)
+        if self.phone_auto and self.phone_gaps:
+            start, end = self.phone_gaps[0]
+            messagebox.showwarning("Review screen detection",
+                                   f"No clear display in {len(self.phone_gaps)} range(s), starting with "
+                                   f"{start:.3f} to {end:.3f}s. These frames stay unchanged.\n\n"
+                                   "Use Review gaps to inspect them. Adjust times or try Manual.")
+            if first is None:
+                self.review_phone_gap()
 
     def clear_phone_screen(self) -> None:
         if self.saving or self.tracking_phone:
             return
-        self.reset_phone_screen(clear_image=True)
+        if self.phone_auto:
+            self.clear_phone_rows()
+        else:
+            self.reset_phone_screen(clear_image=True)
         self.sync_controls()
         self.redraw()
 
+    def clear_phone_rows(self) -> None:
+        for row in self.phone_rows:
+            row.panel.destroy()
+        self.phone_rows.clear()
+        self.auto_layers = []
+        self.phone_gaps.clear()
+        self.gap_index = 0
+
     def reset_phone_screen(self, *, clear_image: bool = False) -> None:
         self.phone_points.clear()
-        self.phone_track = None
-        self.phone_preview_photo = None
+        self.manual_layer = None
         self.phone_marking = False
         self.phone_start = 0.0
         self.phone_points_label.configure(text="0 of 4 corners")
@@ -679,13 +825,12 @@ class Editor:
             self.phone_screen = None
             self.phone_screen_path = None
             self.phone_image_label.configure(text="No screen image selected")
-        self.phone_opacity.set(92)
-        self.phone_opacity_slider.set(92)
-        self.phone_opacity_label.configure(text="92%")
+        self.phone_opacity_slider.set(100)
+        self.phone_opacity_label.configure(text="100%")
 
     def change_phone_opacity(self, value: float) -> None:
         self.phone_opacity_label.configure(text=f"{value:.0f}%")
-        if self.phone_mode and self.phone_track:
+        if self.phone_mode and self.phone_layers:
             self.redraw()
 
     def build_screens_panel(self, panel: ctk.CTkFrame) -> None:
@@ -863,6 +1008,7 @@ class Editor:
             return
         self.regions.clear()
         self.reset_logo()
+        self.clear_phone_rows()
         self.reset_phone_screen(clear_image=self.phone_mode)
         self.sync_controls()
         self.origin = None
@@ -1051,20 +1197,30 @@ class Editor:
             return
         if self.phone_mode:
             ready = state if self.clip else "disabled"
+            self.phone_method.configure(state=state)
+            self.phone_add_button.configure(state=ready)
+            self.phone_detect_button.configure(state=ready if self.phone_rows else "disabled")
+            for row in self.phone_rows:
+                for widget in (row.start, row.end, row.remove):
+                    widget.configure(state=ready)
+            self.phone_gap_button.configure(text=f"Review gaps ({len(self.phone_gaps)})",
+                                            state=ready if self.phone_gaps else "disabled")
             self.phone_image_button.configure(state=ready)
             self.phone_mark_button.configure(state=ready if self.phone_screen else "disabled")
             self.phone_track_button.configure(
                 state=ready if self.phone_screen and len(self.phone_points) == 4 else "disabled")
-            self.phone_clear_button.configure(
-                state=ready if self.phone_screen or self.phone_points or self.phone_track else "disabled")
-            self.phone_opacity_slider.configure(state=ready if self.phone_screen else "disabled")
+            configured = bool(self.phone_rows) if self.phone_auto else self.phone_screen is not None
+            self.phone_clear_button.configure(state=ready if configured else "disabled")
+            self.phone_opacity_slider.configure(state=ready if configured else "disabled")
             self.phone_end_entry.configure(state=ready)
+            detected = any(any(layer.track.quads) for layer in self.phone_layers)
             self.save_button.configure(
-                text="Export screen replacement",
-                state=ready if self.clip and self.phone_screen and self.phone_track else "disabled",
+                text="Export screen replacement", state=ready if detected else "disabled",
             )
-            self.summary.configure(text="Phone screen  /  tracked" if self.phone_track
-                                   else "Phone screen  /  setup")
+            if self.phone_auto and self.phone_gaps:
+                self.summary.configure(text=f"Review {len(self.phone_gaps)} gap(s)")
+            else:
+                self.summary.configure(text="Phone screen  /  tracked" if detected else "Phone screen  /  setup")
             return
         if self.merging:
             count = len(self.merge_clips)
@@ -1121,7 +1277,8 @@ class Editor:
         self.merging = name == "Merge"
         self.screen_mode = name == "Screens"
         self.phone_mode = name == "Phone"
-        panels[name].pack(fill="both" if self.merging else "x", expand=self.merging, padx=20, pady=18)
+        expand = self.merging or self.phone_mode
+        panels[name].pack(fill="both" if expand else "x", expand=expand, padx=20, pady=18)
         self.canvas.configure(cursor="fleur" if name == "Logo" else "crosshair")
         if was_editing and self.editing:
             self.draw_logo()
@@ -1252,9 +1409,9 @@ class Editor:
             self.canvas.create_rectangle(x, y, x+w-1, y+h-1, outline=VIOLET, dash=(5, 3), tags="logo")
 
     def draw_phone_points(self) -> None:
-        if not self.phone_mode or not self.clip or not self.phone_points:
+        if not self.phone_mode or self.phone_auto or not self.clip or not self.phone_points:
             return
-        if not self.phone_marking and self.phone_track:
+        if not self.phone_marking and self.manual_layer:
             return
         sx, sy = self.display[0] / self.clip.width, self.display[1] / self.clip.height
         points = [(x * sx, y * sy) for x, y in self.phone_points]
@@ -1299,19 +1456,28 @@ class Editor:
         if self.merging:
             scale = min(size[0] / clip.width, size[1] / clip.height)
             size = max(1, round(clip.width * scale)), max(1, round(clip.height * scale))
+        active_layer = None
+        corners = None
+        if self.phone_mode:
+            number = math.floor(current * clip.fps + 1e-6)
+            current = number / clip.fps
+            for layer in self.phone_layers:
+                if layer.track.start_frame <= number <= layer.track.end_frame:
+                    active_layer = layer
+                    corners = layer.track.corners_at(number)
+                    break
         try:
-            data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
-            self.photo = tk.PhotoImage(data=data)
+            if active_layer and corners is not None:
+                data = reconstruct.preview(clip, (clip.width, clip.height), current, [])
+                base = Image.open(BytesIO(data)).convert("RGB")
+                composite = composite_frame(np.asarray(base), active_layer.fitted_image, corners,
+                                            self.phone_opacity.get() / 100)
+                self.photo = ImageTk.PhotoImage(Image.fromarray(composite).resize(size, Image.Resampling.LANCZOS))
+            else:
+                data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
+                self.photo = tk.PhotoImage(data=data)
             if self.screen_mode:
                 self.screen_photo = ImageTk.PhotoImage(screen_image(size, current, clip.duration))
-            if self.phone_mode and self.phone_screen and self.phone_track:
-                corners = self.phone_track.corners_at(round(current * float(self.phone_track.fps)))
-                if corners is not None:
-                    corners *= np.float32((size[0] / clip.width, size[1] / clip.height))
-                    base = Image.open(BytesIO(data)).convert("RGB")
-                    composite = composite_frame(np.asarray(base), self.phone_screen, corners,
-                                                self.phone_opacity.get() / 100)
-                    self.phone_preview_photo = ImageTk.PhotoImage(Image.fromarray(composite))
         except (OSError, RuntimeError, ValueError, av.error.FFmpegError, tk.TclError) as exc:
             self.status.set(f"Preview failed: {exc}")
             return
@@ -1322,10 +1488,14 @@ class Editor:
             self.status.set("Previewing the timed screens. Add screens exports the entire ad.")
             return
         if self.phone_mode:
-            if self.phone_track and self.phone_screen and self.phone_track.corners_at(
-                    round(current * float(self.phone_track.fps))) is not None:
-                self.canvas.create_image(0, 0, anchor="nw", image=self.phone_preview_photo)
+            if corners is not None:
                 self.status.set("Tracked screen preview. Check the fit through the shot before exporting.")
+            elif active_layer:
+                self.status.set("No clear display here. This frame will stay unchanged.")
+            elif self.phone_layers:
+                self.status.set("Outside the selected times. This frame will stay unchanged.")
+            elif self.phone_auto:
+                self.status.set("Add images, check times and detect screens. Keep fingers off the display.")
             elif self.phone_marking or self.phone_points:
                 self.status.set("Mark four display corners clockwise, starting at top-left.")
             else:
@@ -1372,7 +1542,7 @@ class Editor:
 
     def press(self, event: tk.Event) -> None:
         if self.phone_mode:
-            if not self.phone_marking or not self.clip or self.saving:
+            if self.phone_auto or not self.phone_marking or not self.clip or self.saving:
                 return
             point = (event.x * self.clip.width / self.display[0],
                      event.y * self.clip.height / self.display[1])
@@ -1459,7 +1629,11 @@ class Editor:
             first = self.screen_clip
             suffix = "with-screens"
         elif self.phone_mode:
-            if not self.clip or not self.phone_screen or not self.phone_track:
+            if not self.clip or not any(any(layer.track.quads) for layer in self.phone_layers):
+                return
+            if self.phone_auto and self.phone_gaps and not messagebox.askyesno(
+                    "Export with gaps?", f"{len(self.phone_gaps)} untracked range(s) will show the "
+                    "original footage. Export anyway?", parent=self.root):
                 return
             first = self.clip
             suffix = "screen-replaced"
@@ -1490,8 +1664,8 @@ class Editor:
             task = self.worker.submit(add_screens, first.path, Path(path))
         elif self.phone_mode:
             self.status.set("Replacing the phone screen. Keep this window open...")
-            task = self.worker.submit(export_phone_screen, first, Path(path), self.phone_screen.copy(),
-                                      self.phone_track, self.phone_opacity.get() / 100,
+            task = self.worker.submit(export_phone_screens, first, Path(path), self.phone_layers,
+                                      self.phone_opacity.get() / 100,
                                       self.report_progress, self.cancel)
         elif self.merging:
             self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")

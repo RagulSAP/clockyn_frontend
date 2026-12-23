@@ -1,11 +1,14 @@
 """Perspective tracking and replacement of a phone's display in video."""
 
+import math
+import re
 import subprocess
 import tempfile
 from collections.abc import Callable, Sequence
 from concurrent.futures import CancelledError
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import cached_property
 from pathlib import Path
 from threading import Event
 
@@ -13,7 +16,39 @@ import av
 import cv2
 import imageio_ffmpeg
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
+
+from logo import load_image
+
+
+@dataclass(frozen=True)
+class ScreenCue:
+    path: Path
+    start: float
+    end: float
+
+
+def suggested_times(path: Path, duration: float) -> tuple[str, str]:
+    match = re.fullmatch(r"0([1-4])-(\d{2})-(\d{2})-.+", path.stem)
+    if not match:
+        return "", ""
+    clip, start, end = map(int, match.groups())
+    if not 0 <= start < end <= 15:
+        return "", ""
+    offset = (clip - 1) * 15 if abs(duration - 60) < 0.5 else 0
+    return str(start + offset), str(end + offset)
+
+
+def frame_range(start: float, end: float, duration: float, fps: float) -> tuple[int, int]:
+    if not 0 <= start < end <= duration:
+        raise ValueError(f"Choose a start and a later stop between 0 and {duration:g} seconds.")
+    first, stop = (math.ceil(t * fps - 1e-6) for t in (start, end))
+    if first >= stop:
+        raise ValueError("The selected range does not contain a video frame.")
+    return first, stop
+
+
+Quad = tuple[tuple[float, float], ...]
 
 
 @dataclass(frozen=True)
@@ -21,15 +56,178 @@ class ScreenTrack:
     start_frame: int
     end_frame: int
     fps: Fraction
-    quads: tuple[tuple[tuple[float, float], ...], ...]
+    quads: tuple[Quad | None, ...]
 
     def corners_at(self, frame: int) -> np.ndarray | None:
         if not self.start_frame <= frame <= self.end_frame:
             return None
-        return np.asarray(self.quads[frame - self.start_frame], dtype=np.float32)
+        corners = self.quads[frame - self.start_frame]
+        return None if corners is None else np.asarray(corners, dtype=np.float32)
+
+    def missing_ranges(self) -> list[tuple[float, float]]:
+        gaps = []
+        start = None
+        for frame, corners in enumerate(self.quads, self.start_frame):
+            if corners is None and start is None:
+                start = frame
+            elif corners is not None and start is not None:
+                gaps.append((float(start / self.fps), float(frame / self.fps)))
+                start = None
+        if start is not None:
+            gaps.append((float(start / self.fps), float((self.end_frame + 1) / self.fps)))
+        return gaps
 
 
-def validate_corners(corners: Sequence[Sequence[float]], width: int, height: int) -> np.ndarray:
+@dataclass(frozen=True)
+class ScreenLayer:
+    image: Image.Image
+    track: ScreenTrack
+
+    @cached_property
+    def fitted_image(self) -> Image.Image:
+        points = np.float32([q for q in self.track.quads if q is not None])
+        if not len(points):
+            raise ValueError("No display found in this time range.")
+        lengths = np.linalg.norm(np.roll(points, -1, axis=1) - points, axis=2)
+        widths, heights = lengths[:, ::2].mean(1), lengths[:, 1::2].mean(1)
+        # Keep one stable fit across the shot; do not stretch the UI or crop its controls.
+        ratio = float(np.median(widths / heights))
+        width = max(2, min(round(max(widths) * 1.5), max(self.image.width, round(self.image.height * ratio))))
+        height = max(2, round(width / ratio))
+        return ImageOps.pad(self.image, (width, height), Image.Resampling.LANCZOS, color="#101010")
+
+
+def _edge_quad(gray: np.ndarray, points: np.ndarray) -> tuple[np.ndarray, float] | None:
+    """Refine rounded contour corners using the straight glass-to-bezel transitions."""
+    edges = np.roll(points, -1, axis=0) - points
+    lengths = np.linalg.norm(edges, axis=1)
+    normals = np.column_stack((-edges[:, 1], edges[:, 0])) / lengths[:, None]
+    radius = max(5, round(min(lengths) * .095))
+    offsets = np.arange(-radius, radius + 1, dtype=np.float32)
+    samples = points[:, None, :] + edges[:, None, :] * np.linspace(.09, .91, 40)[None, :, None]
+    grid = samples[:, :, None, :] + normals[:, None, None, :] * offsets[None, None, :, None]
+    values = cv2.remap(gray, grid.reshape(-1, len(offsets), 2).astype(np.float32), None,
+                       cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    contrast = (values[:, 3:] - values[:, :-3]).reshape(4, -1, len(offsets) - 3)
+    strongest = contrast.argmax(axis=2)
+    outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
+    valid = (contrast.max(axis=2) >= 24) & (outside < 105)
+    if valid.mean(axis=1).min() < .5 or valid.mean() < .72:
+        return None
+    boundary = samples + normals[:, None, :] * (offsets[strongest] + 1.5)[:, :, None]
+    lines = []
+    for index, (side, keep) in enumerate(zip(boundary, valid)):
+        # A notch is not part of the top edge. Fit across the two outer sections.
+        if index == 0 and keep[:10].sum() >= 5 and keep[-10:].sum() >= 5:
+            keep = keep.copy()
+            keep[10:-10] = False
+        vx, vy, x, y = cv2.fitLine(side[keep].astype(np.float32), cv2.DIST_HUBER, 0, .01, .01).ravel()
+        lines.append((-vy, vx, x * vy - y * vx))
+    line_array = np.float32(lines)
+    cross = np.cross(np.roll(line_array, 1, axis=0), line_array)
+    if np.min(np.abs(cross[:, 2])) < .5:
+        return None
+    fitted = cross[:, :2] / cross[:, 2:]
+    if np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius:
+        return None
+    return fitted, float(valid.mean())
+
+
+def detect_screen(gray: np.ndarray, landscape: bool = False) -> np.ndarray | None:
+    """Find one unambiguous, light or grey display inside a contrasting dark bezel."""
+    height, width = gray.shape
+    scale = min(1., 960 / max(width, height))
+    if scale < 1:
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    candidates: list[tuple[float, np.ndarray]] = []
+    for level in (55, 95, 145, 195):
+        mask = cv2.threshold(gray, level, 255, cv2.THRESH_BINARY)[1]
+        # A dark bezel can enclose the display completely against a bright background.
+        contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        for contour in contours:
+            area = -cv2.contourArea(contour, oriented=True)
+            if not .018 * gray.size < area < .9 * gray.size:
+                continue
+            hull = cv2.convexHull(contour)
+            if area < .78 * cv2.contourArea(hull):
+                continue
+            poly = cv2.approxPolyDP(hull, .026 * cv2.arcLength(hull, True), True)
+            if len(poly) != 4:
+                continue
+            points = poly[:, 0].astype(np.float32)
+            if cv2.contourArea(points, oriented=True) < 0:
+                points = points[::-1]
+            points = np.roll(points, -int(points.sum(axis=1).argmin()), axis=0)
+            sides = np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1)
+            ratio = (sides[0] + sides[2]) / (sides[1] + sides[3])
+            low, high = (1.2, 2.5) if landscape else (.32, .72)
+            if not low <= ratio <= high:
+                continue
+            if min(sides) < 24 or np.min(sides / np.roll(sides, 2)) < .58:
+                continue
+            result = _edge_quad(gray, points)
+            if result is None:
+                continue
+            fitted, support = result
+            if (fitted.min() < 1 or (fitted >= np.array(gray.shape[::-1]) - 1).any()
+                    or not cv2.isContourConvex(fitted)):
+                continue
+            candidates.append((support * math.sqrt(area), fitted))
+    if not candidates:
+        return None
+    score, best = max(candidates, key=lambda item: item[0])
+    for other_score, other in candidates:
+        if other_score >= .8 * score and np.linalg.norm(other.mean(0) - best.mean(0)) > .15 * score:
+            return None
+    return best / scale
+
+
+def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
+                       progress: Callable[[float], None] | None = None) -> list[ScreenLayer]:
+    if not cues:
+        raise ValueError("Add at least one screen image.")
+    ordered = sorted(cues, key=lambda cue: cue.start)
+    layers = []
+    with av.open(str(path)) as container:
+        if not container.streams.video:
+            raise ValueError("The selected file has no video stream.")
+        stream = container.streams.video[0]
+        fps = stream.average_rate
+        if not fps or not stream.duration or not stream.time_base:
+            raise ValueError("Cannot determine video timing.")
+        duration = float(stream.duration * stream.time_base)
+        ranges = []
+        for cue in ordered:
+            if ranges and cue.start < ranges[-1][0].end:
+                raise ValueError(f"{cue.path.name}: screen times overlap. Use one image at a time.")
+            first, stop = frame_range(cue.start, cue.end, duration, float(fps))
+            ranges.append((cue, first, stop))
+        frames = enumerate(container.decode(stream))
+        for cue, first, stop in ranges:
+            image = load_image(cue.path)
+            quads: list[Quad | None] = []
+            for number, frame in frames:
+                if progress and number % 12 == 0:
+                    progress(number / ranges[-1][2])
+                if number < first:
+                    continue
+                if frame.rotation % 360:
+                    raise ValueError("Rotate this video and save it before detecting the screen.")
+                # Re-detect independently so a cut cannot drag the previous phone into the new shot.
+                points = detect_screen(frame.to_ndarray(format="gray"), image.width > image.height)
+                quads.append(None if points is None else tuple((float(x), float(y)) for x, y in points))
+                if number + 1 == stop:
+                    break
+            if len(quads) != stop - first:
+                raise ValueError(f"{cue.path.name}: the selected range extends beyond the last video frame.")
+            layers.append(ScreenLayer(image, ScreenTrack(first, stop - 1, fps, tuple(quads))))
+    if progress:
+        progress(1.)
+    return layers
+
+
+def validate_corners(corners: Sequence[Sequence[float]] | np.ndarray, width: int, height: int) -> np.ndarray:
     points = np.asarray(corners, dtype=np.float32)
     if points.shape != (4, 2) or not np.isfinite(points).all():
         raise ValueError("Click four screen corners clockwise, starting at the top-left.")
@@ -39,6 +237,8 @@ def validate_corners(corners: Sequence[Sequence[float]], width: int, height: int
     contour = np.round(points).astype(np.int32)
     if not cv2.isContourConvex(contour) or abs(cv2.contourArea(contour)) < 64:
         raise ValueError("The four points must outline a visible screen, not cross over each other.")
+    if cv2.contourArea(contour, oriented=True) < 0:
+        raise ValueError("Click top-left, top-right, bottom-right, then bottom-left.")
     return points
 
 
@@ -63,7 +263,7 @@ def _features(gray: np.ndarray, corners: np.ndarray) -> np.ndarray:
     return points.astype(np.float32)
 
 
-def track_screen(path: Path, corners: Sequence[Sequence[float]], start: float, end: float,
+def track_screen(path: Path, corners: Sequence[Sequence[float]] | np.ndarray, start: float, end: float,
                  progress: Callable[[float], None] | None = None) -> ScreenTrack:
     if start < 0 or end <= start:
         raise ValueError("Choose a screen start and a later end time.")
@@ -76,13 +276,14 @@ def track_screen(path: Path, corners: Sequence[Sequence[float]], start: float, e
         if not fps or fps <= 0:
             raise ValueError("Cannot determine the video's frame rate.")
         width, height = stream.codec_context.width, stream.codec_context.height
-        start_frame, end_frame = round(start * fps), round(end * fps)
-        if start_frame < 0 or end_frame <= start_frame:
-            raise ValueError("The selected screen tracking range is too short.")
+        if not stream.duration or not stream.time_base:
+            raise ValueError("Cannot determine video duration.")
+        start_frame, stop = frame_range(start, end, float(stream.duration * stream.time_base), float(fps))
+        end_frame = stop - 1
         previous_gray: np.ndarray | None = None
         points: np.ndarray | None = None
         current_corners = validate_corners(corners, width, height)
-        total = end_frame - start_frame
+        total = stop - start_frame
         for frame_number, frame in enumerate(container.decode(stream)):
             if frame_number < start_frame:
                 continue
@@ -104,15 +305,22 @@ def track_screen(path: Path, corners: Sequence[Sequence[float]], start: float, e
                     raise ValueError(f"Screen tracking lost at {frame_number / float(fps):.2f}s.")
                 valid = (status.reshape(-1) == 1) & (errors.reshape(-1) < 40)
                 before, after = points.reshape(-1, 2)[valid], moved.reshape(-1, 2)[valid]
+                lost = (f"Screen tracking lost at {frame_number / float(fps):.2f}s. "
+                        "Stop at the cut or use Auto to detect the next display.")
+                if len(before) < 6:
+                    raise ValueError(lost)
                 matrix, inliers = cv2.findHomography(before, after, cv2.RANSAC, 3.0)
-                if matrix is None or inliers is None or int(inliers.sum()) < 6:
-                    raise ValueError(f"Screen tracking lost at {frame_number / float(fps):.2f}s. "
-                                     "Choose a shorter shot or a clearer starting frame.")
-                current_corners = cv2.perspectiveTransform(current_corners[None, :, :], matrix)[0]
-                if (not np.isfinite(current_corners).all()
-                        or not cv2.isContourConvex(np.round(current_corners).astype(np.int32))
-                        or abs(cv2.contourArea(np.round(current_corners).astype(np.int32))) < 64):
-                    raise ValueError(f"The tracked screen became ambiguous at {frame_number / float(fps):.2f}s.")
+                if matrix is None or inliers is None or int(inliers.sum()) < 6 or inliers.mean() < .55:
+                    raise ValueError(lost)
+                next_corners = cv2.perspectiveTransform(current_corners[None, :, :], matrix)[0]
+                try:
+                    validate_corners(next_corners, width, height)
+                except ValueError as exc:
+                    raise ValueError(lost) from exc
+                scale = cv2.contourArea(next_corners) / cv2.contourArea(current_corners)
+                if not .7 <= scale <= 1.4:
+                    raise ValueError(lost)
+                current_corners = next_corners
                 inlier_points = after[inliers.reshape(-1) == 1]
                 points = inlier_points.reshape(-1, 1, 2).astype(np.float32)
                 if len(points) < 24:
@@ -128,7 +336,7 @@ def track_screen(path: Path, corners: Sequence[Sequence[float]], start: float, e
     return ScreenTrack(start_frame, end_frame, fps, tuple(quads))
 
 
-def composite_frame(frame: np.ndarray, screen: Image.Image, corners: Sequence[Sequence[float]],
+def composite_frame(frame: np.ndarray, screen: Image.Image, corners: Sequence[Sequence[float]] | np.ndarray,
                     opacity: float = 0.92) -> np.ndarray:
     if frame.ndim != 3 or frame.shape[2] != 3:
         raise ValueError("Expected an RGB video frame.")
@@ -146,7 +354,7 @@ def _prepare_screen(screen: Image.Image) -> tuple[np.ndarray, np.ndarray]:
     if source_width < 2 or source_height < 2:
         raise ValueError("Choose a valid screen image.")
     mask = Image.new("L", source.size, 0)
-    radius = max(1, round(min(source.size) * 0.035))
+    radius = max(1, round(min(source.size) * (0.08 if source_height > source_width else 0.015)))
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, source_width - 1, source_height - 1),
                                            radius=radius, fill=255)
     source.putalpha(ImageChops.multiply(source.getchannel("A"), mask))
@@ -156,46 +364,52 @@ def _prepare_screen(screen: Image.Image) -> tuple[np.ndarray, np.ndarray]:
 
 def _composite_prepared(frame: np.ndarray, premultiplied: np.ndarray, alpha: np.ndarray,
                         target: np.ndarray, opacity: float) -> np.ndarray:
-    height, width = frame.shape[:2]
+    x, y, width, height = cv2.boundingRect(target)
+    region = frame[y:y+height, x:x+width]
     source_height, source_width = alpha.shape
     start = np.float32(((0, 0), (source_width - 1, 0),
                         (source_width - 1, source_height - 1), (0, source_height - 1)))
-    transform = cv2.getPerspectiveTransform(start, target)
+    transform = cv2.getPerspectiveTransform(start, target - np.float32((x, y)))
     warped_rgb = cv2.warpPerspective(premultiplied, transform,
                                      (width, height), flags=cv2.INTER_LINEAR)
     warped_alpha = cv2.warpPerspective(alpha, transform, (width, height),
                                        flags=cv2.INTER_LINEAR) * opacity
-    result = frame.astype(np.float32) * (1 - warped_alpha[:, :, None])
+    result = region.astype(np.float32) * (1 - warped_alpha[:, :, None])
     result += warped_rgb * opacity * 255
-    return np.clip(result, 0, 255).astype(np.uint8)
+    output = frame.copy()
+    output[y:y+height, x:x+width] = np.clip(result, 0, 255).astype(np.uint8)
+    return output
 
 
-def render_screen_replacement(source: Path, output: Path, screen: Image.Image, track: ScreenTrack,
+def render_screen_replacement(source: Path, output: Path, layers: Sequence[ScreenLayer],
                               opacity: float = 0.92, progress: Callable[[float], None] | None = None,
                               cancel: Event | None = None) -> None:
     if not 0 < opacity <= 1:
         raise ValueError("Screen opacity must be greater than 0 and at most 1.")
+    if not any(any(layer.track.quads) for layer in layers):
+        raise ValueError("No phone screen was tracked. Check the times and display visibility.")
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     with av.open(str(source)) as container:
         if not container.streams.video:
             raise ValueError("The selected file has no video stream.")
         stream = container.streams.video[0]
         width, height = stream.codec_context.width, stream.codec_context.height
-        if stream.average_rate != track.fps:
+        if not stream.average_rate or any(stream.average_rate != layer.track.fps for layer in layers):
             raise ValueError("The source video changed after tracking. Track the screen again.")
-        rate = f"{track.fps.numerator}/{track.fps.denominator}"
+        fps = stream.average_rate
+        rate = f"{fps.numerator}/{fps.denominator}"
         command = [
             ffmpeg, "-v", "error", "-xerror",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", f"{width}x{height}",
             "-framerate", rate, "-i", "pipe:0", "-i", str(source),
             "-map", "0:v:0", "-map", "1:a?", "-c:v", "libx264", "-crf", "17",
-            "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
+            "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "copy",
             "-movflags", "+faststart", str(output),
         ]
         total_frames = stream.frames
         if not total_frames and stream.duration and stream.time_base:
-            total_frames = round(float(stream.duration * stream.time_base) * float(track.fps))
-        premultiplied, alpha = _prepare_screen(screen)
+            total_frames = round(float(stream.duration * stream.time_base) * float(fps))
+        active = None
         with tempfile.TemporaryFile() as errors:
             process = subprocess.Popen(
                 command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors,
@@ -209,10 +423,16 @@ def render_screen_replacement(source: Path, output: Path, screen: Image.Image, t
                     if video_frame.rotation % 360:
                         raise ValueError("Rotate this video and save it before replacing its screen.")
                     pixels = video_frame.to_ndarray(format="rgb24")
-                    corners = track.corners_at(frame_number)
-                    if corners is not None:
+                    for layer in layers:
+                        corners = layer.track.corners_at(frame_number)
+                        if corners is None:
+                            continue
+                        if active is not layer:
+                            premultiplied, alpha = _prepare_screen(layer.fitted_image)
+                            active = layer
                         target = validate_corners(corners, width, height)
                         pixels = _composite_prepared(pixels, premultiplied, alpha, target, opacity)
+                        break
                     process.stdin.write(pixels.tobytes())
                     if progress and frame_number % 12 == 0 and total_frames:
                         progress(min(1.0, (frame_number + 1) / total_frames))

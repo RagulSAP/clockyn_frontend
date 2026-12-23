@@ -165,20 +165,19 @@ Clip   Local time   Screen image                         Insert inside display o
 1. Check the actual cuts and dialogue. Use the first and last clear frame
    of each device shot, not a timer that crosses a cut. Leave all unlisted
    footage untouched, including the final spoken download invitation.
-2. Open the clip in Phone, choose one PNG and seek to the first frame of
-   its shot. Click Mark screen corners. Select the inner display clockwise:
-   top left, top right, bottom right, bottom left. Do not include the bezel.
-3. Stop at is inclusive. Set it to the last frame BEFORE the cut, e.g.
-   11.967s for a cut at 12s at 30 fps. Leave blank only for the clip's end.
-   Track screen movement. Scrub the start, middle and end. Check alignment
-   and use 100% opacity if dots show through. Reject warped or obscured takes;
-   fingers crossing the display are not automatically restored.
-4. Export one tracked shot at a time to a new MP4. Reopen that export for
-   the next shot in the same clip. Keep originals. For the laptop, use the
-   same four-corner method with the landscape web capture, not a phone PNG.
-5. Merge only the four finished clips in order 01, 02, 03, 04 with Straight
-   cut. Verify 60s, portrait 9:16, audio intact, joins at 15s, 30s and 45s,
-   no grey frames or visible dots, and no clipped speech. Do not Add screens.
+2. In Phone > Auto, open the MP4 and click Add screen images. For a 15s
+   clip, select only its numbered PNGs. For a merged 60s ad, select all 13.
+   Studio suggests local or merged times from the filenames. Edit as needed.
+3. Stop is exclusive. For clip 01 use 9 to 12 for Video Hub, then 12 to 15
+   for Add Staff. Click Detect screens & preview. No corner clicks needed.
+4. Scrub the start, middle and end of each shot. Use Review gaps to inspect
+   undetected frames, which are left unchanged. Adjust times and detect again
+   if needed. Fingers crossing the glass are not automatically restored.
+   Export all detected screens together. Keep originals. For a difficult shot,
+   open the export in Phone > Manual and mark the inner glass for that shot.
+5. If working by clip, merge 01, 02, 03, 04 with Straight cut. Verify 60s,
+   portrait 9:16, audio intact, joins at 15s, 30s and 45s, no grey frames or
+   visible dots, and no clipped speech. Do not Add screens.
 
 Sample data and fictional conversation. The chat is staged, not a response-time
 promise. Live Chat is for company admins, Mon-Fri, 10 AM-6 PM IST. The all-plan
