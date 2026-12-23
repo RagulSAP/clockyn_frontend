@@ -8,10 +8,10 @@ and caches it under .models. After setup and caching, cleanup runs offline.
 No API key is needed and no video or frames are uploaded. In VS Code,
 select this folder's .venv\Scripts\python.exe to run cleanup.py directly.
 
-Open an MP4 to clean it up or add a logo, choose Merge to join files,
-or use Screens to finish the two-minute Clockyn ad. Switching tabs keeps
-edits, the merge list and the Screens video separate. Opening another clip
-in Clean up or Logo resets both editing layers.
+Open an MP4 to clean it up, add a logo, or replace a phone display. Choose
+Merge to join files, or use Screens to finish a 60- or 120-second Clockyn ad.
+Switching tools keeps cleanup/logo edits, the merge list, timed screens and
+phone replacement separate. Opening another clip resets the phone screen track.
 
 Merge
 -----
@@ -39,17 +39,47 @@ and add the exported files, or open the merged MP4 to edit it as a whole.
 
 Screens
 -------
-Use this tab only for the 120-second Clockyn ad. Click the round i button
-for instructions. Finish any cleanup, branding and merging first. In
-Screens, choose Open MP4 and select the finished 9:16 portrait MP4 with
-audio. The preview starts at 00:18, the first screen. Scrub or use the
-preview buttons to check Support, the agent reply and the download card.
+Click the round i button for instructions. Finish any cleanup, branding
+and merging first. In Screens, choose Open MP4 and select the complete
+9:16 portrait ad with audio. Its length selects the timeline:
 
-Click Add screens and choose a new filename. The export is a 1080 x 1920
-MP4 with the original first audio track. The 25 screen inserts and final
-card follow fixed times, not the dialogue. The transparent layer is stored
-in assets\Clockyn-screens-120s.mov. Do not put it in Merge or apply the
-separate Add-screens.cmd again.
+  60 seconds: clockyn-flow-60s-4x15s.txt (four 15-second clips).
+  18 real app screenshots on 13 cards, plus a download card.
+  Preview Video Hub + FAQ at 00:09, agent reply at 00:38, download at 00:54.
+
+The 60-second screen layer uses transparent, framed app-screen cards so
+the source video remains visible around them; the full-screen brand card is
+intentional at 00:54–01:00. Cards use the original full-resolution captures
+in flow-120s\screens and do not redraw app UI. To rebuild the cards, preview
+and Studio layer, run from this directory:
+
+  .venv\Scripts\python.exe ..\flow-60s-4x15s\generate_screens.py
+
+  120 seconds: the original two-minute Clockyn ad.
+  25 app screens plus a download card.
+  Preview Support at 00:18, agent reply at 01:14, download at 01:54.
+
+These are fixed cues, not speech detection. Scrub to check the dialogue
+matches the screens, especially if your video came from a different script.
+Click Add screens once and choose a new filename. The export is a 1080 x
+1920 MP4 with the original first audio track. Keep Clockyn-screens-60s.mov
+and Clockyn-screens-120s.mov in assets. Do not add those files to Merge.
+
+Phone
+-----
+Open a phone-use clip and choose the real app screen image. Seek to a clear
+frame where the phone display is visible, then click Mark screen corners and
+click its corners clockwise, starting at top-left. The selected frame is the
+replacement start. Leave Stop at blank to track to the end, or enter an earlier
+time to limit the shot. Click Track screen movement, scrub to check the fit,
+adjust opacity if needed, and export a new MP4.
+
+Tracking uses visible detail around the display bezel and screen. If it loses
+the screen, try a clearer starting frame, a shorter range, or steadier footage.
+Screen replacement does not automatically preserve fingers crossing the display;
+frame the shot so taps happen at the screen edge or do not cover the display.
+The screen image is perspective-warped and rounded to fit the phone; the source
+audio is copied.
 
 Logo
 ----

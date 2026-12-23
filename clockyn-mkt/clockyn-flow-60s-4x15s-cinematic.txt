@@ -1,0 +1,186 @@
+CLOCKYN | ஒரு நாள் மிஸ்! | One missing day | CINEMATIC
+4 clips x 15 seconds | Portrait 9:16 | Chennai Tamil + English | 60 seconds
+
+FLOW SETUP
+Generate one clip at a time with sound, portrait 9:16, 15 seconds. Paste only
+the text between the matching BEGIN and END lines. Each clip starts at 0s.
+Use approved frames from 01 as cast and shop references where supported.
+Match voices across clips. Do not upload Clockyn screenshots to Flow.
+
+Test 01 first. Check that both phones have steady, distinct display corners
+and that the dialogue finishes. Try tracking one shot before generating 02-04.
+The grey displays are temporary. Only the glass will be replaced in editing.
+
+01 | 00:00-00:15 | The missing shift
+BEGIN 01
+15s vertical 9:16, live-action Chennai textile shop. Daylight from the left,
+teak counter, wooden saree shelves, quiet fan. Natural Chennai Tamil-English.
+Speak only the quoted lines. Lip-sync direct speech; VO is off-camera.
+Pronounce Clockyn as க்ளாக்-இன். No captions, generated UI, logos or music.
+
+For both phone shots, look over the holder's shoulder at one upright phone.
+The display fills two-thirds of frame height, almost face-on, sharp throughout.
+Show all four inner corners, a slim dark bezel and mid-grey glass with small
+fixed dark tracking dots near its edges. Grip the sides. Fingers stay off the
+glass. Slow, slight camera push only. No glare or cuts within a phone shot.
+
+0-3s    Follow a finger to a blank row in a cream register, then Aarav's
+        worried face. He is 24, wavy hair, mustard polo, black watch.
+AARAV: “சார், அன்னிக்கு full shift வந்தேனே… ஒரு நாள் மிஸ்ஸா?”
+3-6s    Arul, 38, brushed-up hair, thick moustache, pale blue rolled sleeves,
+        fills the gap with a blue pen. His shoulders sink. Low voice.
+ARUL: “அடடா… இருபது பேரோட attendance-ல உன்னை விட்டுட்டேனே!”
+6-9s    Meena, 35, the neighbouring owner in a teal saree with jasmine in
+        her hair, takes out her phone and turns towards Arul. Warm voice.
+MEENA: “எங்க கடையில Clockyn தான், அண்ணா.”
+9-12s   Phone shot over Meena's shoulder. Arul leans in beside her to watch
+        the guide. Keep his profile at the edge, clear of the display.
+MEENA VO: “Video Hub-ல பாத்து நானே செஞ்சேன்.”
+12-15s  Match cut to Arul's own phone, same framing. Blue cuff in foreground.
+        He follows along while his free hand closes the register beside it.
+MEENA VO: “Staff add பண்ணி, shift-உம் set பண்ணிட்டேன்.”
+END 01
+
+02 | 00:15-00:30 | A shift, a leave request and a customer
+BEGIN 02
+15s vertical 9:16, live-action Chennai saree shop, teak counter, left daylight.
+Arul, 38, brushed-up hair, thick moustache, pale blue rolled sleeves, low voice.
+Aarav, 24, wavy hair, mustard polo, black watch, young voice. Natural Chennai
+Tamil-English VO only, mouths still. Speak only the quoted lines. Say C-R-M
+as letters. Cloth rustle, no music, captions, generated UI or logos.
+
+After the face check, each timed beat is one steady over-the-shoulder close-up.
+Cut directly between beats. One upright phone, almost face-on, two-thirds of
+frame height. Keep all four display corners and the dark bezel sharp in frame.
+Mid-grey glass with small fixed dark tracking dots near its edges. No glare.
+Hands hold the sides. Suggest a tap just before each cut, never cover the
+glass. Keep focus on the phone, with shop activity softly blurred behind it.
+
+0-2s    Face shot. Aarav steps inside and lifts his phone for a face check.
+        Camera beside the phone, looking at his face. Display out of view.
+AARAV VO: “கடைக்கு வந்ததும் ஒரு tap.”
+2-5s    Reverse to Aarav's phone. His black watch is visible. He checks the
+        confirmation as his free hand reaches for a folded saree.
+AARAV VO: “Face, location check ஆகி punch-in ஆயிடுச்சு!”
+5-8s    Cut to Arul's phone over his right shoulder. Beyond the phone,
+        Aarav is already serving a customer. Arul checks who's working.
+ARUL VO: “யார் வேலைல இருக்காங்கன்னு உடனே தெரியுது.”
+8-10s   Tighter angle on Arul's phone above the closed register. He reviews
+        a leave request, thumb poised just outside the lower bezel.
+ARUL VO: “Leave-உம் இங்கேயே approve பண்ணலாம்.”
+10-13s  Wider phone close-up. A customer lays a maroon saree beside it.
+        Arul looks from the order to his phone to assign the follow-up.
+ARUL VO: “CRM-ல customer follow-up ஆரவுக்கு assign பண்ணிட்டேன்.”
+13-15s  Cut closer to the phone. Arul checks the team message as Aarav
+        picks up the maroon saree in the background.
+ARUL VO: “Team-க்கு Chat-ல சொல்லிட்டேன்.”
+END 02
+
+03 | 00:30-00:45 | A human answers
+BEGIN 03
+15s vertical 9:16, live-action Chennai textile shop. Weekday afternoon, soft
+left daylight, teak counter, laptop and tan salary envelope. Arul, 38,
+brushed-up hair, thick moustache, pale blue rolled sleeves, low male voice.
+Natural Chennai Tamil-English. Only Arul's first line is lip-synced. Meena's
+warm VO is a remembered conversation. Speak only the quoted lines. Say P-D-F
+as letters and clockyn.in as க்ளாக்-இன் டாட் இன். No music, captions or logos.
+
+For device shots, look over Arul's shoulder. One sharp, nearly face-on display
+per shot, slim dark bezel, mid-grey glass with small fixed dark tracking dots
+near the edges. No generated UI, glare or fingers on glass. Keep all four
+display corners visible. Phone upright, two-thirds of frame height. Laptop
+landscape, nearly full frame width. Hold steady; cut only at beat boundaries.
+
+0-3s    Arul checks the envelope, puzzled, and picks up his phone.
+ARUL: “ஆரவோட attendance மட்டும் PDF-ஆ எப்படி எடுக்கறது?”
+3-6s    Phone close-up. Arul has just finished typing his support question.
+        His thumb rests on the side as he checks the chat.
+MEENA VO: “Admin-க்கு Monday to Friday Live Chat இருக்கு.”
+6-8s    Cut to Priya, a support agent in a navy kurta, hair tied back.
+        Show her face as she reads and types. Monitor out of view. Not a call.
+MEENA VO: “நேரா agent-கிட்ட கேட்கலாம்.”
+8-11s   One soft message sound. Back to Arul's phone. He reads the reply;
+        his shoulders relax, the phone stays steady.
+MEENA VO: “எல்லா plan-லயும். Extra charge இல்ல!”
+11-13s  Closer phone shot beside the tan envelope. Arul checks the monthly
+        report he just downloaded for Aarav.
+ARUL VO: “Monthly Summary-ல கிடைச்சுடுச்சு!”
+13-15s  Match cut to the open laptop display showing the same grey tracking
+        surface. Arul's hand rests on the trackpad below the screen.
+ARUL VO: “App-லயும், clockyn.in-லயும்!”
+END 03
+
+04 | 00:45-01:00 | Payday and download
+BEGIN 04
+15s vertical 9:16, live-action Chennai saree shop, soft left daylight, teak
+counter, closed cream register. Arul, 38, brushed-up hair, thick moustache,
+pale blue rolled sleeves, low warm voice. Aarav, 24, wavy hair, mustard polo,
+black watch, young male voice. Natural Chennai Tamil-English. Speak only the
+quoted lines. Lip-sync only Aarav's direct line. Say Clockyn as க்ளாக்-இன்.
+No generated UI, logos, captions, music, fades or store card.
+
+First two shots: over the holder's shoulder, one upright phone nearly face-on,
+two-thirds of frame height. Keep the dark bezel and all four display corners
+sharp and visible. Mid-grey glass with small fixed dark tracking dots near
+its edges. Grip the sides, fingers off the glass. No glare. A gentle camera
+push, no cuts within either shot.
+
+0-3s    Arul's phone above a tan salary envelope. He checks the salary sheet
+        export for his accountant. A blue pen rests beside the envelope.
+ARUL VO: “Salary sheet-ஐ Excel-ல எடுத்தாச்சு.”
+3-6s    Match cut to Aarav's phone, black watch in view. He checks his
+        take-home pay. Hold the display steady to the cut.
+AARAV VO: “என் payslip-ல net pay வரைக்கும் இருக்கு.”
+6-9s    Two-shot. Phones out of view. Arul hands Aarav the tan envelope.
+        Aarav looks up, relieved. Arul finally smiles. No bank alert.
+AARAV: “சார், இந்த மாசம் ஒரு நாளும் மிஸ் ஆகல!”
+9-15s   They fold the maroon saree together. Start the VO immediately.
+        Ease back as they place it on the closed register. Stay in the shop
+        until the final frame. Finish the line without cutting off the offer.
+ARUL VO: “Clockyn-ஐ Google Play Store, Apple App Store-ல download பண்ணுங்க. புது company-க்கு ஒரு மாசம் free trial!”
+END 04
+
+EDITOR ONLY | Do not paste into Flow
+Use Video Studio > Phone, NOT Screens. No floating cards or full-frame layer.
+Use the clean app captures in
+clockyn-mkt\flow-60s-4x15s-cinematic\screens, not the decorated 60s cards.
+Filenames identify the clip and local start/end seconds. Use these LOCAL
+seconds within each 15s clip for this version.
+
+Clip   Local time   Screen image                         Insert inside display only
+01     09-12        01-09-12-video-hub.png                Meena: Video Hub
+01     12-15        01-12-15-add-staff.png                Arul: add staff
+02     02-05        02-02-05-punch-confirmed.png          Aarav: punch confirmation
+02     05-08        02-05-08-working-staff.png            Arul: working staff
+02     08-10        02-08-10-leave-approval.png           Leave approval
+02     10-13        02-10-13-crm-assignment.png           CRM assignment
+02     13-15        02-13-15-team-chat.png                Team Chat
+03     03-06        03-03-06-admin-question.png           Admin support question
+03     08-11        03-08-11-live-chat-reply.png          Agent reply
+03     11-13        03-11-13-mobile-attendance-pdf.png    Mobile attendance PDF
+03     13-15        03-13-15-web-report.png               Laptop display, landscape
+04     00-03        04-00-03-salary-export.png            Salary export
+04     03-06        04-03-06-payslip-net-pay.png          Employee net pay
+
+1. Check the actual cuts and dialogue. Use the first and last clear frame
+   of each device shot, not a timer that crosses a cut. Leave all unlisted
+   footage untouched, including the final spoken download invitation.
+2. Open the clip in Phone, choose one PNG and seek to the first frame of
+   its shot. Click Mark screen corners. Select the inner display clockwise:
+   top left, top right, bottom right, bottom left. Do not include the bezel.
+3. Stop at is inclusive. Set it to the last frame BEFORE the cut, e.g.
+   11.967s for a cut at 12s at 30 fps. Leave blank only for the clip's end.
+   Track screen movement. Scrub the start, middle and end. Check alignment
+   and use 100% opacity if dots show through. Reject warped or obscured takes;
+   fingers crossing the display are not automatically restored.
+4. Export one tracked shot at a time to a new MP4. Reopen that export for
+   the next shot in the same clip. Keep originals. For the laptop, use the
+   same four-corner method with the landscape web capture, not a phone PNG.
+5. Merge only the four finished clips in order 01, 02, 03, 04 with Straight
+   cut. Verify 60s, portrait 9:16, audio intact, joins at 15s, 30s and 45s,
+   no grey frames or visible dots, and no clipped speech. Do not Add screens.
+
+Sample data and fictional conversation. The chat is staged, not a response-time
+promise. Live Chat is for company admins, Mon-Fri, 10 AM-6 PM IST. The all-plan
+and no-extra-charge lines refer to Live Chat. Confirm current terms, store
+availability and the one-month trial before publishing.

@@ -1,0 +1,122 @@
+CLOCKYN | ஒரு நாள் மிஸ்! | One missing day
+4 clips x 15 seconds | Portrait 9:16 | Chennai Tamil + English | 60 seconds
+
+FLOW SETUP
+Select 15 seconds, portrait and sound. Paste only the text between BEGIN and
+END for one clip at a time. Timings restart at zero. VO means voice-over:
+the person on camera does not move their lips. Do not paste the editing notes.
+Use approved stills of Arul and Aarav from clip 01 as identity references
+where supported. Reuse the voices. Never upload app screenshots to Flow.
+
+01 | 00:00-00:15 | The missing shift
+BEGIN 01
+15s vertical 9:16, realistic Chennai textile shop. Left window light, teak
+counter, wooden saree shelves. Natural Tamil-English, only the quoted lines.
+Quiet fan. Lip-sync direct speech only. Show phone backs, never UI, captions,
+logos or readable writing. No music, intro, fades or smiling shop owner.
+
+0-3s    Aarav, 24, wavy hair, mustard polo, black watch, points at a blank
+        row in a cream attendance register. Worried, not accusing.
+AARAV: “சார், அன்னிக்கு full shift வந்தேனே… ஒரு நாள் மிஸ்ஸா?”
+3-6s    Arul, 38, short brushed-up hair, thick moustache, pale blue rolled
+        sleeves, corrects it with a blue pen. His shoulders sink. Low voice.
+ARUL: “அடடா… இருபது பேரோட attendance-ல உன்னை விட்டுட்டேனே!”
+6-9s    Cut to Meena, neighbouring owner, 35, teal saree, jasmine in her hair.
+        She takes out her phone. Warm voice. Say Clockyn as க்ளாக்-இன்.
+MEENA: “எங்க கடையில Clockyn தான், அண்ணா.”
+9-12s   She plays a guide for him. Show their hands, not the screen.
+MEENA VO: “Video Hub-ல பாத்து நானே செஞ்சேன்.”
+12-15s  Arul follows along on his own phone and closes the register.
+MEENA VO: “Staff add பண்ணி, shift-உம் set பண்ணிட்டேன்.”
+END 01
+
+02 | 00:15-00:30 | A shift, a leave request and a customer
+BEGIN 02
+15s vertical 9:16, realistic Chennai saree shop, teak counter, left daylight.
+Arul, 38, brushed-up hair, thick moustache, pale blue rolled sleeves, focused,
+no smile. Aarav, 24, wavy hair, mustard polo, black watch. Natural Chennai
+Tamil-English VO only, mouths still. Phone backs only. No UI, text, logos,
+music or fades. Cloth rustle. Film real action throughout. Spell out C-R-M.
+
+0-2s    Aarav walks in, lifts his own phone to eye level for a face check.
+        Keep his face clearly visible. Young male voice.
+AARAV VO: “கடைக்கு வந்ததும் ஒரு tap.”
+2-5s    He checks the punch confirmation and reaches for a saree.
+AARAV VO: “Face, location check ஆகி punch-in ஆயிடுச்சு!”
+5-8s    Arul checks who's working from behind the counter. Low male voice.
+ARUL VO: “யார் வேலைல இருக்காங்கன்னு உடனே தெரியுது.”
+8-10s   He reviews a leave request and approves it.
+ARUL VO: “Leave-உம் இங்கேயே approve பண்ணலாம்.”
+10-13s  A maroon saree order comes in. Arul assigns the follow-up to Aarav.
+ARUL VO: “CRM-ல customer follow-up ஆரவுக்கு assign பண்ணிட்டேன்.”
+13-15s  Arul sends an update to the shop team.
+ARUL VO: “Team-க்கு Chat-ல சொல்லிட்டேன்.”
+END 02
+
+03 | 00:30-00:45 | A human answers
+BEGIN 03
+15s vertical 9:16, realistic Chennai textile shop. Weekday afternoon, window
+light from left, teak counter, laptop and tan salary envelope. Arul, 38,
+brushed-up hair, thick moustache, pale blue rolled sleeves, low male voice.
+Chennai Tamil-English. Only the first line is lip-synced. Meena is a warm
+female voice in his memory. No visible displays, text, logos, music or fades.
+Say P-D-F as letters and clockyn.in as க்ளாக்-இன் டாட் இன்.
+
+0-3s    Arul checks the envelope, puzzled, and picks up his phone.
+ARUL: “ஆரவோட attendance மட்டும் PDF-ஆ எப்படி எடுக்கறது?”
+3-6s    He types the question in Clockyn Live Chat. Hear Meena's advice.
+MEENA VO: “Admin-க்கு Monday to Friday Live Chat இருக்கு.”
+6-8s    Cut to Priya, a real support agent in a navy kurta, hair tied back.
+        Show her face as she reads and types. Text chat, NOT a call.
+MEENA VO: “நேரா agent-கிட்ட கேட்கலாம்.”
+8-11s   One soft message sound. Back to Arul reading the reply, relieved.
+MEENA VO: “எல்லா plan-லயும். Extra charge இல்ல!”
+11-13s  Arul selects the employee and month, downloads the report on mobile.
+ARUL VO: “Monthly Summary-ல கிடைச்சுடுச்சு!”
+13-15s  Match cut to his laptop trackpad. Same report on the website.
+ARUL VO: “App-லயும், clockyn.in-லயும்!”
+END 03
+
+04 | 00:45-01:00 | Payday and download
+BEGIN 04
+15s vertical 9:16, realistic Chennai saree shop, soft left daylight, teak
+counter, closed cream register. Arul, 38, brushed-up hair, thick moustache,
+pale blue rolled sleeves, low warm voice. Aarav, 24, wavy hair, mustard polo,
+black watch, young male voice. Natural Chennai Tamil-English. Lip-sync only
+Aarav's direct line. No visible UI, text, logos, music, fades or generated
+store card. Say Clockyn as க்ளாக்-இன். Keep the shop on film to the last frame.
+
+0-3s    Arul exports the salary sheet for his accountant.
+ARUL VO: “Salary sheet-ஐ Excel-ல எடுத்தாச்சு.”
+3-6s    Aarav opens his payslip on his phone and checks take-home pay.
+AARAV VO: “என் payslip-ல net pay வரைக்கும் இருக்கு.”
+6-9s    Arul physically hands Aarav one tan salary envelope. No bank alert.
+        Aarav looks up, relieved. Arul finally smiles at his answer.
+AARAV: “சார், இந்த மாசம் ஒரு நாளும் மிஸ் ஆகல!”
+9-15s   They fold a maroon saree together. Arul's voice, clear and inviting.
+ARUL VO: “Clockyn-ஐ Google Play Store, Apple App Store-ல download பண்ணுங்க. புது company-க்கு ஒரு மாசம் free trial!”
+END 04
+
+EDITOR ONLY | Do not paste into Flow
+Check each take is 15 s with complete dialogue. Merge 01, 02, 03, 04 in
+Clockyn Video Studio. Use Straight cut, no extra intro or outro. The result
+must be exactly 60 s, portrait 9:16, with audio. The three joins are at
+00:15, 00:30 and 00:45. Correct any off-time speech before adding screens.
+
+Open that MP4 in Screens. Check the 60 s preview, then click Add screens ONCE.
+It selects the 4 x 15 s timing by duration, not by speech. Do not also add
+the PNGs. For manual editing, use the 1080 x 1920 cards in flow-60s-4x15s\screens:
+the first two numbers in each filename are start and end seconds.
+
+00-09  Actors only          09-12  Video Hub + FAQ     12-15  Staff + shifts
+15-17  Face check on film   17-20  Punch + success     20-23  Working staff
+23-25  Leave approval       25-28  CRM assignment      28-30  Team Chat
+30-33  Arul's question      33-36  Live Chat hours     36-38  Priya on film
+38-41  Agent's reply        41-43  Phone PDF           43-45  Web PDF
+45-48  Salary export        48-51  Payslip + net pay   51-54  Salary handover
+54-60  Download + trial
+
+The app images use sample data. The chat is staged, not a response-time
+guarantee. Live agent support is for company admins, Mon-Fri, 10 AM-6 PM IST.
+All plans / no extra charge refers to Live Chat. Check the current offer
+before publishing. The salary handover is by the owner, not an app transfer.

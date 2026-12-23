@@ -1,4 +1,4 @@
-"""Local video cleanup, branding, merging and timed Clockyn screens."""
+"""Local video cleanup, branding, merging and Clockyn screen tools."""
 
 import math
 import subprocess
@@ -9,6 +9,7 @@ from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
+from io import BytesIO
 from pathlib import Path
 from threading import Event
 from time import monotonic
@@ -17,13 +18,20 @@ from tkinter import filedialog, messagebox
 import av
 import customtkinter as ctk
 import imageio_ffmpeg
+import numpy as np
 from PIL import Image, ImageDraw, ImageTk
 
 import reconstruct
 from logo import Logo, load_image
+from screen_replace import (ScreenTrack, composite_frame, render_screen_replacement,
+                            track_screen, validate_corners)
 
 
-SCREEN_LAYER = Path(__file__).resolve().parent / "assets" / "Clockyn-screens-120s.mov"
+SCREEN_ASSETS = Path(__file__).resolve().parent / "assets"
+SCREEN_CUES = {
+    60: ((9, "Video Hub + FAQ"), (38, "Agent reply"), (54, "Download card")),
+    120: ((18, "Support"), (74, "Agent reply"), (114, "Download card")),
+}
 TRANSITIONS = ("Straight cut", "Soft dissolve", "Fade through black", "Wipe left")
 PREVIEW_FPS = 30
 
@@ -239,32 +247,39 @@ def merge(clips: list[MergeClip], output: Path, transition: str = "Straight cut"
         ])
 
 
+def screen_layer(duration: float) -> Path:
+    return SCREEN_ASSETS / f"Clockyn-screens-{round(duration)}s.mov"
+
+
 def open_screen_video(path: Path) -> MergeClip:
     if path.suffix.lower() != ".mp4" or not path.is_file():
-        raise ValueError("Choose the assembled 120-second MP4.")
+        raise ValueError("Choose the assembled 60- or 120-second MP4.")
     clip = MergeClip.open(path)
-    if clip.width * 16 != clip.height * 9 or abs(clip.duration - 120) > 0.5 / clip.fps:
-        raise ValueError(f"Choose a 9:16 portrait video exactly 120 seconds long.\n"
+    seconds = round(clip.duration)
+    if (clip.width * 16 != clip.height * 9 or seconds not in SCREEN_CUES
+            or abs(clip.duration - seconds) > 0.5 / clip.fps):
+        raise ValueError(f"Choose a 9:16 portrait video exactly 60 or 120 seconds long.\n"
                          f"Selected: {clip.width} x {clip.height}, {clip.duration:.3f} seconds.")
     if not clip.has_audio:
         raise ValueError("The MP4 has no audio. Export the video with its dialogue first.")
-    if not SCREEN_LAYER.is_file():
-        raise FileNotFoundError(f"Restore the Clockyn screen layer at:\n{SCREEN_LAYER}")
-    with av.open(str(SCREEN_LAYER)) as layer:
+    overlay = screen_layer(clip.duration)
+    if not overlay.is_file():
+        raise FileNotFoundError(f"Restore the Clockyn screen layer at:\n{overlay}")
+    with av.open(str(overlay)) as layer:
         if not layer.streams.video:
-            raise ValueError(f"No video in the Clockyn screen layer:\n{SCREEN_LAYER}")
+            raise ValueError(f"No video in the Clockyn screen layer:\n{overlay}")
         video = layer.streams.video[0]
         codec = video.codec_context
         if (not video.duration or not video.time_base or not video.average_rate
-                or video.duration * video.time_base != 120
+                or video.duration * video.time_base != seconds
                 or (codec.width, codec.height) != (1080, 1920)
                 or not codec.format or not any(c.is_alpha for c in codec.format.components)):
-            raise ValueError(f"Expected the original 120-second transparent layer:\n{SCREEN_LAYER}")
+            raise ValueError(f"Expected the original {seconds}-second transparent layer:\n{overlay}")
     return clip
 
 
-def screen_image(display: tuple[int, int], time: float) -> Image.Image:
-    with av.open(str(SCREEN_LAYER)) as layer:
+def screen_image(display: tuple[int, int], time: float, duration: float = 120) -> Image.Image:
+    with av.open(str(screen_layer(duration))) as layer:
         video = layer.streams.video[0]
         # The layer can run at a different frame rate. Use the frame already on screen.
         target = int(time * video.average_rate)
@@ -280,7 +295,7 @@ def add_screens(source: Path, output: Path) -> None:
     clip = open_screen_video(source)
     with new_mp4(output) as encoded:
         run_ffmpeg([
-            "-i", str(source), "-i", str(SCREEN_LAYER),
+            "-i", str(source), "-i", str(screen_layer(clip.duration)),
             "-filter_complex", "[0:v:0]scale=1080:1920:flags=lanczos,setsar=1[base];"
             "[base][1:v:0]overlay=format=rgb,format=yuv420p[ad]",
             "-map", "[ad]", "-map", "0:a:0", "-fps_mode", "passthrough",
@@ -290,6 +305,19 @@ def add_screens(source: Path, output: Path) -> None:
         result = MergeClip.open(encoded)
         if not result.has_audio or abs(result.duration - clip.duration) > 0.5 / clip.fps:
             raise ValueError("The output duration or audio check failed.")
+
+
+def export_phone_screen(clip: Clip, output: Path, screen: Image.Image, track: ScreenTrack,
+                        opacity: float, progress: Callable[[float], None] | None = None,
+                        cancel: Event | None = None) -> None:
+    source = MergeClip.open(clip.path)
+    with new_mp4(output) as encoded:
+        render_screen_replacement(clip.path, encoded, screen, track, opacity, progress, cancel)
+        result = MergeClip.open(encoded)
+        if ((result.width, result.height) != (source.width, source.height)
+                or abs(result.duration - source.duration) > 0.5 / source.fps
+                or result.has_audio != source.has_audio):
+            raise ValueError("The screen replacement export did not preserve the video's size, duration or audio.")
 
 
 def export(clip: Clip, regions: list[Region], output: Path, *, ai: bool = False,
@@ -375,8 +403,20 @@ class Editor:
         self.clip: Clip | None = None
         self.merging = False
         self.screen_mode = False
+        self.phone_mode = False
+        self.tracking_phone = False
         self.screen_clip: MergeClip | None = None
         self.screen_time = 0.0
+        self.phone_time = 0.0
+        self.phone_screen: Image.Image | None = None
+        self.phone_screen_path: Path | None = None
+        self.phone_points: list[tuple[float, float]] = []
+        self.phone_start = 0.0
+        self.phone_marking = False
+        self.phone_track: ScreenTrack | None = None
+        self.phone_track_task: Future[ScreenTrack] | None = None
+        self.phone_preview_photo: ImageTk.PhotoImage | None = None
+        self.phone_opacity = tk.DoubleVar(value=92)
         self.merge_clips: list[MergeClip] = []
         self.merge_index = 0
         self.edit_time = 0.0
@@ -474,7 +514,8 @@ class Editor:
         caption(panel, "Editing tools", font=("Segoe UI Semibold", 19), color=TEXT).pack(
             anchor="w", padx=20, pady=(18, 14))
         self.tool = ctk.CTkSegmentedButton(
-            panel, values=["Clean up", "Logo", "Merge", "Screens"], height=40, width=278, corner_radius=10, font=BOLD,
+            panel, values=["Clean up", "Logo", "Merge", "Screens", "Phone"], height=40, width=278,
+            corner_radius=10, font=("Segoe UI Semibold", 11),
             fg_color=BG, unselected_color=BG, unselected_hover_color=BUTTON, selected_color="#146555",
             selected_hover_color="#197764", text_color=TEXT, command=self.change_tool)
         self.tool.pack(fill="x", padx=20)
@@ -483,11 +524,169 @@ class Editor:
         self.logo_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.merge_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.screens_panel = ctk.CTkFrame(panel, fg_color="transparent")
+        self.phone_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.build_cleanup_panel(self.cleanup_panel)
         self.build_logo_panel(self.logo_panel)
         self.build_merge_panel(self.merge_panel)
         self.build_screens_panel(self.screens_panel)
+        self.build_phone_replace_panel(self.phone_panel)
         self.cleanup_panel.pack(fill="x", padx=20, pady=18)
+
+    def build_phone_replace_panel(self, panel: ctk.CTkFrame) -> None:
+        title = ctk.CTkFrame(panel, fg_color="transparent")
+        title.pack(fill="x")
+        caption(title, "Replace phone screen", color=TEXT,
+                font=("Segoe UI Semibold", 17)).pack(side="left")
+        self.phone_image_label = caption(panel, "No screen image selected")
+        self.phone_image_label.pack(anchor="w", pady=(8, 8))
+        self.phone_image_button = action(panel, "Choose real app screen", self.choose_phone_screen)
+        self.phone_image_button.pack(fill="x")
+        caption(panel, "At the first clear frame, click the display corners clockwise from top-left.",
+                color=TEXT).pack(anchor="w", pady=(12, 8))
+        self.phone_mark_button = action(panel, "Mark screen corners", self.begin_phone_marking)
+        self.phone_mark_button.pack(fill="x")
+        self.phone_points_label = caption(panel, "0 of 4 corners", color=MINT, font=BOLD)
+        self.phone_points_label.pack(anchor="w", pady=(6, 8))
+        end_row = ctk.CTkFrame(panel, fg_color="transparent")
+        end_row.pack(fill="x", pady=(2, 6))
+        caption(end_row, "Stop at (seconds; blank = end)", color=TEXT).pack(anchor="w")
+        self.phone_end_entry = ctk.CTkEntry(end_row, height=34, fg_color=BG, border_color=LINE,
+                                            text_color=TEXT, font=FONT, placeholder_text="Video end")
+        self.phone_end_entry.pack(fill="x", pady=(4, 0))
+        self.phone_track_button = action(panel, "Track screen movement", self.start_phone_tracking,
+                                         primary=True)
+        self.phone_track_button.pack(fill="x", pady=(8, 6))
+        self.phone_clear_button = action(panel, "Clear screen setup", self.clear_phone_screen)
+        self.phone_clear_button.configure(text_color="#ffacb7")
+        self.phone_clear_button.pack(fill="x")
+        opacity_row = ctk.CTkFrame(panel, fg_color="transparent")
+        opacity_row.pack(fill="x", pady=(12, 3))
+        caption(opacity_row, "Screen opacity", color=TEXT, font=BOLD).pack(side="left")
+        self.phone_opacity_label = caption(opacity_row, "92%", color=VIOLET, font=BOLD)
+        self.phone_opacity_label.pack(side="right")
+        self.phone_opacity_slider = track(panel, self.change_phone_opacity, from_=65, to=100,
+                                          number_of_steps=35, variable=self.phone_opacity)
+        self.phone_opacity_slider.pack(fill="x")
+        caption(panel, "Keep fingers clear of the display in the source shot; foreground masking is not automatic.",
+                color=MUTED).pack(anchor="w", pady=(10, 0))
+
+    def choose_phone_screen(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Choose the real app screen",
+            filetypes=[("Screen image", "*.png *.jpg *.jpeg *.webp")],
+        )
+        if not path:
+            return
+        try:
+            self.phone_screen = load_image(Path(path))
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            messagebox.showerror("Cannot open screen image", str(exc))
+            return
+        self.phone_screen_path = Path(path)
+        self.phone_image_label.configure(text=self.short_name(Path(path)))
+        self.sync_controls()
+        self.redraw()
+
+    def begin_phone_marking(self) -> None:
+        if self.phone_marking:
+            self.phone_marking = False
+            self.phone_mark_button.configure(text="Mark screen corners")
+            self.status.set("Corner marking cancelled.")
+            self.redraw()
+            return
+        if not self.clip or not self.phone_screen or self.saving or self.tracking_phone:
+            return
+        self.phone_start = self.time.get()
+        self.phone_points.clear()
+        self.phone_track = None
+        self.phone_marking = True
+        self.phone_mark_button.configure(text="Cancel corner marking")
+        self.phone_points_label.configure(text="0 of 4 corners")
+        self.status.set("Click top-left, top-right, bottom-right, then bottom-left of the display.")
+        self.sync_controls()
+        self.redraw()
+
+    def start_phone_tracking(self) -> None:
+        if not self.clip or not self.phone_screen or len(self.phone_points) != 4 or self.tracking_phone:
+            return
+        try:
+            points = validate_corners(self.phone_points, self.clip.width, self.clip.height)
+            end_text = self.phone_end_entry.get().strip()
+            last_frame_time = max(0.0, self.clip.duration - 1 / self.clip.fps)
+            end = float(end_text) if end_text else last_frame_time
+            if not self.phone_start < end <= last_frame_time:
+                raise ValueError(f"Choose an end after {self.phone_start:.2f}s and at or before "
+                                 f"{last_frame_time:.2f}s.")
+        except ValueError as exc:
+            messagebox.showerror("Cannot track screen", str(exc))
+            return
+        self.phone_marking = False
+        self.tracking_phone = True
+        self.phone_track = None
+        self.cancel.clear()
+        self.progress = 0.0
+        self.progress_bar.place(relx=0, rely=1, relwidth=1, anchor="sw")
+        self.progress_bar.configure(mode="determinate")
+        self.progress_bar.set(0)
+        task = self.worker.submit(
+            track_screen, self.clip.path, points, self.phone_start, end, self.report_progress,
+        )
+        self.phone_track_task = task
+        self.status.set("Tracking the phone display. Keep this window open...")
+        self.sync_controls()
+        self.root.after(100, self.finish_phone_tracking, task)
+
+    def finish_phone_tracking(self, task: Future[ScreenTrack]) -> None:
+        if task is not self.phone_track_task:
+            return
+        if not task.done():
+            self.progress_bar.set(self.progress)
+            self.status.set(f"Tracking the phone display: {self.progress:.1%}. Keep this window open...")
+            self.root.after(100, self.finish_phone_tracking, task)
+            return
+        self.phone_track_task = None
+        self.tracking_phone = False
+        self.progress_bar.place_forget()
+        if error := task.exception():
+            self.phone_track = None
+            messagebox.showerror("Screen tracking failed", str(error))
+        else:
+            self.phone_track = task.result()
+        self.sync_controls()
+        self.redraw()
+        if error:
+            self.status.set(f"Screen tracking failed: {error}")
+        else:
+            self.status.set("Screen tracked. Scrub through the shot and check the perspective fit.")
+
+    def clear_phone_screen(self) -> None:
+        if self.saving or self.tracking_phone:
+            return
+        self.reset_phone_screen(clear_image=True)
+        self.sync_controls()
+        self.redraw()
+
+    def reset_phone_screen(self, *, clear_image: bool = False) -> None:
+        self.phone_points.clear()
+        self.phone_track = None
+        self.phone_preview_photo = None
+        self.phone_marking = False
+        self.phone_start = 0.0
+        self.phone_points_label.configure(text="0 of 4 corners")
+        self.phone_mark_button.configure(text="Mark screen corners")
+        self.phone_end_entry.delete(0, "end")
+        if clear_image:
+            self.phone_screen = None
+            self.phone_screen_path = None
+            self.phone_image_label.configure(text="No screen image selected")
+        self.phone_opacity.set(92)
+        self.phone_opacity_slider.set(92)
+        self.phone_opacity_label.configure(text="92%")
+
+    def change_phone_opacity(self, value: float) -> None:
+        self.phone_opacity_label.configure(text=f"{value:.0f}%")
+        if self.phone_mode and self.phone_track:
+            self.redraw()
 
     def build_screens_panel(self, panel: ctk.CTkFrame) -> None:
         title = ctk.CTkFrame(panel, fg_color="transparent")
@@ -499,18 +698,17 @@ class Editor:
                                          text_color=MINT, command=self.screens_help)
         self.screens_info.grid_propagate(False)
         self.screens_info.pack(side="right")
-        caption(panel, "Add 25 timed app screens and the download card to the 120-second Clockyn ad.").pack(
+        caption(panel, "The video length selects the matching Clockyn screens and download card.").pack(
             anchor="w", pady=(6, 14))
         card = ctk.CTkFrame(panel, fg_color="#222b3d", corner_radius=12)
         card.pack(fill="x")
         caption(card, "Merged MP4   /   9:16 portrait", font=BOLD, color=TEXT).pack(
             anchor="w", padx=12, pady=(10, 2))
-        caption(card, "120 seconds with audio", color=MINT).pack(anchor="w", padx=12, pady=(0, 10))
+        caption(card, "60 or 120 seconds with audio", color=MINT).pack(anchor="w", padx=12, pady=(0, 10))
         caption(panel, "Jump to a preview", color=TEXT, font=BOLD).pack(anchor="w", pady=(16, 6))
         self.cue_buttons = []
-        for seconds, label in [(18, "Support"), (74, "Agent reply"), (114, "Download card")]:
-            button = action(panel, f"{seconds // 60:02}:{seconds % 60:02}    {label}",
-                            lambda t=seconds: self.jump_to_screen(t))
+        for index, label in enumerate(("First screen", "Agent reply", "Download card")):
+            button = action(panel, label, lambda i=index: self.jump_to_screen(i))
             button.configure(anchor="w", height=32)
             button.pack(fill="x", pady=(0, 6))
             self.cue_buttons.append(button)
@@ -520,16 +718,20 @@ class Editor:
         messagebox.showinfo(
             "How to add Clockyn screens",
             "1. Finish any cleanup or logo edits and export them first. Use Merge to save your clips "
-            "as one 120-second portrait (9:16) MP4 with audio.\n\n"
-            "2. In Screens, click Open MP4 and select that finished video. Do not add the MOV to Merge.\n\n"
-            "3. Scrub the timeline or jump to a preview. The first screen appears at 00:18. "
-            "The 25 screens and download card use the Clockyn ad's fixed timing, not speech detection.\n\n"
+            "as one portrait (9:16) MP4 with audio.\n\n"
+            "2. In Screens, click Open MP4. The duration selects the ad automatically:\n"
+            "60 seconds (4 x 15 s): first screen at 00:09.\n"
+            "120 seconds: first screen at 00:18.\n\n"
+            "3. Scrub or jump to a preview. Check the dialogue matches the selected ad. "
+            "The screens use fixed times, not speech detection. Do not add the MOV to Merge.\n\n"
             "4. Click Add screens and choose a new MP4 filename. Your original video stays untouched.",
             parent=self.root)
 
-    def jump_to_screen(self, seconds: int) -> None:
-        self.slider.set(seconds)
-        self.redraw()
+    def jump_to_screen(self, index: int) -> None:
+        if not self.screen_clip:
+            return
+        seconds, _ = SCREEN_CUES[round(self.screen_clip.duration)][index]
+        self.show_clip(seconds)
 
     def build_merge_panel(self, panel: ctk.CTkFrame) -> None:
         title = ctk.CTkFrame(panel, fg_color="transparent")
@@ -648,6 +850,8 @@ class Editor:
         try:
             if self.screen_mode:
                 self.screen_clip = open_screen_video(Path(path))
+            elif self.phone_mode:
+                self.clip = MergeClip.open(Path(path))
             else:
                 self.clip = Clip.open(Path(path))
         except (OSError, ValueError, RuntimeError, StopIteration, av.error.FFmpegError) as exc:
@@ -655,10 +859,11 @@ class Editor:
             return
         if self.screen_mode:
             self.sync_controls()
-            self.show_clip(18)
+            self.jump_to_screen(0)
             return
         self.regions.clear()
         self.reset_logo()
+        self.reset_phone_screen(clear_image=self.phone_mode)
         self.sync_controls()
         self.origin = None
         self.start.delete(0, "end")
@@ -669,7 +874,7 @@ class Editor:
 
     @property
     def editing(self) -> bool:
-        return not (self.merging or self.screen_mode)
+        return not (self.merging or self.screen_mode or self.phone_mode)
 
     @property
     def current_clip(self) -> Clip | None:
@@ -829,16 +1034,37 @@ class Editor:
         self.redraw()
 
     def sync_controls(self) -> None:
-        state = "disabled" if self.saving else "normal"
+        state = "disabled" if self.saving or self.tracking_phone else "normal"
         self.open_button.configure(state=state, text="Add MP4s" if self.merging else "Open MP4")
         self.tool.configure(state=state)
         self.slider.configure(state=state if self.current_clip else "disabled")
         if self.screen_mode:
             screen_state = state if self.screen_clip else "disabled"
-            for button in self.cue_buttons:
+            duration = round(self.screen_clip.duration) if self.screen_clip else None
+            for index, button in enumerate(self.cue_buttons):
+                if duration:
+                    seconds, label = SCREEN_CUES[duration][index]
+                    button.configure(text=f"{seconds // 60:02}:{seconds % 60:02}    {label}")
                 button.configure(state=screen_state)
             self.save_button.configure(text="Add screens", state=screen_state)
-            self.summary.configure(text="Clockyn  /  120 s")
+            self.summary.configure(text=f"Clockyn  /  {duration} s" if duration else "Clockyn  /  60 or 120 s")
+            return
+        if self.phone_mode:
+            ready = state if self.clip else "disabled"
+            self.phone_image_button.configure(state=ready)
+            self.phone_mark_button.configure(state=ready if self.phone_screen else "disabled")
+            self.phone_track_button.configure(
+                state=ready if self.phone_screen and len(self.phone_points) == 4 else "disabled")
+            self.phone_clear_button.configure(
+                state=ready if self.phone_screen or self.phone_points or self.phone_track else "disabled")
+            self.phone_opacity_slider.configure(state=ready if self.phone_screen else "disabled")
+            self.phone_end_entry.configure(state=ready)
+            self.save_button.configure(
+                text="Export screen replacement",
+                state=ready if self.clip and self.phone_screen and self.phone_track else "disabled",
+            )
+            self.summary.configure(text="Phone screen  /  tracked" if self.phone_track
+                                   else "Phone screen  /  setup")
             return
         if self.merging:
             count = len(self.merge_clips)
@@ -882,7 +1108,7 @@ class Editor:
         self.origin = None
         self.canvas.delete("drag")
         panels = {"Clean up": self.cleanup_panel, "Logo": self.logo_panel, "Merge": self.merge_panel,
-                  "Screens": self.screens_panel}
+                  "Screens": self.screens_panel, "Phone": self.phone_panel}
         for panel in panels.values():
             panel.pack_forget()
         was_editing = self.editing
@@ -890,8 +1116,11 @@ class Editor:
             self.edit_time = self.time.get()
         elif self.screen_mode:
             self.screen_time = self.time.get()
+        elif self.phone_mode:
+            self.phone_time = self.time.get()
         self.merging = name == "Merge"
         self.screen_mode = name == "Screens"
+        self.phone_mode = name == "Phone"
         panels[name].pack(fill="both" if self.merging else "x", expand=self.merging, padx=20, pady=18)
         self.canvas.configure(cursor="fleur" if name == "Logo" else "crosshair")
         if was_editing and self.editing:
@@ -907,8 +1136,12 @@ class Editor:
             self.preview_toggle.pack_forget()
             self.canvas.configure(cursor="arrow", bg="black")
             if self.screen_mode:
-                title, hint = "Add Clockyn screens", "Choose the finished 120-second portrait ad."
+                title, hint = "Add Clockyn screens", "Choose a 60- or 120-second portrait ad."
                 position = self.screen_time
+            elif self.phone_mode:
+                title, hint = "Replace the phone display", "Choose a phone-use clip and real app screen."
+                position = (self.edit_time if was_editing else self.phone_time) if self.clip else 0
+                self.phone_time = position
             else:
                 title, hint = "Merge your videos", "Choose two or more MP4s to combine."
                 position = 0
@@ -1018,6 +1251,23 @@ class Editor:
         if self.tool.get() == "Logo" and not self.show_result.get():
             self.canvas.create_rectangle(x, y, x+w-1, y+h-1, outline=VIOLET, dash=(5, 3), tags="logo")
 
+    def draw_phone_points(self) -> None:
+        if not self.phone_mode or not self.clip or not self.phone_points:
+            return
+        if not self.phone_marking and self.phone_track:
+            return
+        sx, sy = self.display[0] / self.clip.width, self.display[1] / self.clip.height
+        points = [(x * sx, y * sy) for x, y in self.phone_points]
+        if len(points) > 1:
+            path = points + ([points[0]] if len(points) == 4 else [])
+            self.canvas.create_line(*[coordinate for point in path for coordinate in point],
+                                    fill=MINT, width=2, dash=(5, 3), tags="phone-points")
+        for index, (x, y) in enumerate(points, 1):
+            self.canvas.create_oval(x-7, y-7, x+7, y+7, fill=MINT, outline=BG,
+                                    width=2, tags="phone-points")
+            self.canvas.create_text(x+12, y-12, text=str(index), fill=TEXT,
+                                    font=("Segoe UI Semibold", 12), tags="phone-points")
+
     def seek(self, value: float) -> None:
         clip = self.current_clip
         if clip:
@@ -1053,7 +1303,15 @@ class Editor:
             data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
             self.photo = tk.PhotoImage(data=data)
             if self.screen_mode:
-                self.screen_photo = ImageTk.PhotoImage(screen_image(size, current))
+                self.screen_photo = ImageTk.PhotoImage(screen_image(size, current, clip.duration))
+            if self.phone_mode and self.phone_screen and self.phone_track:
+                corners = self.phone_track.corners_at(round(current * float(self.phone_track.fps)))
+                if corners is not None:
+                    corners *= np.float32((size[0] / clip.width, size[1] / clip.height))
+                    base = Image.open(BytesIO(data)).convert("RGB")
+                    composite = composite_frame(np.asarray(base), self.phone_screen, corners,
+                                                self.phone_opacity.get() / 100)
+                    self.phone_preview_photo = ImageTk.PhotoImage(Image.fromarray(composite))
         except (OSError, RuntimeError, ValueError, av.error.FFmpegError, tk.TclError) as exc:
             self.status.set(f"Preview failed: {exc}")
             return
@@ -1062,6 +1320,17 @@ class Editor:
         if self.screen_mode:
             self.canvas.create_image(0, 0, anchor="nw", image=self.screen_photo)
             self.status.set("Previewing the timed screens. Add screens exports the entire ad.")
+            return
+        if self.phone_mode:
+            if self.phone_track and self.phone_screen and self.phone_track.corners_at(
+                    round(current * float(self.phone_track.fps))) is not None:
+                self.canvas.create_image(0, 0, anchor="nw", image=self.phone_preview_photo)
+                self.status.set("Tracked screen preview. Check the fit through the shot before exporting.")
+            elif self.phone_marking or self.phone_points:
+                self.status.set("Mark four display corners clockwise, starting at top-left.")
+            else:
+                self.status.set("Choose the real app screen, then mark the display corners.")
+            self.draw_phone_points()
             return
         if self.merging:
             self.status.set("Add another MP4 to merge." if len(self.merge_clips) < 2 else
@@ -1102,6 +1371,30 @@ class Editor:
         self.status.set("AI preview ready. Scrub the timeline to check the repair as the background moves.")
 
     def press(self, event: tk.Event) -> None:
+        if self.phone_mode:
+            if not self.phone_marking or not self.clip or self.saving:
+                return
+            point = (event.x * self.clip.width / self.display[0],
+                     event.y * self.clip.height / self.display[1])
+            self.phone_points.append(point)
+            if len(self.phone_points) == 4:
+                try:
+                    validate_corners(self.phone_points, self.clip.width, self.clip.height)
+                except ValueError as exc:
+                    self.phone_points.clear()
+                    self.phone_points_label.configure(text="0 of 4 corners")
+                    self.status.set(str(exc))
+                    messagebox.showerror("Invalid screen corners", str(exc))
+                else:
+                    self.phone_marking = False
+                    self.phone_mark_button.configure(text="Mark screen corners")
+                    self.phone_points_label.configure(text="4 of 4 corners")
+                    self.status.set("Corners set. Track the phone movement to preview the replacement.")
+                self.sync_controls()
+            else:
+                self.phone_points_label.configure(text=f"{len(self.phone_points)} of 4 corners")
+                self.draw_phone_points()
+            return
         if not self.editing or not self.clip or self.saving:
             return
         if self.tool.get() == "Logo":
@@ -1128,6 +1421,8 @@ class Editor:
                                          width=2, tags="drag")
 
     def release(self, event: tk.Event) -> None:
+        if self.phone_mode:
+            return
         if not self.origin or not self.clip:
             return
         if self.tool.get() == "Logo":
@@ -1163,6 +1458,11 @@ class Editor:
                 return
             first = self.screen_clip
             suffix = "with-screens"
+        elif self.phone_mode:
+            if not self.clip or not self.phone_screen or not self.phone_track:
+                return
+            first = self.clip
+            suffix = "screen-replaced"
         elif self.merging:
             if len(self.merge_clips) < 2:
                 return
@@ -1188,6 +1488,11 @@ class Editor:
         if self.screen_mode:
             self.status.set("Adding Clockyn screens. Keep this window open...")
             task = self.worker.submit(add_screens, first.path, Path(path))
+        elif self.phone_mode:
+            self.status.set("Replacing the phone screen. Keep this window open...")
+            task = self.worker.submit(export_phone_screen, first, Path(path), self.phone_screen.copy(),
+                                      self.phone_track, self.phone_opacity.get() / 100,
+                                      self.report_progress, self.cancel)
         elif self.merging:
             self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")
             task = self.worker.submit(merge, self.merge_clips.copy(), Path(path), self.transition_menu.get())
@@ -1204,7 +1509,9 @@ class Editor:
         if saving:
             self.progress_bar.place(relx=0, rely=1, relwidth=1, anchor="sw")
             self.progress_bar.set(0)
-            if not self.editing or not (self.ai.get() and self.regions):
+            if self.phone_mode:
+                self.progress_bar.configure(mode="determinate")
+            elif not self.editing or not (self.ai.get() and self.regions):
                 self.progress_bar.configure(mode="indeterminate")
                 self.progress_bar.start()
         else:
@@ -1226,6 +1533,9 @@ class Editor:
                 self.status.set(f"Reconstructing video: {self.progress:.1%}. Keep this window open."
                                 if reconstruct.MODEL.exists() else
                                 f"Matching frames: {self.progress:.1%}. LaMa (208 MB) downloads if needed.")
+            elif self.phone_mode:
+                self.progress_bar.set(self.progress)
+                self.status.set(f"Replacing phone screen: {self.progress:.1%}. Keep this window open.")
             self.root.after(150, self.finish, task, path)
             return
         self.set_saving(False)
@@ -1240,8 +1550,8 @@ class Editor:
             messagebox.showinfo("Export complete", path)
 
     def close(self) -> None:
-        if self.saving:
-            messagebox.showinfo("Export in progress", "Please wait for the export to finish.")
+        if self.saving or self.tracking_phone:
+            messagebox.showinfo("Video processing in progress", "Please wait for processing to finish.")
             return
         self.worker.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
