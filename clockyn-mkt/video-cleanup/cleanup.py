@@ -501,6 +501,16 @@ class Editor:
                      height=22).pack(side="right", padx=(14, 0))
         self.slider = track(timeline, self.seek, variable=self.time)
         self.slider.pack(fill="x", expand=True)
+        self.phone_gap_bar = ctk.CTkFrame(panel, fg_color="transparent")
+        self.phone_prev_gap = action(self.phone_gap_bar, "Previous gap",
+                                     lambda: self.review_phone_gap(-1), width=110)
+        self.phone_prev_gap.pack(side="left")
+        self.phone_next_gap = action(self.phone_gap_bar, "Next gap",
+                                     lambda: self.review_phone_gap(1), width=110)
+        self.phone_next_gap.pack(side="right")
+        self.phone_gap_button = action(self.phone_gap_bar, "Review gap", self.review_phone_gap)
+        self.phone_gap_button.configure(text_color="#ffcf87", font=SMALL)
+        self.phone_gap_button.pack(fill="x", expand=True, padx=6)
         self.stage = tk.Canvas(panel, highlightthickness=0, bg=STAGE, width=1, height=1)
         self.stage.pack(fill="both", expand=True, padx=2)
         self.stage.bind("<Configure>", self.resize)
@@ -559,9 +569,6 @@ class Editor:
             anchor="w")
         self.phone_detect_button = action(self.phone_auto_panel, "Detect screens & preview",
                                           self.start_auto_tracking, primary=True)
-        self.phone_gap_button = action(self.phone_auto_panel, "Review gaps", self.review_phone_gap)
-        self.phone_gap_button.configure(height=30, text_color="#ffcf87")
-        self.phone_gap_button.pack(side="bottom", fill="x", pady=(0, 4))
         self.phone_detect_button.pack(side="bottom", fill="x", pady=(8, 6))
         self.phone_list = ctk.CTkScrollableFrame(self.phone_auto_panel, fg_color=BG, height=160)
         self.phone_list.pack(fill="both", expand=True, pady=(6, 0))
@@ -680,13 +687,27 @@ class Editor:
         self.phone_track_task = self.worker.submit(auto_track_screens, self.clip.path, cues, self.report_progress)
         self.root.after(100, self.finish_phone_tracking, self.phone_track_task)
 
-    def review_phone_gap(self) -> None:
-        index = self.gap_index
-        start, stop = self.phone_gaps[index]
-        self.gap_index = (index + 1) % len(self.phone_gaps)
-        self.show_clip(start)
-        self.status.set(f"Gap {index+1}/{len(self.phone_gaps)}: {start:.3f} to {stop:.3f}s. "
-                        "No clear display. These frames stay unchanged.")
+    def sync_gap_controls(self) -> None:
+        if not (self.phone_mode and self.phone_auto and self.phone_gaps):
+            self.phone_gap_bar.pack_forget()
+            return
+        if not self.phone_gap_bar.winfo_manager():
+            self.phone_gap_bar.pack(side="bottom", before=self.stage, fill="x", padx=12, pady=(8, 0))
+        ready = "disabled" if self.saving or self.tracking_phone else "normal"
+        start, stop = self.phone_gaps[self.gap_index]
+        count = len(self.phone_gaps)
+        self.phone_gap_button.configure(
+            text=f"Gap {self.gap_index + 1}/{count}   {start:.3f} - {stop:.3f}s", state=ready)
+        self.phone_prev_gap.configure(state=ready if self.gap_index > 0 else "disabled")
+        self.phone_next_gap.configure(state=ready if self.gap_index + 1 < count else "disabled")
+
+    def review_phone_gap(self, step: int = 0) -> None:
+        index = self.gap_index + step
+        if not 0 <= index < len(self.phone_gaps) or self.saving or self.tracking_phone:
+            return
+        self.gap_index = index
+        self.sync_gap_controls()
+        self.show_clip(self.phone_gaps[index][0])
 
     def choose_phone_screen(self) -> None:
         path = filedialog.askopenfilename(
@@ -782,18 +803,22 @@ class Editor:
             self.redraw()
             self.status.set(f"Screen tracking failed: {error}")
             return
-        first = next((float((layer.track.start_frame + i) / layer.track.fps)
-                      for layer in self.phone_layers for i, q in enumerate(layer.track.quads) if q), None)
-        if first is not None:
-            self.show_clip(first)
         if self.phone_auto and self.phone_gaps:
-            start, end = self.phone_gaps[0]
-            messagebox.showwarning("Review screen detection",
-                                   f"No clear display in {len(self.phone_gaps)} range(s), starting with "
-                                   f"{start:.3f} to {end:.3f}s. These frames stay unchanged.\n\n"
-                                   "Use Review gaps to inspect them. Adjust times or try Manual.")
-            if first is None:
-                self.review_phone_gap()
+            self.review_phone_gap()
+            count = len(self.phone_gaps)
+            total = sum(stop - start for start, stop in self.phone_gaps)
+            navigation = ("Use Previous gap and Next gap above the timeline." if count > 1 else
+                          "Click the gap time above the timeline to return here after scrubbing.")
+            messagebox.showwarning(
+                "Review screen detection",
+                f"Studio couldn't identify a clear display in {count} {'gap' if count == 1 else 'gaps'} "
+                f"({total:.3f} seconds total). These frames keep the original video.\n\n"
+                f"The preview is at the first gap. {navigation} "
+                "Adjust the image times or try Manual if the display is visible.",
+                parent=self.root)
+        else:
+            track = self.phone_layers[0].track
+            self.show_clip(float(track.start_frame / track.fps))
 
     def clear_phone_screen(self) -> None:
         if self.saving or self.tracking_phone:
@@ -1181,6 +1206,7 @@ class Editor:
 
     def sync_controls(self) -> None:
         state = "disabled" if self.saving or self.tracking_phone else "normal"
+        self.sync_gap_controls()
         self.open_button.configure(state=state, text="Add MP4s" if self.merging else "Open MP4")
         self.tool.configure(state=state)
         self.slider.configure(state=state if self.current_clip else "disabled")
@@ -1203,8 +1229,6 @@ class Editor:
             for row in self.phone_rows:
                 for widget in (row.start, row.end, row.remove):
                     widget.configure(state=ready)
-            self.phone_gap_button.configure(text=f"Review gaps ({len(self.phone_gaps)})",
-                                            state=ready if self.phone_gaps else "disabled")
             self.phone_image_button.configure(state=ready)
             self.phone_mark_button.configure(state=ready if self.phone_screen else "disabled")
             self.phone_track_button.configure(
@@ -1218,7 +1242,7 @@ class Editor:
                 text="Export screen replacement", state=ready if detected else "disabled",
             )
             if self.phone_auto and self.phone_gaps:
-                self.summary.configure(text=f"Review {len(self.phone_gaps)} gap(s)")
+                self.summary.configure(text=f"Untracked: {sum(b - a for a, b in self.phone_gaps):.3f}s")
             else:
                 self.summary.configure(text="Phone screen  /  tracked" if detected else "Phone screen  /  setup")
             return

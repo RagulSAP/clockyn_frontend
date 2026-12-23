@@ -170,8 +170,8 @@ Clip   Local time   Screen image                         Insert inside display o
    Studio suggests local or merged times from the filenames. Edit as needed.
 3. Stop is exclusive. For clip 01 use 9 to 12 for Video Hub, then 12 to 15
    for Add Staff. Click Detect screens & preview. No corner clicks needed.
-4. Scrub the start, middle and end of each shot. Use Review gaps to inspect
-   undetected frames, which are left unchanged. Adjust times and detect again
+4. Scrub the start, middle and end of each shot. Use Previous gap and Next gap
+   above the timeline to inspect unchanged frames. Adjust times and detect again
    if needed. Fingers crossing the glass are not automatically restored.
    Export all detected screens together. Keep originals. For a difficult shot,
    open the export in Phone > Manual and mark the inner glass for that shot.

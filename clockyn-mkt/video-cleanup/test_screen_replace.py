@@ -1,19 +1,47 @@
 import tempfile
+import tkinter as tk
 import unittest
+from concurrent.futures import Future
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 import av
 import cv2
 import numpy as np
 from PIL import Image
 
-from cleanup import MergeClip, export_phone_screens, run_ffmpeg
+from cleanup import Clip, Editor, MergeClip, export_phone_screens, run_ffmpeg
 from screen_replace import (ScreenCue, ScreenLayer, ScreenTrack, auto_track_screens, composite_frame,
                             detect_screen, suggested_times, track_screen, validate_corners)
 
 
 class ScreenReplaceTests(unittest.TestCase):
+    def test_gap_review_jumps_both_ways_and_stops_at_endpoints(self) -> None:
+        root = tk.Tk()
+        root.withdraw()
+        editor = Editor(root)
+        self.addCleanup(editor.close)
+        editor.tool.set("Phone")
+        editor.change_tool("Phone")
+        editor.clip = Clip(Path("preview.mp4"), 320, 240, 15, 24)
+        quad = ((50., 20.), (150., 20.), (150., 220.), (50., 220.))
+        track = ScreenTrack(216, 220, Fraction(24), (quad, None, quad, None, None))
+        task: Future[list[ScreenLayer]] = Future()
+        task.set_result([ScreenLayer(Image.new("RGB", (100, 200)), track)])
+        editor.phone_track_task = task
+        with patch.object(editor, "redraw"), patch("cleanup.messagebox.showwarning"):
+            editor.finish_phone_tracking(task)
+            self.assertAlmostEqual(editor.time.get(), 217 / 24)
+            self.assertEqual(editor.phone_prev_gap.cget("state"), "disabled")
+            editor.phone_next_gap.invoke()
+            self.assertAlmostEqual(editor.time.get(), 219 / 24)
+            self.assertEqual(editor.phone_next_gap.cget("state"), "disabled")
+            editor.phone_prev_gap.invoke()
+            self.assertAlmostEqual(editor.time.get(), 217 / 24)
+            editor.invalidate_auto()
+            self.assertFalse(editor.phone_gap_bar.winfo_manager())
+
     def test_cinematic_times_are_local_or_offset_for_the_merged_ad(self) -> None:
         image = Path("03-13-15-web-report.png")
         self.assertEqual(suggested_times(image, 15), ("13", "15"))
@@ -70,6 +98,24 @@ class ScreenReplaceTests(unittest.TestCase):
         corners = np.int32([(32, 43), (280, 32), (297, 178), (28, 183)])
         cv2.fillConvexPoly(gray, corners, 150)
         np.testing.assert_allclose(detect_screen(gray, landscape=True), corners, atol=2)
+
+    def test_dim_glass_keeps_tracking_only_while_the_edges_are_visible(self) -> None:
+        gray = np.full((360, 260), 160, dtype=np.uint8)
+        cv2.rectangle(gray, (54, 24), (206, 336), 57, -1)
+        cv2.rectangle(gray, (60, 30), (200, 330), 92, -1)
+        corners = detect_screen(gray)
+        self.assertIsNotNone(corners)
+        cv2.rectangle(gray, (60, 30), (200, 330), 79, -1)
+        moved = detect_screen(np.roll(gray, 1, axis=1), previous=corners)
+        np.testing.assert_allclose(moved, [(61, 30), (201, 30), (201, 330), (61, 330)], atol=2)
+        self.assertIsNone(detect_screen(np.full_like(gray, 80), previous=moved))
+
+    def test_dark_toolbar_is_part_of_the_phone_display(self) -> None:
+        gray = np.full((360, 260), 180, dtype=np.uint8)
+        cv2.rectangle(gray, (54, 24), (206, 336), 35, -1)
+        cv2.rectangle(gray, (60, 30), (200, 330), 200, -1)
+        cv2.rectangle(gray, (60, 30), (200, 72), 69, -1)
+        np.testing.assert_allclose(detect_screen(gray), [(60, 30), (200, 30), (200, 330), (60, 330)], atol=2)
 
     def test_grey_display_inside_bezel_keeps_photo_proportions(self) -> None:
         gray = np.full((640, 360), 225, dtype=np.uint8)

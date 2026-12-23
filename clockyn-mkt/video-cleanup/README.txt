@@ -77,13 +77,18 @@ For 01-09-12-video-hub.png, Studio suggests 9 to 12. For 02-05-08-working-staff.
 it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
 matching images for a single clip, or all 13 for the complete ad.
 
-Click Detect screens & preview. Auto looks for one clearly outlined light or
-grey display with a dark bezel in each selected frame. Use portrait captures
-for upright phones and landscape captures for laptops. It looks again after
-cuts. Review gaps steps through uncertain ranges; these frames are left
-unchanged. Check the fit, especially at cuts. Editing times or adding/removing
-images requires running detection again. Export screen replacement renders all
-detected ranges in one new MP4 with the source audio.
+Click Detect screens & preview. Auto looks for one clearly outlined display
+with a dark bezel. It follows the display edges as the lighting changes and
+searches again after cuts. Use portrait captures for upright phones and
+landscape captures for laptops. If a cut happens a frame early, set the first
+image's stop and the next image's start to the cut time, then detect again.
+A gap is a run of frames where Studio could not identify the display.
+The warning shows their combined duration. The preview jumps to the first gap.
+Use Previous gap and Next gap above the timeline to inspect the others. Click
+the gap number and times to return to its start after scrubbing. Gap frames
+keep the original footage. Check the fit, especially at cuts. Editing times
+or adding/removing images requires running detection again. Export screen
+replacement renders all detected ranges in one new MP4 with the source audio.
 
 Manual is a separate fallback for a single continuous shot. Choose the screen
 image, seek to the first clear frame, click Mark screen corners and select the

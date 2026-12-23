@@ -97,21 +97,60 @@ class ScreenLayer:
         return ImageOps.pad(self.image, (width, height), Image.Resampling.LANCZOS, color="#101010")
 
 
-def _edge_quad(gray: np.ndarray, points: np.ndarray) -> tuple[np.ndarray, float] | None:
+def _refine_phone_top(gray: np.ndarray, points: np.ndarray) -> None:
+    """A dark app toolbar can look like the bezel. Check for the full-width glass edge above it."""
+    left, right = points[:2]
+    width = np.linalg.norm(right - left)
+    x = max(0, int(min(left[0], right[0]) - .16 * width))
+    y = max(0, int(min(left[1], right[1]) - .42 * width))
+    patch = gray[y:int(max(left[1], right[1]) + .12 * width),
+                 x:int(max(left[0], right[0]) + .16 * width)]
+    lines = cv2.createLineSegmentDetector(cv2.LSD_REFINE_NONE).detect(patch)[0]
+    if lines is None:
+        return
+    sides = points[[3, 2]] - points[:2]
+    best_depth = -.08 * width
+    best = None
+    for line in lines:
+        b, a = line.reshape(2, 2) + np.float32([x, y])
+        span = np.linalg.norm(b - a)
+        if not .72 * width < span < 1.08 * width or (b - a) @ (right - left) < .98 * width * span:
+            continue
+        normal = np.float32((a[1] - b[1], b[0] - a[0])) / span
+        depth = (points[:2] - a) @ normal
+        reach = sides @ normal
+        if depth.min() < best_depth or depth.max() > .39 * width or reach.min() <= 0:
+            continue
+        projected = points[:2] - sides * (depth / reach)[:, None]
+        if np.max(np.linalg.norm(projected - [a, b], axis=1)) > .17 * width:
+            continue
+        samples = np.linspace(a, b, 32)[:, None, :] + normal * np.float32([[-2], [2]])
+        values = cv2.remap(gray, samples.astype(np.float32), None, cv2.INTER_LINEAR)
+        outside, inside = np.median(values, axis=0)
+        if outside < 75 and inside - outside > 16:
+            best, best_depth = projected, depth.min()
+    if best is not None and best.min() > 0 and (best < np.array(gray.shape[::-1]) - 1).all():
+        points[:2] = best
+
+
+def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) -> tuple[np.ndarray, float] | None:
     """Refine rounded contour corners using the straight glass-to-bezel transitions."""
     edges = np.roll(points, -1, axis=0) - points
     lengths = np.linalg.norm(edges, axis=1)
     normals = np.column_stack((-edges[:, 1], edges[:, 0])) / lengths[:, None]
-    radius = max(5, round(min(lengths) * .095))
+    radius = max(5, round(min(lengths) * (.04 if tracking else .095)))
     offsets = np.arange(-radius, radius + 1, dtype=np.float32)
     samples = points[:, None, :] + edges[:, None, :] * np.linspace(.09, .91, 40)[None, :, None]
     grid = samples[:, :, None, :] + normals[:, None, None, :] * offsets[None, None, :, None]
     values = cv2.remap(gray, grid.reshape(-1, len(offsets), 2).astype(np.float32), None,
                        cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
     contrast = (values[:, 3:] - values[:, :-3]).reshape(4, -1, len(offsets) - 3)
-    strongest = contrast.argmax(axis=2)
+    # Prefer the closest strong edge when refining an already located bezel.
+    distance = np.abs(offsets[:-3] + 1.5)
+    strongest = (contrast - distance * (3 if tracking else 0)).argmax(axis=2)
     outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
-    valid = (contrast.max(axis=2) >= 24) & (outside < 105)
+    strength = np.take_along_axis(contrast, strongest[:, :, None], axis=2)[:, :, 0]
+    valid = (strength >= (16 if tracking else 24)) & (outside < 105)
     if valid.mean(axis=1).min() < .5 or valid.mean() < .72:
         return None
     boundary = samples + normals[:, None, :] * (offsets[strongest] + 1.5)[:, :, None]
@@ -128,21 +167,37 @@ def _edge_quad(gray: np.ndarray, points: np.ndarray) -> tuple[np.ndarray, float]
     if np.min(np.abs(cross[:, 2])) < .5:
         return None
     fitted = cross[:, :2] / cross[:, 2:]
-    if np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius:
+    if (np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius
+            or fitted.min() < 1 or (fitted >= np.array(gray.shape[::-1]) - 1).any()
+            or not cv2.isContourConvex(fitted)):
         return None
-    return fitted, float(valid.mean())
+    adjustment = np.mean(np.abs(fitted - points)) / radius
+    return fitted, float(valid.mean() / (1 + adjustment))
 
 
-def detect_screen(gray: np.ndarray, landscape: bool = False) -> np.ndarray | None:
+def detect_screen(gray: np.ndarray, landscape: bool = False,
+                  previous: np.ndarray | None = None) -> np.ndarray | None:
     """Find one unambiguous, light or grey display inside a contrasting dark bezel."""
     height, width = gray.shape
     scale = min(1., 960 / max(width, height))
     if scale < 1:
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    if previous is not None:
+        result = _edge_quad(gray, previous * scale, tracking=True)
+        if result is not None:
+            fitted, _ = result
+            if not landscape:
+                _refine_phone_top(gray, fitted)
+            return fitted / scale
     candidates: list[tuple[float, np.ndarray]] = []
-    for level in (55, 95, 145, 195):
-        mask = cv2.threshold(gray, level, 255, cv2.THRESH_BINARY)[1]
+    edges = cv2.dilate(cv2.Canny(gray, 35, 70), np.ones((3, 3), np.uint8))
+    local = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                  cv2.THRESH_BINARY, 31, 4)
+    masks = [cv2.bitwise_not(edges), local]
+    masks.extend(cv2.threshold(gray, level, 255, cv2.THRESH_BINARY)[1]
+                 for level in (55, 95, 145, 195))
+    for mask in masks:
         # A dark bezel can enclose the display completely against a bright background.
         contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         for contour in contours:
@@ -170,9 +225,6 @@ def detect_screen(gray: np.ndarray, landscape: bool = False) -> np.ndarray | Non
             if result is None:
                 continue
             fitted, support = result
-            if (fitted.min() < 1 or (fitted >= np.array(gray.shape[::-1]) - 1).any()
-                    or not cv2.isContourConvex(fitted)):
-                continue
             candidates.append((support * math.sqrt(area), fitted))
     if not candidates:
         return None
@@ -180,6 +232,8 @@ def detect_screen(gray: np.ndarray, landscape: bool = False) -> np.ndarray | Non
     for other_score, other in candidates:
         if other_score >= .8 * score and np.linalg.norm(other.mean(0) - best.mean(0)) > .15 * score:
             return None
+    if not landscape:
+        _refine_phone_top(gray, best)
     return best / scale
 
 
@@ -207,6 +261,8 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
         for cue, first, stop in ranges:
             image = load_image(cue.path)
             quads: list[Quad | None] = []
+            points = None
+            previous_view = None
             for number, frame in frames:
                 if progress and number % 12 == 0:
                     progress(number / ranges[-1][2])
@@ -214,8 +270,12 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
                     continue
                 if frame.rotation % 360:
                     raise ValueError("Rotate this video and save it before detecting the screen.")
-                # Re-detect independently so a cut cannot drag the previous phone into the new shot.
-                points = detect_screen(frame.to_ndarray(format="gray"), image.width > image.height)
+                gray = frame.to_ndarray(format="gray")
+                view = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+                if previous_view is not None and cv2.absdiff(previous_view, view).mean() > 20:
+                    points = None
+                points = detect_screen(gray, image.width > image.height, points)
+                previous_view = view
                 quads.append(None if points is None else tuple((float(x), float(y)) for x, y in points))
                 if number + 1 == stop:
                     break
