@@ -9,6 +9,7 @@ from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from threading import Event
@@ -23,9 +24,11 @@ from PIL import Image, ImageDraw, ImageTk
 
 import reconstruct
 from logo import Logo, load_image
-from screen_replace import (ScreenCue, ScreenLayer, ScreenTrack, auto_track_screens, composite_frame,
-                            frame_range, render_screen_replacement, suggested_times, track_screen,
-                            validate_corners)
+from playback import Player
+from screen_replace import (DeviceShot, ScreenCue, ScreenEffects, ScreenLayer, ScreenRenderer, ScreenTrack,
+                            auto_track_screens, frame_range, load_screen, render_screen_replacement,
+                            scan_screens, suggested_times, track_screen, validate_corners)
+from studio_project import read_project, read_track, save_project
 
 
 SCREEN_ASSETS = Path(__file__).resolve().parent / "assets"
@@ -35,6 +38,9 @@ SCREEN_CUES = {
 }
 TRANSITIONS = ("Straight cut", "Soft dissolve", "Fade through black", "Wipe left")
 PREVIEW_FPS = 30
+SCREEN_MEDIA = [("Screenshots or recordings", "*.png *.jpg *.jpeg *.webp *.mp4")]
+MUSIC_TYPES = ("mp3", "wav", "m4a", "flac")
+SYNC_AUDIO = "aresample=48000:async=1:first_pts=0,apad"
 
 
 @dataclass(frozen=True)
@@ -58,10 +64,16 @@ class Clip:
 @dataclass(frozen=True)
 class MergeClip(Clip):
     has_audio: bool
+    video_start: Fraction = Fraction(0)
 
     @property
     def output_size(self) -> tuple[int, int]:
         return self.width + self.width % 2, self.height + self.height % 2
+
+    @property
+    def audio_filter(self) -> str:
+        # With -copyts, subtract the same video origin used by Player, not the first audio timestamp.
+        return f"asetpts=PTS-({self.video_start})/TB,{SYNC_AUDIO}"
 
     @classmethod
     def open(cls, path: Path) -> "MergeClip":
@@ -79,7 +91,49 @@ class MergeClip(Clip):
             if not video.duration or video.duration < 0 or not video.time_base or not video.average_rate:
                 raise ValueError("Cannot determine the video duration or frame rate.")
             duration = float(video.duration * video.time_base)
-            return cls(path, width, height, duration, float(video.average_rate), bool(source.streams.audio))
+            return cls(path, width, height, duration, float(video.average_rate), bool(source.streams.audio),
+                       (video.start_time or 0) * video.time_base)
+
+
+@dataclass(frozen=True)
+class Music:
+    path: Path
+    volume: int
+
+    @classmethod
+    def open(cls, path: Path, volume: int = 15) -> "Music":
+        if path.suffix.lower().lstrip(".") not in MUSIC_TYPES or not path.is_file():
+            raise ValueError("Choose an MP3, WAV, M4A or FLAC audio file.")
+        if type(volume) is not int or not 1 <= volume <= 100:
+            raise ValueError("Music volume must be between 1% and 100%.")
+        with av.open(str(path)) as source:
+            if not source.streams.audio or next(source.decode(audio=0), None) is None:
+                raise ValueError("No playable audio found in this file.")
+        return cls(path, volume)
+
+    def mix(self, clip: MergeClip, output: Path) -> None:
+        samples = round(clip.duration * 48000)
+        fade_in, fade_out = min(samples // 4, 19200), min(samples // 4, 38400)
+        graph = (
+            f"[1:a:0]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
+            f"atrim=end_sample={samples},asetpts=N/SR/TB,volume={self.volume / 100},"
+            f"afade=t=in:ns={fade_in},afade=t=out:ss={samples - fade_out}:ns={fade_out}"
+        )
+        if clip.has_audio:
+            graph += (
+                f"[music];[0:a:0]{SYNC_AUDIO},atrim=end_sample={samples},"
+                "aformat=sample_fmts=fltp:channel_layouts=stereo[original];"
+                "[original][music]amix=inputs=2:normalize=0:duration=first,"
+                "alimiter=limit=0.97:level=0:latency=1"
+            )
+        # Shift both source streams together so the copied picture and the mix start at frame zero.
+        inputs = ["-copyts", "-itsoffset", f"{-float(clip.video_start):.9f}", "-i", str(clip.path),
+                  "-stream_loop", "-1", "-vn", "-i", str(self.path), "-filter_complex", graph + "[mix]"]
+        if output.suffix == ".wav":
+            run_ffmpeg([*inputs, "-map", "[mix]", "-c:a", "pcm_s16le", str(output)])
+        else:
+            run_ffmpeg([*inputs, "-map", "0:v:0", "-map", "[mix]", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(output)])
 
 
 @dataclass(frozen=True)
@@ -163,6 +217,21 @@ def new_mp4(output: Path) -> Generator[Path, None, None]:
         encoded.rename(output)
 
 
+def export_with_music(source: Path, output: Path, music: Music,
+                      render: Callable[[Path], None] | None, cancel: Event) -> None:
+    with new_mp4(output) as encoded:
+        if render:
+            source = encoded.with_name("edited.mp4")
+            render(source)
+        clip = MergeClip.open(source)
+        music.mix(clip, encoded)
+        if cancel.is_set():
+            raise CancelledError
+        result = MergeClip.open(encoded)
+        if not result.has_audio or abs(result.duration - clip.duration) > 0.5 / clip.fps:
+            raise ValueError("The music mix did not preserve the video duration or produce an audio track.")
+
+
 def merge_video_graph(counts: list[int], size: tuple[int, int], rate: Fraction, transition: str) -> list[str]:
     if transition not in TRANSITIONS:
         raise ValueError("Choose a transition from the Merge menu.")
@@ -233,7 +302,7 @@ def merge(clips: list[MergeClip], output: Path, transition: str = "Straight cut"
         if audio:
             # Trim or pad each segment independently so a short or missing track cannot shift the next one.
             samples = round(frames * 48000 / rate)
-            sound = (f"[{index}:a:0]aresample=48000:async=1:first_pts=0,apad"
+            sound = (f"[{index}:a:0]{clip.audio_filter}"
                      if clip.has_audio else "anullsrc=r=48000:cl=stereo")
             graph.append(f"{sound},atrim=end_sample={samples},asetpts=PTS-STARTPTS,"
                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{index}]")
@@ -243,7 +312,7 @@ def merge(clips: list[MergeClip], output: Path, transition: str = "Straight cut"
     sound_args = ["-map", "[audio]", "-c:a", "aac", "-b:a", "192k"] if audio else ["-an"]
     with new_mp4(output) as encoded:
         run_ffmpeg([
-            *inputs, "-filter_complex", ";".join(graph), "-map", "[video]", *sound_args,
+            "-copyts", *inputs, "-filter_complex", ";".join(graph), "-map", "[video]", *sound_args,
             "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-movflags", "+faststart", str(encoded),
         ])
 
@@ -310,10 +379,10 @@ def add_screens(source: Path, output: Path) -> None:
 
 def export_phone_screens(clip: Clip, output: Path, layers: list[ScreenLayer],
                          opacity: float, progress: Callable[[float], None] | None = None,
-                         cancel: Event | None = None) -> None:
+                         cancel: Event | None = None, effects: ScreenEffects = ScreenEffects()) -> None:
     source = MergeClip.open(clip.path)
     with new_mp4(output) as encoded:
-        render_screen_replacement(clip.path, encoded, layers, opacity, progress, cancel)
+        render_screen_replacement(clip.path, encoded, layers, opacity, progress, cancel, effects)
         result = MergeClip.open(encoded)
         if ((result.width, result.height) != (source.width, source.height)
                 or abs(result.duration - source.duration) > 0.5 / source.fps
@@ -426,6 +495,9 @@ class Editor:
         self.manual_layer: ScreenLayer | None = None
         self.auto_layers: list[ScreenLayer] = []
         self.phone_rows: list[PhoneRow] = []
+        self.phone_shots: list[DeviceShot] = []
+        self.protect_fingers = tk.BooleanVar(value=False)
+        self.cinematic = tk.BooleanVar(value=False)
         self.phone_gaps: list[tuple[float, float]] = []
         self.gap_index = 0
         self.phone_track_task: Future[ScreenTrack] | Future[list[ScreenLayer]] | None = None
@@ -435,6 +507,7 @@ class Editor:
         self.edit_time = 0.0
         self.regions: list[Region] = []
         self.logo: Logo | None = None
+        self.logo_path: Path | None = None
         self.logo_source: Image.Image | None = None
         self.logo_photo: ImageTk.PhotoImage | None = None
         self.origin: tuple[int, int] | None = None
@@ -450,6 +523,8 @@ class Editor:
         self.status = tk.StringVar(value="Local processing. Your original video stays untouched.")
         self.clock = tk.StringVar(value="0.00 / 0.00 s")
         self.worker = ThreadPoolExecutor(max_workers=1)
+        self.player: Player | None = None
+        self.music: Music | None = None
         shell = ctk.CTkFrame(root, fg_color=BG, corner_radius=0)
         shell.pack(fill="both", expand=True)
         self.build_header(shell)
@@ -481,6 +556,11 @@ class Editor:
         self.save_button.pack(side="right")
         self.open_button = action(bar, "Open MP4", self.open)
         self.open_button.pack(side="right", padx=12)
+        self.project_menu = ctk.CTkOptionMenu(bar, values=["Open project", "Save project"],
+                                              command=self.project_action, width=128, height=38,
+                                              fg_color=BUTTON, button_color=HOVER, font=BOLD)
+        self.project_menu.set("Project")
+        self.project_menu.pack(side="right")
 
     def build_stage(self, body: ctk.CTkFrame) -> None:
         panel = ctk.CTkFrame(body, fg_color=PANEL, corner_radius=18, border_width=1, border_color=LINE)
@@ -497,10 +577,26 @@ class Editor:
         self.metadata.pack(side="left", padx=14)
         timeline = ctk.CTkFrame(panel, fg_color="transparent")
         timeline.pack(side="bottom", fill="x", padx=18, pady=16)
+        self.play_button = action(timeline, "Play", self.play, width=64)
+        self.play_button.configure(height=30)
+        self.play_button.pack(side="left", padx=(0, 10))
+        self.music_button = action(timeline, "Add music", self.choose_music, width=105)
+        self.music_button.configure(height=30)
+        self.music_button.pack(side="left", padx=(0, 10))
         ctk.CTkLabel(timeline, textvariable=self.clock, font=("Consolas", 14), text_color=TEXT,
                      height=22).pack(side="right", padx=(14, 0))
         self.slider = track(timeline, self.seek, variable=self.time)
         self.slider.pack(fill="x", expand=True)
+        self.music_bar = ctk.CTkFrame(panel, fg_color="transparent")
+        self.music_label = caption(self.music_bar, "", color=TEXT)
+        self.music_label.pack(side="left")
+        self.remove_music_button = action(self.music_bar, "Remove", self.remove_music, width=75)
+        self.remove_music_button.configure(height=30, text_color="#ffacb7")
+        self.remove_music_button.pack(side="right")
+        self.music_level = caption(self.music_bar, "", color=VIOLET, font=BOLD)
+        self.music_level.pack(side="right", padx=(0, 10))
+        self.music_slider = track(self.music_bar, self.adjust_music, from_=1, to=100, number_of_steps=99)
+        self.music_slider.pack(fill="x", expand=True, padx=12)
         self.phone_gap_bar = ctk.CTkFrame(panel, fg_color="transparent")
         self.phone_prev_gap = action(self.phone_gap_bar, "Previous gap",
                                      lambda: self.review_phone_gap(-1), width=110)
@@ -563,10 +659,13 @@ class Editor:
         self.phone_method.pack(fill="x")
         self.phone_auto_panel = ctk.CTkFrame(panel, fg_color="transparent")
         self.phone_manual_panel = ctk.CTkFrame(panel, fg_color="transparent")
-        self.phone_add_button = action(self.phone_auto_panel, "Add screen images", self.add_phone_images)
-        self.phone_add_button.pack(fill="x", pady=(10, 4))
-        caption(self.phone_auto_panel, "Start / stop in seconds. Stop is the first frame without this image.").pack(
-            anchor="w")
+        buttons = ctk.CTkFrame(self.phone_auto_panel, fg_color="transparent")
+        buttons.pack(fill="x", pady=(8, 4))
+        self.phone_add_button = action(buttons, "Add image / MP4", self.add_phone_images, width=135)
+        self.phone_add_button.pack(side="left")
+        self.phone_scan_button = action(buttons, "Scan shots", self.scan_phone_shots, width=132)
+        self.phone_scan_button.pack(side="right")
+        caption(self.phone_auto_panel, "Start / stop in seconds (stop excluded)").pack(anchor="w")
         self.phone_detect_button = action(self.phone_auto_panel, "Detect screens & preview",
                                           self.start_auto_tracking, primary=True)
         self.phone_detect_button.pack(side="bottom", fill="x", pady=(8, 6))
@@ -575,6 +674,14 @@ class Editor:
         self.build_manual_phone_panel(self.phone_manual_panel)
         self.phone_footer = ctk.CTkFrame(panel, fg_color="transparent")
         self.phone_footer.pack(side="bottom", fill="x")
+        effects = ctk.CTkFrame(self.phone_footer, fg_color="transparent")
+        effects.pack(fill="x", pady=5)
+        self.finger_toggle = ctk.CTkCheckBox(effects, text="Protect fingers", variable=self.protect_fingers,
+                                             command=self.redraw, font=SMALL, checkbox_width=18, checkbox_height=18)
+        self.finger_toggle.pack(side="left")
+        self.light_toggle = ctk.CTkCheckBox(effects, text="Cinematic light", variable=self.cinematic,
+                                            command=self.redraw, font=SMALL, checkbox_width=18, checkbox_height=18)
+        self.light_toggle.pack(side="right")
         self.phone_clear_button = action(self.phone_footer, "Clear screen setup", self.clear_phone_screen)
         self.phone_clear_button.configure(text_color="#ffacb7", height=30)
         self.phone_clear_button.pack(fill="x")
@@ -589,29 +696,37 @@ class Editor:
         self.phone_auto_panel.pack(fill="both", expand=True)
 
     def build_manual_phone_panel(self, panel: ctk.CTkFrame) -> None:
-        self.phone_image_label = caption(panel, "No screen image selected")
-        self.phone_image_label.pack(anchor="w", pady=(8, 8))
-        self.phone_image_button = action(panel, "Choose real app screen", self.choose_phone_screen)
+        self.phone_image_label = caption(panel, "No image or recording selected")
+        self.phone_image_label.pack(anchor="w", pady=(4, 2))
+        self.phone_image_button = action(panel, "Choose image or MP4", self.choose_phone_screen)
+        self.phone_image_button.configure(height=32)
         self.phone_image_button.pack(fill="x")
-        caption(panel, "At the first clear frame, click the display corners clockwise from top-left.",
-                color=TEXT).pack(anchor="w", pady=(12, 8))
-        self.phone_mark_button = action(panel, "Mark screen corners", self.begin_phone_marking)
-        self.phone_mark_button.pack(fill="x")
-        self.phone_points_label = caption(panel, "0 of 4 corners", color=MINT, font=BOLD)
-        self.phone_points_label.pack(anchor="w", pady=(6, 8))
+        caption(panel, "Inner corners clockwise from top-left.", color=TEXT).pack(anchor="w", pady=5)
+        mark_row = ctk.CTkFrame(panel, fg_color="transparent")
+        mark_row.pack(fill="x")
+        self.phone_mark_button = action(mark_row, "Mark screen corners", self.begin_phone_marking, width=170)
+        self.phone_mark_button.configure(height=32)
+        self.phone_mark_button.pack(side="left")
+        self.phone_points_label = caption(mark_row, "0 of 4 corners", color=MINT, font=SMALL)
+        self.phone_points_label.pack(side="right")
         end_row = ctk.CTkFrame(panel, fg_color="transparent")
-        end_row.pack(fill="x", pady=(2, 6))
-        caption(end_row, "Stop before (seconds; blank = end)", color=TEXT).pack(anchor="w")
-        self.phone_end_entry = ctk.CTkEntry(end_row, height=34, fg_color=BG, border_color=LINE,
+        end_row.pack(fill="x", pady=7)
+        caption(end_row, "Stop (s), blank = end", color=TEXT).pack(side="left")
+        self.phone_end_entry = ctk.CTkEntry(end_row, width=110, height=32, fg_color=BG, border_color=LINE,
                                             text_color=TEXT, font=FONT, placeholder_text="Video end")
-        self.phone_end_entry.pack(fill="x", pady=(4, 0))
+        self.phone_end_entry.pack(side="right")
         self.phone_track_button = action(panel, "Track screen movement", self.start_phone_tracking,
                                          primary=True)
-        self.phone_track_button.pack(fill="x", pady=(8, 6))
+        self.phone_track_button.configure(height=34)
+        self.phone_track_button.pack(fill="x")
 
     @property
     def phone_auto(self) -> bool:
         return self.phone_method.get() == "Auto"
+
+    @property
+    def phone_effects(self) -> ScreenEffects:
+        return ScreenEffects(self.protect_fingers.get(), self.cinematic.get())
 
     @property
     def phone_layers(self) -> list[ScreenLayer]:
@@ -630,28 +745,124 @@ class Editor:
     def add_phone_images(self) -> None:
         if not self.clip:
             return
-        paths = filedialog.askopenfilenames(title="Choose one or more real app screens",
-                                            filetypes=[("Screen images", "*.png *.jpg *.jpeg *.webp")])
+        paths = filedialog.askopenfilenames(title="Choose screenshots or recordings", filetypes=SCREEN_MEDIA)
         for name in paths:
             path = Path(name)
-            start, end = suggested_times(path, self.clip.duration)
-            panel = ctk.CTkFrame(self.phone_list, fg_color=PANEL)
-            panel.pack(fill="x", pady=3)
-            caption(panel, path.name, color=TEXT).pack(anchor="w", padx=6)
-            entries = []
-            for value in (start, end):
-                variable = tk.StringVar(value=value)
-                entry = ctk.CTkEntry(panel, width=70, height=28, textvariable=variable,
-                                     fg_color=BG, border_color=LINE)
-                entry.pack(side="left", padx=(6, 0), pady=5)
-                variable.trace_add("write", self.invalidate_auto)
-                entries.append(entry)
-            remove = action(panel, "Remove", lambda p=panel: self.remove_phone_image(p), width=70)
-            remove.configure(height=28, font=SMALL)
-            remove.pack(side="right", padx=5)
-            self.phone_rows.append(PhoneRow(path, panel, entries[0], entries[1], remove))
+            self.add_phone_row(path, *suggested_times(path, self.clip.duration))
         if paths:
             self.invalidate_auto()
+
+    def add_phone_row(self, path: Path, start: str, end: str) -> None:
+        panel = ctk.CTkFrame(self.phone_list, fg_color=PANEL)
+        panel.pack(fill="x", pady=3)
+        caption(panel, path.name, color=TEXT).pack(anchor="w", padx=6)
+        entries = []
+        for value in (start, end):
+            variable = tk.StringVar(value=value)
+            entry = ctk.CTkEntry(panel, width=74, height=28, textvariable=variable,
+                                 fg_color=BG, border_color=LINE)
+            entry.pack(side="left", padx=(6, 0), pady=5)
+            variable.trace_add("write", self.invalidate_auto)
+            entries.append(entry)
+        remove = action(panel, "Remove", lambda: self.remove_phone_image(panel), width=70)
+        remove.configure(height=28, font=SMALL)
+        remove.pack(side="right", padx=5)
+        self.phone_rows.append(PhoneRow(path, panel, entries[0], entries[1], remove))
+
+    def scan_phone_shots(self) -> None:
+        if not self.clip or self.tracking_phone or self.saving:
+            return
+        if self.phone_shots:
+            self.review_shots()
+            return
+        self.begin_tracking()
+        task = self.worker.submit(scan_screens, self.clip.path, self.report_progress)
+        self.root.after(100, self.finish_scan, task)
+
+    def finish_scan(self, task: Future[list[DeviceShot]]) -> None:
+        if not task.done():
+            self.progress_bar.set(self.progress)
+            self.status.set(f"Scanning for phones and laptops: {self.progress:.1%}")
+            self.root.after(100, self.finish_scan, task)
+            return
+        self.tracking_phone = False
+        self.progress_bar.place_forget()
+        if error := task.exception():
+            self.status.set(f"Scan failed: {error}")
+            messagebox.showerror("Scan failed", str(error))
+        else:
+            self.phone_shots = task.result()
+            if self.phone_shots:
+                self.review_shots()
+            else:
+                self.status.set("No clear display shots found. Try entering times or marking corners manually.")
+        self.sync_controls()
+
+    def review_shots(self) -> None:
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title("Device shots")
+        dialog.transient(self.root)
+        dialog.geometry(f"340x420+{self.root.winfo_rootx()+self.root.winfo_width()-360}+{self.root.winfo_rooty()+90}")
+        dialog.grab_set()
+        caption(dialog, "Select a shot to preview it. Assign a screenshot or recording to add a timing row.",
+                color=TEXT).pack(padx=12, pady=10)
+        shots = tk.Listbox(dialog, bg=BG, fg=TEXT, selectbackground="#146555", font=("Consolas", -14),
+                           exportselection=False, highlightthickness=0)
+        assigned = {(row.start.get(), row.end.get()) for row in self.phone_rows}
+        for index, shot in enumerate(self.phone_shots):
+            shots.insert("end", f"{'Laptop' if shot.landscape else 'Phone '}: {shot.start:7.3f} - {shot.stop:7.3f}s")
+            if self.shot_times(shot) in assigned:
+                shots.itemconfigure(index, foreground=MINT)
+
+        def select(_event: tk.Event | None = None) -> None:
+            if shots.curselection():
+                shot = self.phone_shots[shots.curselection()[0]]
+                self.show_clip((shot.start + shot.stop) / 2)
+
+        def assign() -> None:
+            if not shots.curselection():
+                return
+            index = shots.curselection()[0]
+            path = filedialog.askopenfilename(parent=dialog, filetypes=SCREEN_MEDIA)
+            if path and self.assign_shot(self.phone_shots[index], Path(path)):
+                shots.itemconfigure(index, foreground=MINT)
+                shots.selection_clear(0, "end")
+                shots.selection_set(min(index + 1, shots.size() - 1))
+                shots.see(shots.curselection()[0])
+                select()
+
+        action(dialog, "Done", dialog.destroy).pack(side="bottom", fill="x", padx=12, pady=8)
+        action(dialog, "Assign image / MP4", assign, primary=True).pack(side="bottom", fill="x", padx=12)
+        shots.pack(fill="both", expand=True, padx=12, pady=10)
+        shots.bind("<<ListboxSelect>>", select)
+        first = next((i for i, shot in enumerate(self.phone_shots) if self.shot_times(shot) not in assigned), 0)
+        shots.selection_set(first)
+        shots.see(first)
+        select()
+
+    @staticmethod
+    def shot_times(shot: DeviceShot) -> tuple[str, str]:
+        # Round down so exclusive stops never spill into the next shot.
+        def seconds(t: float) -> str:
+            return f"{math.floor(t * 1_000_000) / 1_000_000:.6f}".rstrip("0").rstrip(".")
+
+        return seconds(shot.start), seconds(shot.stop)
+
+    def assign_shot(self, shot: DeviceShot, path: Path) -> bool:
+        try:
+            image = load_screen(path)
+            if (image.width > image.height) != shot.landscape:
+                raise ValueError("Choose a landscape recording or image for a laptop and portrait for a phone.")
+            for row in self.phone_rows:
+                if row.start.get() and row.end.get():
+                    if float(row.start.get()) < shot.stop - 1e-6 and float(row.end.get()) > shot.start + 1e-6:
+                        raise ValueError(f"Overlaps {row.path.name}. Remove or adjust that row first.")
+        except (ValueError, OSError, av.error.FFmpegError, Image.DecompressionBombError) as exc:
+            messagebox.showerror("Cannot assign media", str(exc))
+            return False
+        self.add_phone_row(path, *self.shot_times(shot))
+        self.invalidate_auto()
+        return True
 
     def remove_phone_image(self, panel: ctk.CTkFrame) -> None:
         self.phone_rows = [row for row in self.phone_rows if row.panel is not panel]
@@ -667,7 +878,7 @@ class Editor:
         if had_preview:
             self.redraw()
         self.status.set("Check the start and stop times, then detect screens." if self.phone_rows
-                        else "Add screen images for automatic detection.")
+                        else "Scan shots or add images or recordings for automatic detection.")
 
     def start_auto_tracking(self) -> None:
         if not self.clip or self.tracking_phone or self.saving:
@@ -710,20 +921,17 @@ class Editor:
         self.show_clip(self.phone_gaps[index][0])
 
     def choose_phone_screen(self) -> None:
-        path = filedialog.askopenfilename(
-            title="Choose the real app screen",
-            filetypes=[("Screen image", "*.png *.jpg *.jpeg *.webp")],
-        )
+        path = filedialog.askopenfilename(title="Choose a screenshot or recording", filetypes=SCREEN_MEDIA)
         if not path:
             return
         try:
-            self.phone_screen = load_image(Path(path))
-        except (OSError, ValueError, Image.DecompressionBombError) as exc:
-            messagebox.showerror("Cannot open screen image", str(exc))
+            self.phone_screen = load_screen(Path(path))
+        except (OSError, ValueError, av.error.FFmpegError, Image.DecompressionBombError) as exc:
+            messagebox.showerror("Cannot open screen media", str(exc))
             return
         self.phone_screen_path = Path(path)
         if self.manual_layer:
-            self.manual_layer = ScreenLayer(self.phone_screen, self.manual_layer.track)
+            self.manual_layer = ScreenLayer(self.phone_screen, self.manual_layer.track, self.phone_screen_path)
         self.phone_image_label.configure(text=self.short_name(Path(path)))
         self.sync_controls()
         self.redraw()
@@ -794,7 +1002,7 @@ class Editor:
             result = task.result()
             if isinstance(result, ScreenTrack):
                 assert self.phone_screen is not None
-                self.manual_layer = ScreenLayer(self.phone_screen, result)
+                self.manual_layer = ScreenLayer(self.phone_screen, result, self.phone_screen_path)
             else:
                 self.auto_layers = result
                 self.phone_gaps = [gap for layer in result for gap in layer.track.missing_ranges()]
@@ -814,7 +1022,7 @@ class Editor:
                 f"Studio couldn't identify a clear display in {count} {'gap' if count == 1 else 'gaps'} "
                 f"({total:.3f} seconds total). These frames keep the original video.\n\n"
                 f"The preview is at the first gap. {navigation} "
-                "Adjust the image times or try Manual if the display is visible.",
+                "Adjust the screen times or try Manual if the display is visible.",
                 parent=self.root)
         else:
             track = self.phone_layers[0].track
@@ -849,7 +1057,7 @@ class Editor:
         if clear_image:
             self.phone_screen = None
             self.phone_screen_path = None
-            self.phone_image_label.configure(text="No screen image selected")
+            self.phone_image_label.configure(text="No image or recording selected")
         self.phone_opacity_slider.set(100)
         self.phone_opacity_label.configure(text="100%")
 
@@ -1010,6 +1218,154 @@ class Editor:
         slider.pack(fill="x")
         return label, slider
 
+    def project_action(self, action_name: str) -> None:
+        self.project_menu.set("Project")
+        types = [("Clockyn Studio project", "*.clockyn")]
+        try:
+            if action_name == "Save project":
+                name = filedialog.asksaveasfilename(filetypes=types, defaultextension=".clockyn")
+                if name:
+                    save_project(self, Path(name))
+                    self.status.set(f"Saved {Path(name).name}. Keep the linked media in place.")
+            else:
+                name = filedialog.askopenfilename(filetypes=types)
+                if name:
+                    if (self.clip or self.screen_clip or self.merge_clips or self.music) and not messagebox.askyesno(
+                            "Open project?", "Replace current edits with the saved project?", parent=self.root):
+                        return
+                    self.restore_project(Path(name))
+                    self.status.set(f"Opened {Path(name).name}.")
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, StopIteration,
+                ArithmeticError, av.error.FFmpegError, Image.DecompressionBombError) as exc:
+            messagebox.showerror(f"{action_name} failed", str(exc) or "Invalid project or unreadable media.")
+
+    def restore_project(self, path: Path) -> None:
+        # Resolve and validate every tool before discarding the current session.
+        data = read_project(path)
+        phone, cleanup, logo, merge_data = (data[key] for key in ("phone", "cleanup", "logo", "merge"))
+        sound = data.get("music")
+        music = Music.open(Path(sound["file"]), sound["volume"]) if sound is not None else None
+        clip = MergeClip.open(Path(data["source"])) if data["source"] else None
+        screen = open_screen_video(Path(data["screens"])) if data["screens"] else None
+        clips = [MergeClip.open(Path(name)) for name in merge_data["clips"]]
+        index, transition = merge_data["selected"], merge_data["transition"]
+        if (not isinstance(index, int) or not 0 <= index < max(1, len(clips)) or transition not in TRANSITIONS):
+            raise ValueError("Invalid merge order or transition.")
+        regions = [Region(**item) for item in cleanup["regions"]]
+        shots = [DeviceShot(**item) for item in phone["shots"]]
+        points = [(float(x), float(y)) for x, y in phone["points"]]
+        manual_path = Path(phone["manual"]) if phone["manual"] else None
+        manual_image = load_screen(manual_path) if manual_path else None
+        logo_path = Path(logo["file"]) if logo["file"] else None
+        logo_image = load_image(logo_path) if logo_path else None
+        brand = manual = None
+        layers = []
+        if not clip and (regions or shots or manual_path or logo_path or points or phone["rows"]
+                         or phone["tracks"] or phone["track"] is not None):
+            raise ValueError("Missing source for saved edits.")
+        if clip:
+            for r in regions:
+                if (not all(isinstance(n, int) for n in (r.x, r.y, r.width, r.height))
+                        or min(r.x, r.y) < 1 or min(r.width, r.height) < 4
+                        or r.x + r.width >= clip.width or r.y + r.height >= clip.height
+                        or not 0 <= r.start < (clip.duration if r.end is None else r.end) <= clip.duration):
+                    raise ValueError("Invalid cleanup area.")
+            if logo_image:
+                brand = Logo.place(logo_image, (clip.width, clip.height), logo["center"], logo["size"], logo["opacity"])
+            if (len(points) > 4 or any(not (0 <= x < clip.width and 0 <= y < clip.height) for x, y in points)
+                    or not 0 <= phone["start"] <= clip.duration):
+                raise ValueError("Invalid manual screen points or start.")
+            for shot in shots:
+                if not isinstance(shot.landscape, bool):
+                    raise ValueError("Invalid device shot orientation.")
+                frame_range(shot.start, shot.stop, clip.duration, clip.fps)
+            if phone["track"] is not None:
+                if manual_image is None:
+                    raise ValueError("Missing manual replacement media.")
+                manual = ScreenLayer(manual_image, read_track(phone["track"], clip), manual_path)
+            if phone["tracks"]:
+                rows = sorted(phone["rows"], key=lambda row: float(row[1]))
+                for (name, start, end), saved in zip(rows, phone["tracks"], strict=True):
+                    track = read_track(saved, clip)
+                    if layers and track.start_frame <= layers[-1].track.end_frame:
+                        raise ValueError("Saved screen tracks overlap.")
+                    if (track.start_frame, track.end_frame + 1) != frame_range(
+                            float(start), float(end), clip.duration, clip.fps):
+                        raise ValueError("Screen times do not match the saved track.")
+                    layers.append(ScreenLayer(load_screen(Path(name)), track, Path(name)))
+
+        self.cancel_preview()
+        self.clear_phone_rows()
+        self.reset_phone_screen(clear_image=True)
+        self.reset_logo()
+        self.music = music
+        self.clip, self.screen_clip = clip, screen
+        self.regions, self.merge_clips, self.merge_index = regions, clips, index
+        self.transition_menu.set(transition)
+        self.ai.set(cleanup["ai"])
+        self.show_result.set(cleanup["preview"])
+        for entry, value in ((self.start, cleanup["start"]), (self.end, cleanup["end"]),
+                             (self.phone_end_entry, phone["end"])):
+            entry.configure(state="normal")
+            entry.delete(0, "end")
+            entry.insert(0, value)
+        if brand and logo_path:
+            self.logo, self.logo_source, self.logo_path = brand, logo_image, logo_path
+            self.logo_label.configure(text=self.short_name(logo_path))
+            self.load_button.configure(text="Replace image")
+            self.size_slider.set(logo["size"])
+            self.opacity_slider.set(logo["opacity"])
+            self.size_label.configure(text=f"{logo['size']:.0f}%")
+            self.opacity_label.configure(text=f"{logo['opacity']:.0f}%")
+        for name, start, end in phone["rows"]:
+            self.add_phone_row(Path(name), start, end)
+        self.phone_shots, self.auto_layers = shots, layers
+        self.phone_gaps = [gap for layer in layers for gap in layer.track.missing_ranges()]
+        self.phone_screen_path, self.phone_screen, self.manual_layer = manual_path, manual_image, manual
+        self.phone_points, self.phone_start, self.phone_marking = points, phone["start"], phone["marking"]
+        self.phone_points_label.configure(text=f"{len(points)} of 4 corners")
+        self.phone_mark_button.configure(text="Cancel corner marking" if self.phone_marking else "Mark screen corners")
+        if manual_path:
+            self.phone_image_label.configure(text=self.short_name(manual_path))
+        self.protect_fingers.set(phone["fingers"])
+        self.cinematic.set(phone["cinematic"])
+        self.phone_opacity_slider.set(phone["opacity"])
+        self.phone_opacity_label.configure(text=f"{phone['opacity']:.0f}%")
+        self.phone_method.set(phone["method"])
+        self.phone_auto_panel.pack_forget()
+        self.phone_manual_panel.pack_forget()
+        panel = self.phone_auto_panel if self.phone_auto else self.phone_manual_panel
+        panel.pack(fill="both", expand=True)
+        self.refresh_clips()
+        self.tool.set(data["tool"])
+        self.change_tool(data["tool"])
+        self.edit_time, self.screen_time, self.phone_time, position = data["positions"]
+        self.sync_controls()
+        self.show_clip(position)
+
+    def choose_music(self) -> None:
+        path = filedialog.askopenfilename(title="Choose background music",
+                                         filetypes=[("Audio files", " ".join(f"*.{ext}" for ext in MUSIC_TYPES))])
+        if not path:
+            return
+        try:
+            self.music = Music.open(Path(path), self.music.volume) if self.music else Music.open(Path(path))
+        except (OSError, ValueError, RuntimeError, av.error.FFmpegError) as exc:
+            messagebox.showerror("Cannot open music", str(exc), parent=self.root)
+            return
+        self.sync_controls()
+        self.status.set("Background music applies to all tools. Click Play to check the mix.")
+
+    def adjust_music(self, value: float) -> None:
+        if self.music:
+            self.music = Music(self.music.path, round(value))
+            self.music_level.configure(text=f"{self.music.volume}%")
+
+    def remove_music(self) -> None:
+        self.music = None
+        self.sync_controls()
+        self.status.set("Background music removed. The original audio is unchanged.")
+
     def open(self) -> None:
         if self.merging:
             self.add_clips()
@@ -1020,10 +1376,12 @@ class Editor:
         try:
             if self.screen_mode:
                 self.screen_clip = open_screen_video(Path(path))
-            elif self.phone_mode:
-                self.clip = MergeClip.open(Path(path))
             else:
-                self.clip = Clip.open(Path(path))
+                # The same source can switch to Phone. Use the scanner's exact video timing.
+                clip = MergeClip.open(Path(path))
+                if not self.phone_mode and min(clip.width, clip.height) < 8:
+                    raise ValueError("Cannot determine the video size, duration or frame rate.")
+                self.clip = clip
         except (OSError, ValueError, RuntimeError, StopIteration, av.error.FFmpegError) as exc:
             messagebox.showerror("Cannot open video", str(exc) or "No video stream found.")
             return
@@ -1034,7 +1392,10 @@ class Editor:
         self.regions.clear()
         self.reset_logo()
         self.clear_phone_rows()
-        self.reset_phone_screen(clear_image=self.phone_mode)
+        self.phone_shots.clear()
+        self.protect_fingers.set(False)
+        self.cinematic.set(False)
+        self.reset_phone_screen(clear_image=True)
         self.sync_controls()
         self.origin = None
         self.start.delete(0, "end")
@@ -1206,6 +1567,20 @@ class Editor:
 
     def sync_controls(self) -> None:
         state = "disabled" if self.saving or self.tracking_phone else "normal"
+        self.project_menu.configure(state=state)
+        self.play_button.configure(state=state if self.current_clip else "disabled")
+        self.music_button.configure(state=state if self.current_clip else "disabled",
+                                    text="Change music" if self.music else "Add music")
+        if self.music:
+            self.music_label.configure(text=f"Music: {self.short_name(self.music.path)}")
+            self.music_slider.set(self.music.volume)
+            self.music_slider.configure(state=state)
+            self.music_level.configure(text=f"{self.music.volume}%")
+            self.remove_music_button.configure(state=state)
+            if not self.music_bar.winfo_manager():
+                self.music_bar.pack(side="bottom", before=self.stage, fill="x", padx=18, pady=(8, 0))
+        else:
+            self.music_bar.pack_forget()
         self.sync_gap_controls()
         self.open_button.configure(state=state, text="Add MP4s" if self.merging else "Open MP4")
         self.tool.configure(state=state)
@@ -1225,6 +1600,9 @@ class Editor:
             ready = state if self.clip else "disabled"
             self.phone_method.configure(state=state)
             self.phone_add_button.configure(state=ready)
+            self.phone_scan_button.configure(state=ready, text="Review shots" if self.phone_shots else "Scan shots")
+            self.finger_toggle.configure(state=ready)
+            self.light_toggle.configure(state=ready)
             self.phone_detect_button.configure(state=ready if self.phone_rows else "disabled")
             for row in self.phone_rows:
                 for widget in (row.start, row.end, row.remove):
@@ -1272,6 +1650,8 @@ class Editor:
         areas = f"{count} cleanup {'box' if count == 1 else 'boxes'}"
         self.box_label.configure(text=areas if count else "No boxes yet")
         layers = ([areas] if count else []) + (["Logo"] if self.logo else [])
+        if self.music:
+            layers.append("Music")
         self.summary.configure(text="  +  ".join(layers) or "No edits")
         for widget in (self.ai_toggle, self.preview_toggle, self.start, self.end,
                        self.load_button, self.icon_button):
@@ -1357,6 +1737,7 @@ class Editor:
             messagebox.showerror("Cannot open logo", str(exc))
             return
         self.logo_source = source
+        self.logo_path = path
         self.logo_label.configure(text=self.short_name(path))
         self.load_button.configure(text="Replace image")
         self.resize_logo()
@@ -1365,6 +1746,7 @@ class Editor:
 
     def reset_logo(self) -> None:
         self.logo = None
+        self.logo_path = None
         self.logo_source = None
         self.logo_photo = None
         self.logo_label.configure(text="Add a logo")
@@ -1494,8 +1876,9 @@ class Editor:
             if active_layer and corners is not None:
                 data = reconstruct.preview(clip, (clip.width, clip.height), current, [])
                 base = Image.open(BytesIO(data)).convert("RGB")
-                composite = composite_frame(np.asarray(base), active_layer.fitted_image, corners,
-                                            self.phone_opacity.get() / 100)
+                with closing(ScreenRenderer([active_layer], self.phone_opacity.get() / 100,
+                                            self.phone_effects)) as renderer:
+                    composite = renderer.render(np.asarray(base), number)
                 self.photo = ImageTk.PhotoImage(Image.fromarray(composite).resize(size, Image.Resampling.LANCZOS))
             else:
                 data = (preview if quick else reconstruct.preview)(clip, size, current, quick)
@@ -1519,7 +1902,7 @@ class Editor:
             elif self.phone_layers:
                 self.status.set("Outside the selected times. This frame will stay unchanged.")
             elif self.phone_auto:
-                self.status.set("Add images, check times and detect screens. Keep fingers off the display.")
+                self.status.set("Scan shots or add media, check times and detect screens.")
             elif self.phone_marking or self.phone_points:
                 self.status.set("Mark four display corners clockwise, starting at top-left.")
             else:
@@ -1642,6 +2025,45 @@ class Editor:
             self.sync_controls()
             self.redraw()
 
+    def play(self) -> None:
+        clip = self.current_clip
+        if not clip or self.saving or self.tracking_phone:
+            return
+        self.cancel_preview()
+        start = self.time.get()
+        renderer = None
+        mode = self.tool.get()
+        clips, transition = self.merge_clips.copy(), self.transition_menu.get()
+        regions, ai, logo = self.regions.copy(), self.ai.get(), self.logo
+        music = self.music
+        if self.merging:
+            start += sum(item.duration for item in clips[:self.merge_index])
+        if self.phone_mode:
+            if self.phone_auto and self.phone_rows and not self.auto_layers:
+                messagebox.showinfo("Detect screens first", "Click Detect screens & preview before playing edits.")
+                return
+            renderer = ScreenRenderer(self.phone_layers, self.phone_opacity.get() / 100, self.phone_effects)
+
+        def prepare(folder: Path) -> Path:
+            target = folder / "preview.mp4"
+            if mode == "Merge" and len(clips) > 1:
+                merge(clips, target, transition)
+            elif mode == "Screens":
+                add_screens(clip.path, target)
+            elif mode in ("Clean up", "Logo") and (regions or logo):
+                export(clip, regions, target, ai=ai, logo=logo)
+            else:
+                target = clip.path
+            video = MergeClip.open(target)
+            if music:
+                music.mix(video, folder / "audio.wav")
+            elif video.has_audio:
+                run_ffmpeg(["-copyts", "-i", str(target), "-map", "0:a:0", "-af", video.audio_filter,
+                            "-t", str(video.duration), "-ac", "2", "-c:a", "pcm_s16le", str(folder / "audio.wav")])
+            return target
+
+        self.player = Player(self.root, self.worker, prepare, start, renderer)
+
     def save(self) -> None:
         if self.saving:
             self.cancel.set()
@@ -1669,10 +2091,10 @@ class Editor:
             first = self.merge_clips[0]
             suffix = "merged"
         else:
-            if not self.clip or not (self.regions or self.logo):
+            if not self.clip or not (self.regions or self.logo or self.music):
                 return
             first = self.clip
-            suffix = "branded" if self.logo else "clean"
+            suffix = "branded" if self.logo else "clean" if self.regions else "music"
         path = filedialog.asksaveasfilename(
             initialdir=str(first.path.parent), initialfile=f"{first.path.stem}-{suffix}.mp4",
             defaultextension=".mp4", filetypes=[("MP4 video", "*.mp4")], confirmoverwrite=False,
@@ -1683,21 +2105,29 @@ class Editor:
         self.cancel.clear()
         self.progress = 0.0
         self.set_saving(True)
+        render: Callable[[Path], None] | None = None
         if self.screen_mode:
             self.status.set("Adding Clockyn screens. Keep this window open...")
-            task = self.worker.submit(add_screens, first.path, Path(path))
+            render = partial(add_screens, first.path)
         elif self.phone_mode:
             self.status.set("Replacing the phone screen. Keep this window open...")
-            task = self.worker.submit(export_phone_screens, first, Path(path), self.phone_layers,
-                                      self.phone_opacity.get() / 100,
-                                      self.report_progress, self.cancel)
+            render = partial(export_phone_screens, first, layers=self.phone_layers,
+                             opacity=self.phone_opacity.get() / 100, progress=self.report_progress,
+                             cancel=self.cancel, effects=self.phone_effects)
         elif self.merging:
             self.status.set(f"Merging {len(self.merge_clips)} clips. Keep this window open...")
-            task = self.worker.submit(merge, self.merge_clips.copy(), Path(path), self.transition_menu.get())
-        else:
+            render = partial(merge, self.merge_clips.copy(), transition=self.transition_menu.get())
+        elif self.regions or self.logo:
             self.status.set("Exporting a new MP4. Keep this window open...")
-            task = self.worker.submit(export, first, self.regions.copy(), Path(path),
-                                      ai=self.ai.get(), progress=self.report_progress, logo=self.logo)
+            render = partial(export, first, self.regions.copy(), ai=self.ai.get(),
+                             progress=self.report_progress, logo=self.logo)
+        else:
+            self.status.set("Adding background music. Keep this window open...")
+        if self.music:
+            task = self.worker.submit(export_with_music, first.path, Path(path), self.music, render, self.cancel)
+        else:
+            assert render is not None
+            task = self.worker.submit(render, Path(path))
         self.root.after(150, self.finish, task, path)
 
     def set_saving(self, saving: bool) -> None:
@@ -1748,6 +2178,10 @@ class Editor:
             messagebox.showinfo("Export complete", path)
 
     def close(self) -> None:
+        if self.player and self.player.window.winfo_exists():
+            self.player.close()
+            if self.player.window.winfo_exists():
+                return
         if self.saving or self.tracking_phone:
             messagebox.showinfo("Video processing in progress", "Please wait for processing to finish.")
             return

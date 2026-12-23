@@ -1,7 +1,7 @@
 import tempfile
-import tkinter as tk
 import unittest
 from concurrent.futures import Future
+from contextlib import closing
 from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
@@ -11,17 +11,98 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from cleanup import Clip, Editor, MergeClip, export_phone_screens, run_ffmpeg
-from screen_replace import (ScreenCue, ScreenLayer, ScreenTrack, auto_track_screens, composite_frame,
-                            detect_screen, suggested_times, track_screen, validate_corners)
+from cleanup import Clip, MergeClip, export_phone_screens, run_ffmpeg
+from screen_replace import (DeviceShot, ScreenCue, ScreenEffects, ScreenLayer, ScreenRenderer, ScreenTrack,
+                            auto_track_screens, composite_frame, detect_screen, scan_screens,
+                            suggested_times, track_screen, validate_corners)
+from test_cleanup import make_editor
 
 
 class ScreenReplaceTests(unittest.TestCase):
+    def test_scan_to_last_frame_after_switching_from_cleanup(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory, patch.object(editor, "redraw"):
+            source, image = Path(directory) / "phone.mp4", Path(directory) / "app.png"
+            run_ffmpeg(["-f", "lavfi", "-i", "color=black:s=320x240:r=30000/1001:d=1,"
+                        "drawbox=x=30:y=30:w=90:h=180:c=gray:t=fill", "-c:v", "libx264", str(source)])
+            Image.new("RGB", (90, 180), "blue").save(image)
+            with patch("cleanup.filedialog.askopenfilename", return_value=str(source)):
+                editor.open()
+            editor.tool.set("Phone")
+            editor.change_tool("Phone")
+            shot, = scan_screens(source)
+            self.assertTrue(editor.assign_shot(shot, image))
+            with patch("cleanup.messagebox.showerror") as error:
+                editor.start_auto_tracking()
+                error.assert_not_called()
+                task = editor.phone_track_task
+                assert task is not None
+                task.result(timeout=30)
+                editor.finish_phone_tracking(task)
+            self.assertEqual(editor.auto_layers[0].track.end_frame, 29)
+            self.assertFalse(editor.phone_gaps)
+
+    def test_scan_finds_phone_and_laptop_without_assignments(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "devices.mp4"
+            run_ffmpeg(["-f", "lavfi", "-i", "color=black:s=320x240:r=8:d=4,"
+                        "drawbox=x=30:y=30:w=90:h=180:c=gray:t=fill:enable='between(n,8,15)',"
+                        "drawbox=x=20:y=35:w=270:h=160:c=gray:t=fill:enable='between(n,16,23)',"
+                        "drawbox=x=30:y=30:w=90:h=180:c=gray:t=fill:enable='eq(n,28)'",
+                        "-c:v", "libx264", str(source)])
+            self.assertEqual(scan_screens(source), [DeviceShot(1, 2, False), DeviceShot(2, 3, True)])
+
+    def test_recording_uses_elapsed_time_holds_last_frame_and_never_replaces_audio(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, recording, result = folder / "source.mp4", folder / "app.mp4", folder / "export.mp4"
+            run_ffmpeg(["-itsoffset", "0.5", "-f", "lavfi", "-i", "color=black:s=320x240:r=8:d=3,"
+                        "drawbox=x=80:y=20:w=100:h=200:c=gray:t=fill",
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=3.5",
+                        "-fps_mode", "passthrough", "-c:v", "libx264", "-c:a", "aac", str(source)])
+            run_ffmpeg(["-f", "lavfi", "-i", "color=red:s=100x200:r=4:d=1,"
+                        "drawbox=c=lime:t=fill:enable='gte(n,2)'",
+                        "-f", "lavfi", "-i", "sine=frequency=880:duration=1",
+                        "-c:v", "libx264", "-c:a", "aac", str(recording)])
+            layers = auto_track_screens(source, [ScreenCue(recording, .5, 2.5)])
+            self.assertFalse(layers[0].track.missing_ranges())
+            export_phone_screens(MergeClip.open(source), result, layers, 1)
+            with av.open(str(result)) as video:
+                frames = [f.to_ndarray(format="rgb24") for f in video.decode(video=0)]
+            self.assertEqual(len(frames), 24)
+            with closing(ScreenRenderer(layers, 1, ScreenEffects())) as preview:
+                for i in (19, 4, 7, 8, 12):
+                    color = (255, 0, 0) if i < 8 else (0, 255, 0)
+                    shown = preview.render(np.zeros_like(frames[i]), i)
+                    np.testing.assert_allclose(shown[120, 130], color, atol=5)
+                    np.testing.assert_allclose(frames[i][120, 130], color, atol=8)
+            for i in (3, 20):
+                np.testing.assert_allclose(frames[i][120, 130], (128, 128, 128), atol=5)
+            with av.open(str(source)) as a, av.open(str(result)) as b:
+                for container in (a, b):
+                    video, sound = container.streams.video[0], container.streams.audio[0]
+                    self.assertAlmostEqual(video.start_time * video.time_base - sound.start_time * sound.time_base,
+                                           .5, places=3)
+                self.assertEqual([bytes(p) for p in a.demux(audio=0)], [bytes(p) for p in b.demux(audio=0)])
+
+    def test_finger_protection_preserves_only_foreground_and_lighting_is_independent(self) -> None:
+        pixels = np.full((200, 180, 3), 45, np.uint8)
+        pixels[100:] = 205
+        pixels[55:70, 10:85] = pixels[105:120, 85:100] = (183, 119, 89)
+        corners = ((50, 20), (130, 20), (130, 180), (50, 180))
+        screen = Image.new("RGB", (80, 160), "blue")
+        plain = composite_frame(pixels, screen, corners, 1)
+        protected = composite_frame(pixels, screen, corners, 1, ScreenEffects(protect_fingers=True))
+        light = composite_frame(pixels, screen, corners, 1, ScreenEffects(cinematic=True))
+        np.testing.assert_array_equal(plain[60, 75], (0, 0, 255))
+        np.testing.assert_array_equal(protected[60, 75], pixels[60, 75])
+        np.testing.assert_array_equal(protected[110, 90], plain[110, 90])
+        self.assertGreater(int(light[145, 100, 2]) - int(light[45, 100, 2]), 15)
+        self.assertGreater(light[60, 75, 2], 170)
+        np.testing.assert_array_equal(light[:, :50], pixels[:, :50])
+
     def test_gap_review_jumps_both_ways_and_stops_at_endpoints(self) -> None:
-        root = tk.Tk()
-        root.withdraw()
-        editor = Editor(root)
-        self.addCleanup(editor.close)
+        editor = make_editor(self)
         editor.tool.set("Phone")
         editor.change_tool("Phone")
         editor.clip = Clip(Path("preview.mp4"), 320, 240, 15, 24)
@@ -151,7 +232,8 @@ class ScreenReplaceTests(unittest.TestCase):
         for point in ((96, 130), (265, 130), (265, 530), (96, 530)):
             cv2.circle(gray, point, 4, 10, -1)
         corners = detect_screen(gray)
-        self.assertIsNotNone(corners)
+        if corners is None:
+            self.fail("Expected a clear display inside the bezel.")
         np.testing.assert_allclose(corners, [(86, 120), (275, 120), (275, 540), (86, 540)], atol=2)
         track = ScreenTrack(0, 0, Fraction(24), (tuple((float(x), float(y)) for x, y in corners),))
         photo = Image.new("RGB", (120, 160), "white")

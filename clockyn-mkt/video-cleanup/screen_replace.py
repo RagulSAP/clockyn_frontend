@@ -4,8 +4,9 @@ import math
 import re
 import subprocess
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import CancelledError
+from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cached_property
@@ -82,9 +83,10 @@ class ScreenTrack:
 class ScreenLayer:
     image: Image.Image
     track: ScreenTrack
+    path: Path | None = None
 
     @cached_property
-    def fitted_image(self) -> Image.Image:
+    def fitted_size(self) -> tuple[int, int]:
         points = np.float32([q for q in self.track.quads if q is not None])
         if not len(points):
             raise ValueError("No display found in this time range.")
@@ -94,7 +96,101 @@ class ScreenLayer:
         ratio = float(np.median(widths / heights))
         width = max(2, min(round(max(widths) * 1.5), max(self.image.width, round(self.image.height * ratio))))
         height = max(2, round(width / ratio))
-        return ImageOps.pad(self.image, (width, height), Image.Resampling.LANCZOS, color="#101010")
+        return width, height
+
+    def fit(self, image: Image.Image) -> Image.Image:
+        return ImageOps.pad(image, self.fitted_size, Image.Resampling.LANCZOS, color="#101010")
+
+    @cached_property
+    def fitted_image(self) -> Image.Image:
+        return self.fit(self.image)
+
+
+def _recording_frames(path: Path, start: float) -> Generator[tuple[float, av.VideoFrame], None, None]:
+    with av.open(str(path)) as source:
+        if not source.streams.video:
+            raise ValueError(f"{path.name}: choose an MP4 with a video stream.")
+        stream = source.streams.video[0]
+        if not stream.time_base or not stream.duration:
+            raise ValueError(f"{path.name}: cannot read recording timing.")
+        origin = stream.start_time or 0
+        if start > 0:
+            source.seek(origin + min(int(start / stream.time_base), stream.duration - 1), stream=stream)
+        for frame in source.decode(stream):
+            if frame.pts is None or frame.rotation % 90:
+                raise ValueError(f"{path.name}: invalid frame timing or unsupported rotation.")
+            yield float((frame.pts - origin) * stream.time_base), frame
+
+
+def _recording_image(frame: av.VideoFrame) -> Image.Image:
+    return Image.fromarray(np.rot90(frame.to_ndarray(format="rgb24"), frame.rotation // 90))
+
+
+def load_screen(path: Path) -> Image.Image:
+    if path.suffix.lower() != ".mp4":
+        return load_image(path)
+    with closing(_recording_frames(path, 0)) as frames:
+        first = next(frames, None)
+        if first is None:
+            raise ValueError(f"{path.name}: no recording frames found.")
+        return _recording_image(first[1])
+
+
+@dataclass(frozen=True)
+class ScreenEffects:
+    protect_fingers: bool = False
+    cinematic: bool = False
+
+
+class ScreenRenderer:
+    """Keep just the active recording and one look-ahead frame, even for long exports."""
+
+    def __init__(self, layers: Sequence[ScreenLayer], opacity: float, effects: ScreenEffects):
+        if not 0 < opacity <= 1:
+            raise ValueError("Screen opacity must be greater than 0 and at most 1.")
+        self.layers = layers
+        self.opacity = opacity
+        self.effects = effects
+        self.active: ScreenLayer | None = None
+        self.frames: Generator[tuple[float, av.VideoFrame], None, None] | None = None
+        self.next_frame: tuple[float, av.VideoFrame] | None = None
+        self.screen: np.ndarray | None = None
+        self.last = -1
+
+    def close(self) -> None:
+        if self.frames is not None:
+            self.frames.close()
+        self.frames = self.next_frame = self.active = self.screen = None
+
+    def render(self, pixels: np.ndarray, number: int) -> np.ndarray:
+        for layer in self.layers:
+            corners = layer.track.corners_at(number)
+            if corners is None:
+                continue
+            time = float((number - layer.track.start_frame) / layer.track.fps)
+            if self.active is not layer or number < self.last:
+                self.close()
+                self.active = layer
+                if layer.path and layer.path.suffix.lower() == ".mp4":
+                    self.frames = _recording_frames(layer.path, time)
+                    self.next_frame = next(self.frames, None)
+                    if self.next_frame is None:
+                        raise ValueError(f"{layer.path.name}: no recording frames found.")
+                else:
+                    self.screen = _prepare_screen(layer.fitted_image)
+            self.last = number
+            if self.frames is not None:
+                current = None
+                while self.next_frame and (self.next_frame[0] <= time + 1e-7 or
+                                           (current is None and self.screen is None)):
+                    current = self.next_frame[1]
+                    self.next_frame = next(self.frames, None)
+                if current is not None:
+                    self.screen = _prepare_screen(layer.fit(_recording_image(current)))
+            assert self.screen is not None
+            target = validate_corners(corners, pixels.shape[1], pixels.shape[0])
+            return _composite_prepared(pixels, self.screen, target, self.opacity, self.effects)
+        return pixels
 
 
 def _refine_phone_top(gray: np.ndarray, points: np.ndarray) -> None:
@@ -179,7 +275,12 @@ def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) 
     return fitted, float(support / (1 + adjustment))
 
 
-def detect_screen(gray: np.ndarray, landscape: bool = False,
+def _landscape(points: np.ndarray) -> bool:
+    sides = np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1)
+    return bool(sides[0] + sides[2] > sides[1] + sides[3])
+
+
+def detect_screen(gray: np.ndarray, landscape: bool | None = False,
                   previous: np.ndarray | None = None) -> np.ndarray | None:
     """Find one unambiguous, light or grey display inside a contrasting dark bezel."""
     height, width = gray.shape
@@ -191,7 +292,7 @@ def detect_screen(gray: np.ndarray, landscape: bool = False,
         result = _edge_quad(gray, previous * scale, tracking=True)
         if result is not None:
             fitted, _ = result
-            if not landscape:
+            if not _landscape(fitted):
                 _refine_phone_top(gray, fitted)
             return fitted / scale
     candidates: list[tuple[float, np.ndarray]] = []
@@ -220,7 +321,8 @@ def detect_screen(gray: np.ndarray, landscape: bool = False,
             points = np.roll(points, -int(points.sum(axis=1).argmin()), axis=0)
             sides = np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1)
             ratio = (sides[0] + sides[2]) / (sides[1] + sides[3])
-            low, high = (1.2, 2.5) if landscape else (.32, .72)
+            wide = ratio > 1 if landscape is None else landscape
+            low, high = (1.2, 2.5) if wide else (.32, .72)
             if not low <= ratio <= high:
                 continue
             if min(sides) < 24 or np.min(sides / np.roll(sides, 2)) < .58:
@@ -236,9 +338,58 @@ def detect_screen(gray: np.ndarray, landscape: bool = False,
     for other_score, other in candidates:
         if other_score >= .8 * score and np.linalg.norm(other.mean(0) - best.mean(0)) > .15 * score:
             return None
-    if not landscape:
+    if not _landscape(best):
         _refine_phone_top(gray, best)
     return best / scale
+
+
+@dataclass(frozen=True)
+class DeviceShot:
+    start: float
+    stop: float
+    landscape: bool
+
+
+def scan_screens(path: Path, progress: Callable[[float], None] | None = None) -> list[DeviceShot]:
+    """Find sustained display shots independently of any assigned media."""
+    shots = []
+    with av.open(str(path)) as source:
+        if not source.streams.video:
+            raise ValueError("The selected file has no video stream.")
+        stream = source.streams.video[0]
+        if not stream.average_rate or not stream.duration or not stream.time_base:
+            raise ValueError("Cannot determine video timing.")
+        fps = float(stream.average_rate)
+        duration = float(stream.duration * stream.time_base)
+        first = stop = 0
+        previous = view = None
+
+        def finish(end: int) -> None:
+            if previous is not None and end - first >= max(2, round(fps * .2)):
+                shots.append(DeviceShot(first / fps, min(duration, end / fps), _landscape(previous)))
+
+        for number, frame in enumerate(source.decode(stream)):
+            if frame.rotation % 360:
+                raise ValueError("Rotate this video and save it before scanning for displays.")
+            if progress and number % 6 == 0:
+                progress(min(1., number / fps / duration))
+            gray = frame.to_ndarray(format="gray")
+            current = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+            # Similar views can still be separate shots of the same device.
+            cut = view is not None and cv2.absdiff(view, current).mean() > 15
+            points = detect_screen(gray, None, None if cut else previous)
+            if previous is not None and (cut or points is None or _landscape(previous) != _landscape(points)
+                                         or np.linalg.norm(points - previous, axis=1).max()
+                                         > .35 * math.sqrt(cv2.contourArea(previous))):
+                finish(number)
+                previous = None
+            if previous is None:
+                first = number
+            previous, view, stop = points, current, number + 1
+        finish(stop)
+    if progress:
+        progress(1.)
+    return shots
 
 
 def _near_detection(points: np.ndarray, detected: np.ndarray) -> bool:
@@ -300,12 +451,12 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
         ranges = []
         for cue in ordered:
             if ranges and cue.start < ranges[-1][0].end:
-                raise ValueError(f"{cue.path.name}: screen times overlap. Use one image at a time.")
+                raise ValueError(f"{cue.path.name}: screen times overlap. Use one replacement at a time.")
             first, stop = frame_range(cue.start, cue.end, duration, float(fps))
             ranges.append((cue, first, stop))
         frames = enumerate(container.decode(stream))
         for cue, first, stop in ranges:
-            image = load_image(cue.path)
+            image = load_screen(cue.path)
             detections: list[np.ndarray | None] = []
             motion: list[np.ndarray | None] = []
             previous = None
@@ -335,7 +486,7 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
                 raise ValueError(f"{cue.path.name}: the selected range extends beyond the last video frame.")
             _stabilize(detections, motion, fps, stream.codec_context.width, stream.codec_context.height)
             quads = tuple(None if p is None else tuple((float(x), float(y)) for x, y in p) for p in detections)
-            layers.append(ScreenLayer(image, ScreenTrack(first, stop - 1, fps, quads)))
+            layers.append(ScreenLayer(image, ScreenTrack(first, stop - 1, fps, quads), cue.path))
     if progress:
         progress(1.)
     return layers
@@ -451,14 +602,14 @@ def track_screen(path: Path, corners: Sequence[Sequence[float]] | np.ndarray, st
 
 
 def composite_frame(frame: np.ndarray, screen: Image.Image, corners: Sequence[Sequence[float]] | np.ndarray,
-                    opacity: float = 0.92) -> np.ndarray:
+                    opacity: float = 0.92, effects: ScreenEffects = ScreenEffects()) -> np.ndarray:
     if frame.ndim != 3 or frame.shape[2] != 3:
         raise ValueError("Expected an RGB video frame.")
     if not 0 < opacity <= 1:
         raise ValueError("Screen opacity must be greater than 0 and at most 1.")
     height, width = frame.shape[:2]
     target = validate_corners(corners, width, height)
-    return _composite_prepared(frame, _prepare_screen(screen), target, opacity)
+    return _composite_prepared(frame, _prepare_screen(screen), target, opacity, effects)
 
 
 def _prepare_screen(screen: Image.Image) -> np.ndarray:
@@ -476,8 +627,28 @@ def _prepare_screen(screen: Image.Image) -> np.ndarray:
     return pixels
 
 
+def _finger_mask(frame: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """Keep skin-coloured regions that continue outside the glass, not isolated app icons."""
+    x, y, w, h = cv2.boundingRect(target)
+    pad = max(5, round(min(w, h) * .06))
+    left, top = max(0, x - pad), max(0, y - pad)
+    patch = frame[top:y+h+pad, left:x+w+pad]
+    glass = np.zeros(patch.shape[:2], np.uint8)
+    cv2.fillConvexPoly(glass, np.rint(target - (left, top)).astype(np.int32), 1)
+    skin = cv2.inRange(cv2.cvtColor(patch, cv2.COLOR_RGB2YCrCb), (22, 134, 67), (250, 183, 129))
+    kernel = np.ones((3, 3), np.uint8)
+    skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, kernel)
+    count, labels = cv2.connectedComponents(skin)
+    outside = np.bincount(labels[cv2.dilate(glass, kernel) == 0], minlength=count)
+    inside = np.bincount(labels[glass != 0], minlength=count)
+    keep = (outside >= pad) & (inside >= pad) & (inside < glass.sum() * .45)
+    keep[0] = False
+    mask = cv2.GaussianBlur(keep[labels].astype(np.float32), (5, 5), 1)
+    return mask[y-top:y-top+h, x-left:x-left+w]
+
+
 def _composite_prepared(frame: np.ndarray, screen: np.ndarray, target: np.ndarray,
-                        opacity: float) -> np.ndarray:
+                        opacity: float, effects: ScreenEffects) -> np.ndarray:
     x, y, width, height = cv2.boundingRect(target)
     region = frame[y:y+height, x:x+width]
     source_height, source_width = screen.shape[:2]
@@ -491,6 +662,17 @@ def _composite_prepared(frame: np.ndarray, screen: np.ndarray, target: np.ndarra
     warped = cv2.warpPerspective(screen, transform, (width * scale, height * scale))
     if scale > 1:
         warped = cv2.resize(warped, (width, height), interpolation=cv2.INTER_AREA)
+    if effects.cinematic:
+        # Transfer only broad illumination, not the old text or tracking dots.
+        light = cv2.cvtColor(region, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+        alpha = warped[:, :, 3]
+        weights = cv2.resize(alpha, (8, 8), interpolation=cv2.INTER_AREA)
+        light = cv2.resize(light * alpha, (8, 8), interpolation=cv2.INTER_AREA) / np.maximum(weights, .01)
+        light = cv2.resize(cv2.GaussianBlur(light, (3, 3), 0), (width, height))[:, :, None]
+        warped[:, :, :3] *= .76 + .22 * light
+        warped[:, :, :3] += .04 * light * warped[:, :, 3:4]
+    if effects.protect_fingers:
+        warped *= 1 - _finger_mask(frame, target)[:, :, None]
     result = region.astype(np.float32) * (1 - warped[:, :, 3:4] * opacity)
     result += warped[:, :, :3] * opacity * 255
     output = frame.copy()
@@ -500,9 +682,7 @@ def _composite_prepared(frame: np.ndarray, screen: np.ndarray, target: np.ndarra
 
 def render_screen_replacement(source: Path, output: Path, layers: Sequence[ScreenLayer],
                               opacity: float = 0.92, progress: Callable[[float], None] | None = None,
-                              cancel: Event | None = None) -> None:
-    if not 0 < opacity <= 1:
-        raise ValueError("Screen opacity must be greater than 0 and at most 1.")
+                              cancel: Event | None = None, effects: ScreenEffects = ScreenEffects()) -> None:
     if not any(any(layer.track.quads) for layer in layers):
         raise ValueError("No phone screen was tracked. Check the times and display visibility.")
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -515,19 +695,20 @@ def render_screen_replacement(source: Path, output: Path, layers: Sequence[Scree
             raise ValueError("The source video changed after tracking. Track the screen again.")
         fps = stream.average_rate
         rate = f"{fps.numerator}/{fps.denominator}"
+        # Raw frames start at zero. Restore the video stream's offset against the untouched source audio.
+        video_start = float((stream.start_time or 0) * stream.time_base)
         command = [
-            ffmpeg, "-v", "error", "-xerror",
+            ffmpeg, "-v", "error", "-xerror", "-copyts", "-itsoffset", str(video_start),
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", f"{width}x{height}",
             "-framerate", rate, "-i", "pipe:0", "-i", str(source),
-            "-map", "0:v:0", "-map", "1:a?", "-c:v", "libx264", "-crf", "17",
+            "-map", "0:v:0", "-map", "1:a?", "-fps_mode", "passthrough", "-c:v", "libx264", "-crf", "17",
             "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "copy",
             "-movflags", "+faststart", str(output),
         ]
         total_frames = stream.frames
         if not total_frames and stream.duration and stream.time_base:
             total_frames = round(float(stream.duration * stream.time_base) * float(fps))
-        active = None
-        with tempfile.TemporaryFile() as errors:
+        with closing(ScreenRenderer(layers, opacity, effects)) as renderer, tempfile.TemporaryFile() as errors:
             process = subprocess.Popen(
                 command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -539,17 +720,7 @@ def render_screen_replacement(source: Path, output: Path, layers: Sequence[Scree
                         raise CancelledError()
                     if video_frame.rotation % 360:
                         raise ValueError("Rotate this video and save it before replacing its screen.")
-                    pixels = video_frame.to_ndarray(format="rgb24")
-                    for layer in layers:
-                        corners = layer.track.corners_at(frame_number)
-                        if corners is None:
-                            continue
-                        if active is not layer:
-                            screen = _prepare_screen(layer.fitted_image)
-                            active = layer
-                        target = validate_corners(corners, width, height)
-                        pixels = _composite_prepared(pixels, screen, target, opacity)
-                        break
+                    pixels = renderer.render(video_frame.to_ndarray(format="rgb24"), frame_number)
                     process.stdin.write(pixels.tobytes())
                     if progress and frame_number % 12 == 0 and total_frames:
                         progress(min(1.0, (frame_number + 1) / total_frames))

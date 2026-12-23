@@ -13,6 +13,45 @@ Merge to join files, or use Screens to finish a 60- or 120-second Clockyn ad.
 Switching tools keeps cleanup/logo edits, the merge list, timed screens and
 phone replacement separate. Opening another clip resets the phone screen track.
 
+Projects and playback
+---------------------
+Project > Save project creates a .clockyn file for the entire Studio session.
+Project > Open project restores the linked source, cleanup boxes, logo, merge
+order and transition, Screens ad, Phone rows, scans, corner tracks, effects
+and playhead. Saving a project does not render a video or copy media. Keep
+the original files at their current locations. If a file is missing or its
+size or modification time changed, restore the original before reopening.
+
+Click Play beside the timeline to open an edited preview from the playhead.
+Pause to inspect a frame; dragging the player slider pauses and seeks. Press
+Play to resume or replay. Close the player to return to editing. It uses the
+first source audio track through Windows audio, plus any background music.
+The playhead starts at the first video frame. Preview and Merge skip audio
+before that frame and preserve silence if the sound starts later.
+Phone edits are drawn during playback. Detect assigned screens first. Other
+edits, including the full Merge sequence, are prepared in a temporary folder
+before playing. Merge starts at the selected clip's playhead. Longer videos
+and AI cleanup may take time and disk space. Close the player to discard
+the temporary preview. Playback never overwrites the source or an export.
+
+Background music
+----------------
+Open a video or project, then click Add music beside Play. Choose a local
+MP3, WAV, M4A or FLAC file you have permission to use. Adjust the music
+volume above the timeline (15% by default). Click Play to check it against
+the dialogue. Close playback to adjust again, Change music or Remove it.
+
+One track applies across all tools until removed, including when switching
+videos. It starts at the first frame, loops or trims to fit the full video,
+and fades in and out. Merge plays the track continuously across joins.
+Save project remembers the linked music file and its volume.
+
+Export from the active tool as usual. To add only music, use Clean up with
+no boxes or logo, then Export MP4. This copies the video without re-encoding.
+With music selected, Studio mixes the first audio track and music into
+stereo AAC instead of copying original audio. Silent videos get music alone.
+Without music the normal audio rules below apply.
+
 Merge
 -----
 Click Add MP4s and select two or more videos. You can add more later.
@@ -67,9 +106,18 @@ and Clockyn-screens-120s.mov in assets. Do not add those files to Merge.
 
 Phone
 -----
-Open the MP4, select Phone > Auto and click Add screen images. Select one or
-more still PNG, JPEG or WebP files. Use clean screenshots, not decorated cards.
-Enter start (left) and stop (right) in seconds for each image. The stop is
+Open the MP4 and select Phone > Auto. Choose one of two ways to add media:
+
+* Scan shots searches the whole video for sustained phone and laptop shots.
+  Select a shot to preview its midpoint and use Assign image / MP4. Done
+  returns to the editable list. Review shots reopens the scan at the first
+  unassigned shot. Matching rows are marked in green. Brief or obstructed
+  displays may be missed or split. Correct the rows as needed. The scan
+  finds display boundaries, not spoken words or which feature should appear.
+* Add image / MP4 lets you add one or more files directly. Use clean still
+  PNG, JPEG or WebP screenshots or MP4 recordings, not decorated cards.
+
+Enter start (left) and stop (right) in seconds for each row. The stop is
 exclusive: 9 to 12 and 12 to 15 meet exactly, and 15 is valid on a 15s clip.
 Times must not overlap. You can change suggested times before detection.
 
@@ -89,19 +137,30 @@ The warning shows their combined duration. The preview jumps to the first gap.
 Use Previous gap and Next gap above the timeline to inspect the others. Click
 the gap number and times to return to its start after scrubbing. Gap frames
 keep the original footage. Check the fit, especially at cuts. Editing times
-or adding/removing images requires running detection again. Export screen
+or adding/removing media requires running detection again. Export screen
 replacement renders all detected ranges in one new MP4 with the source audio.
 
+An MP4 inside the display starts at the beginning of its assigned range and
+plays at its own speed. Longer recordings stop at the end of the range.
+Shorter ones hold their last frame. Gaps do not pause the recording. Audio
+from the replacement is not mixed into the original video.
+
 Manual is a separate fallback for a single continuous shot. Choose the screen
-image, seek to the first clear frame, click Mark screen corners and select the
-inner glass clockwise from top-left. Enter the first time to exclude (blank =
-video end), then Track screen movement. Do not manually track across a cut.
+image or recording, seek to the first clear frame, click Mark screen corners
+and select the inner glass clockwise from top-left. Enter the first time to
+exclude (blank = video end), then Track screen movement. Do not manually
+track across a cut.
 Only the selected mode is exported. To patch a gap manually, open the Auto
 export as the new source.
 
-Images keep their proportions with dark padding where needed. Check the preview
-for other rectangular objects, glare and fingers covering the glass; foreground
-objects are not automatically restored. Opening a new MP4 clears the setup.
+Both modes keep proportions with dark padding where needed. Two optional
+local effects are off by default. Protect fingers keeps skin-coloured regions
+crossing the edge of the glass in front of the replacement. This is a colour
+and shape estimate, not a hand model. Lighting, gloves, similar background
+colours or a finger entirely inside the display can fool it. Cinematic light
+uses broad brightness changes on the original glass to shade the replacement.
+Toggle either effect and preview before export; no retracking is required.
+Opening a new MP4 clears the Phone setup. Save the project first.
 
 Logo
 ----

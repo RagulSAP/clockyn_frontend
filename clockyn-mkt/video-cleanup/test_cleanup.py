@@ -1,7 +1,10 @@
 import tempfile
+import tkinter as tk
 import unittest
+import wave
 from fractions import Fraction
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
 import cv2
@@ -9,12 +12,232 @@ import numpy as np
 from PIL import Image
 
 import reconstruct
-from cleanup import (Clip, MergeClip, Region, add_screens, export, join_preview, merge, open_screen_video,
-                     preview, run_ffmpeg, screen_image, selection)
+from cleanup import (Clip, Editor, MergeClip, Music, Region, add_screens, export, export_with_music,
+                     join_preview, merge, open_screen_video, preview, run_ffmpeg, screen_image, selection)
 from logo import Logo, load_image
+from screen_replace import DeviceShot, ScreenLayer, ScreenTrack
+from studio_project import save_project
+
+
+def make_editor(case: unittest.TestCase) -> Editor:
+    root = tk.Tk()
+    root.withdraw()
+    editor = Editor(root)
+
+    def close() -> None:
+        editor.close()
+        # Tk timers can outlive their widgets and fire in the next test's event loop.
+        for job in root.tk.call("after", "info"):
+            root.tk.call("after", "cancel", job)
+
+    case.addCleanup(close)
+    return editor
 
 
 class CleanupTests(unittest.TestCase):
+    def test_music_loops_under_timed_dialogue_in_preview_and_export(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, bed = folder / "offset.mp4", folder / "short track.wav"
+            output, project = folder / "mix.mp4", folder / "with-music.clockyn"
+            run_ffmpeg(["-itsoffset", "0.75", "-f", "lavfi", "-i", "color=black:s=160x90:r=8:d=2",
+                        "-itsoffset", "1.25", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.25",
+                        "-fps_mode", "passthrough", "-c:v", "libx264", "-c:a", "aac", str(source)])
+            run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=900:sample_rate=48000:duration=0.25", str(bed)])
+            editor.clip = MergeClip.open(source)
+            editor.sync_controls()
+            with patch("cleanup.filedialog.askopenfilename", return_value=str(bed)):
+                editor.music_button.invoke()
+            editor.adjust_music(20)
+            save_project(editor, project)
+            editor.remove_music_button.invoke()
+            self.assertEqual(editor.save_button.cget("state"), "disabled")
+            editor.restore_project(project)
+            self.assertEqual(editor.music_slider.get(), 20)
+            self.assertEqual(editor.save_button.cget("state"), "normal")
+            editor.play()
+            player = editor.player
+            assert player is not None
+            try:
+                player.task.result(timeout=30)
+                with wave.open(str(Path(player.folder.name) / "audio.wav")) as wav:
+                    preview_pcm = np.frombuffer(wav.readframes(wav.getnframes()), "<i2")[::2]
+            finally:
+                player.close()
+            export_with_music(source, output, editor.music, None, Event())
+            mixed = MergeClip.open(output)
+            self.assertEqual((mixed.video_start, mixed.duration), (0, 2))
+            audio = run_ffmpeg(["-i", str(output), "-map", "0:a:0", "-f", "s16le", "-"])
+            for samples in (preview_pcm, np.frombuffer(audio, "<i2")[::2]):
+                self.assertEqual(len(samples), 96000)
+                speech = np.flatnonzero(np.abs(samples) > 1300)
+                np.testing.assert_allclose(speech[[0, -1]] / 48000, [.5, .75], atol=.005)
+                # A 20% music bed should still be playing well past the end of the short WAV.
+                self.assertAlmostEqual(np.max(np.abs(samples[48000:57600])), 580, delta=40)
+                self.assertLess(np.max(np.abs(samples[:2400])), 100)
+                self.assertLess(np.max(np.abs(samples[-2400:])), 100)
+            bed.unlink()
+            with self.assertRaisesRegex(ValueError, "not found"):
+                editor.restore_project(project)
+
+    def test_long_music_on_silent_clip_copies_picture_and_stops_at_video_end(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source, bed, output = folder / "silent.mp4", folder / "long.mp3", folder / "mix.mp4"
+            run_ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=160x90:r=8:d=1", "-c:v", "libx264", str(source)])
+            run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=300:duration=3", str(bed)])
+            music = Music.open(bed)
+            export_with_music(source, output, music, None, Event())
+            self.assertEqual(MergeClip.open(output).duration, 1)
+            for_video = ["-map", "0:v:0", "-c:v", "copy", "-f", "h264", "-"]
+            self.assertEqual(run_ffmpeg(["-i", str(source), *for_video]),
+                             run_ffmpeg(["-i", str(output), *for_video]))
+            samples = np.frombuffer(run_ffmpeg(["-i", str(output), "-map", "0:a:0", "-f", "s16le", "-"]),
+                                    "<i2")[::2]
+            self.assertEqual(len(samples), 48000)
+            self.assertGreater(np.max(np.abs(samples)), 300)
+            with self.assertRaises(FileExistsError):
+                export_with_music(source, source, music, None, Event())
+
+    def test_playback_syncs_staggered_streams_to_the_first_video_frame(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory, patch("playback._audio") as audio:
+            # The flash and beep coincide at 1.25s in the container, .5s into the video.
+            clips = []
+            for audio_start, silence_ms in ((0, 1250), (1.25, 0)):
+                source = Path(directory) / f"offset-{audio_start}.mp4"
+                run_ffmpeg(["-itsoffset", "0.75", "-f", "lavfi", "-i",
+                            "color=black:s=160x90:r=8:d=2,drawbox=c=white:t=fill:enable='between(n,4,5)'",
+                            "-itsoffset", str(audio_start), "-f", "lavfi", "-i",
+                            f"sine=frequency=440:sample_rate=48000:duration=0.25,adelay={silence_ms}:all=1",
+                            "-fps_mode", "passthrough", "-c:v", "libx264", "-c:a", "aac", str(source)])
+                clips.append(MergeClip.open(source))
+
+            for mode, clip in (("Phone", clips[0]), ("Phone", clips[1]), ("Merge", clips[0])):
+                with self.subTest(mode=mode, source=clip.path.name):
+                    editor.clip = clip
+                    editor.merge_clips = clips
+                    editor.tool.set(mode)
+                    editor.change_tool(mode)
+                    editor.play()
+                    player = editor.player
+                    assert player is not None
+                    try:
+                        player.task.result(timeout=30)
+                        player.window.after_cancel(player.pending)
+                        audio.side_effect = lambda cmd: "625" if cmd.endswith("position") else "playing"
+                        player.ready()
+                        self.assertGreater(player.current.to_ndarray(format="rgb24")[45, 80, 0], 220)
+                        with wave.open(str(Path(player.folder.name) / "audio.wav")) as wav:
+                            samples = np.frombuffer(wav.readframes(wav.getnframes()), "<i2")[::2]
+                        for segment in np.split(samples, 2 if mode == "Merge" else 1):
+                            self.assertEqual(len(segment), 96000)
+                            audible = np.flatnonzero(np.abs(segment) > 500)
+                            self.assertTrue(audible.size)
+                            np.testing.assert_allclose(audible[[0, -1]] / 48000, [.5, .75], atol=.005)
+                    finally:
+                        player.close()
+
+    def test_play_edits_pause_and_seek_use_original_audio_clock(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory, patch("playback._audio") as audio:
+            source = Path(directory) / "audio.mp4"
+            run_ffmpeg(["-f", "lavfi", "-i", "color=black:s=160x90:r=8:d=2",
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                        "-c:v", "libx264", "-c:a", "aac", str(source)])
+            editor.clip = MergeClip.open(source)
+            logo = Path(directory) / "logo.png"
+            Image.new("RGB", (40, 40), "red").save(logo)
+            editor.show_clip()
+            editor.add_logo(logo)
+            editor.play()
+            player = editor.player
+            self.assertIsNotNone(player)
+            target = player.task.result(timeout=30)
+            with wave.open(str(target.parent / "audio.wav")) as sound:
+                self.assertEqual(sound.getnframes(), 96000)
+                self.assertTrue(any(sound.readframes(2400)))
+            player.window.after_cancel(player.pending)
+            audio.side_effect = lambda cmd: "250" if cmd.endswith("position") else "playing"
+            player.ready()
+            self.assertTrue(player.playing)
+            self.assertEqual(player.position, .25)
+            self.assertGreater(player.current.to_ndarray(format="rgb24")[45, 80, 0], 220)
+            player.toggle()
+            self.assertFalse(player.playing)
+            audio.assert_called_with("stop studiopreview")
+            player.seek(1.5)
+            self.assertEqual(player.position, 1.5)
+            player.toggle()
+            audio.assert_any_call("play studiopreview from 1500")
+            player.close()
+            editor.root.update_idletasks()
+            audio.assert_called_with("close studiopreview")
+            self.assertFalse(target.exists())
+
+    def test_project_restores_linked_edits_and_tracks_and_rejects_changed_media(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory, patch.object(editor, "redraw"):
+            folder = Path(directory)
+            source, picture, project = folder / "source.mp4", folder / "screen.png", folder / "ad.clockyn"
+            run_ffmpeg(["-f", "lavfi", "-i", "color=gray:s=320x240:r=8:d=2", "-c:v", "libx264", str(source)])
+            Image.new("RGB", (100, 200), "yellow").save(picture)
+            clip = MergeClip.open(source)
+            editor.clip = clip
+            editor.show_clip()
+            editor.add_logo(picture)
+            editor.move_logo(30, 20)
+            editor.regions.append(Region(15, 20, 25, 25, 0, 1))
+            editor.ai.set(False)
+            editor.merge_clips = [clip, clip]
+            editor.merge_index = 1
+            editor.transition_menu.set("Soft dissolve")
+            editor.tool.set("Phone")
+            editor.change_tool("Phone")
+            editor.phone_shots = [DeviceShot(.5, 1, False)]
+            self.assertTrue(editor.assign_shot(editor.phone_shots[0], picture))
+            with patch("cleanup.messagebox.showerror") as error:
+                self.assertFalse(editor.assign_shot(editor.phone_shots[0], picture))
+                error.assert_called_once()
+            quad = ((50., 20.), (150., 20.), (150., 220.), (50., 220.))
+            track = ScreenTrack(4, 7, Fraction(8), (quad, None, quad, quad))
+            editor.auto_layers = [ScreenLayer(load_image(picture), track, picture)]
+            editor.phone_screen_path = picture
+            editor.phone_screen = load_image(picture)
+            editor.phone_points = list(quad)
+            editor.phone_start = .5
+            editor.manual_layer = ScreenLayer(editor.phone_screen, track, picture)
+            editor.phone_opacity_slider.set(85)
+            editor.protect_fingers.set(True)
+            editor.show_clip(.75)
+            save_project(editor, project)
+            editor.clear_phone_rows()
+            editor.reset_phone_screen(clear_image=True)
+            editor.merge_clips.clear()
+            editor.reset_logo()
+            editor.regions.clear()
+            editor.restore_project(project)
+            self.assertEqual(editor.auto_layers[0].track, track)
+            self.assertEqual(editor.manual_layer.track, track)
+            self.assertEqual(editor.phone_gaps, [(.625, .75)])
+            self.assertTrue(editor.phone_rows[0].path.samefile(picture))
+            self.assertEqual(editor.phone_opacity.get(), 85)
+            self.assertTrue(editor.phone_effects.protect_fingers)
+            self.assertEqual(editor.time.get(), .75)
+            self.assertEqual((editor.logo.x, editor.logo.y), (30, 20))
+            self.assertFalse(editor.ai.get())
+            self.assertEqual(editor.regions, [Region(15, 20, 25, 25, 0, 1)])
+            self.assertEqual((editor.merge_index, len(editor.merge_clips)), (1, 2))
+            self.assertEqual(editor.transition_menu.get(), "Soft dissolve")
+            Image.new("RGB", (200, 200), "green").save(picture)
+            with self.assertRaisesRegex(ValueError, "media changed"):
+                editor.restore_project(project)
+            picture.unlink()
+            with self.assertRaisesRegex(ValueError, "not found"):
+                editor.restore_project(project)
+            self.assertEqual(editor.auto_layers[0].track, track)
+
     def test_screen_cutover_matches_preview_and_keeps_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory, patch("cleanup.SCREEN_ASSETS", Path(directory)):
             folder = Path(directory)
