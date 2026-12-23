@@ -99,6 +99,33 @@ class ScreenReplaceTests(unittest.TestCase):
         cv2.fillConvexPoly(gray, corners, 150)
         np.testing.assert_allclose(detect_screen(gray, landscape=True), corners, atol=2)
 
+    def test_auto_stays_still_then_follows_a_phone_reversing_direction(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "motion.mp4"
+            image = Path(directory) / "screen.png"
+            Image.new("RGB", (100, 200), "white").save(image)
+            shifts = [0] * 12 + [4, 8, 12, 16, 12, 8, 4, 0] + [0] * 4
+            with av.open(str(source), mode="w") as video:
+                stream = video.add_stream("libx264", rate=24)
+                stream.codec_context.width, stream.codec_context.height = 260, 360
+                stream.codec_context.pix_fmt = "yuv420p"
+                for shift in shifts:
+                    pixels = np.full((360, 260, 3), 125, dtype=np.uint8)
+                    pixels[24:337, 54+shift:207+shift] = 35
+                    pixels[30:331, 60+shift:201+shift] = 180
+                    frame = av.VideoFrame.from_ndarray(pixels, format="rgb24")
+                    for packet in stream.encode(frame):
+                        video.mux(packet)
+                for packet in stream.encode():
+                    video.mux(packet)
+
+            layer, = auto_track_screens(source, [ScreenCue(image, 0, 1)])
+            self.assertEqual(layer.track.missing_ranges(), [])
+            corners = np.asarray(layer.track.quads)
+            self.assertLess(np.ptp(corners[:12], axis=0).max(), .2)
+            expected = corners[0] + np.column_stack((shifts, np.zeros(len(shifts))))[:, None, :]
+            np.testing.assert_allclose(corners, expected, atol=.35)
+
     def test_dim_glass_keeps_tracking_only_while_the_edges_are_visible(self) -> None:
         gray = np.full((360, 260), 160, dtype=np.uint8)
         cv2.rectangle(gray, (54, 24), (206, 336), 57, -1)
@@ -200,6 +227,15 @@ class ScreenReplaceTests(unittest.TestCase):
         self.assertGreater(int(result[60, 70, 0]), 170)
         self.assertLess(int(result[60, 70, 1]), 40)
         np.testing.assert_array_equal(result[5, 5], (0, 0, 0))
+
+    def test_small_screen_detail_does_not_flash_during_subpixel_motion(self) -> None:
+        frame = np.zeros((120, 80, 3), dtype=np.uint8)
+        stripes = np.tile(np.arange(161, dtype=np.uint8) % 2 * 255, (321, 1))
+        screen = Image.fromarray(stripes)
+        corners = np.float32(((20, 20), (60, 20), (60, 100), (20, 100)))
+        for shift in (0, .25, .5, .75):
+            result = composite_frame(frame, screen, corners + (shift, 0), 1)
+            np.testing.assert_allclose(result[30:90, 25:55], 127.5, atol=1)
 
     def test_rejects_crossed_screen_corners(self) -> None:
         with self.assertRaisesRegex(ValueError, "cross over"):

@@ -133,6 +133,18 @@ def _refine_phone_top(gray: np.ndarray, points: np.ndarray) -> None:
         points[:2] = best
 
 
+def _fit_edges(samples: np.ndarray, valid: np.ndarray) -> np.ndarray | None:
+    lines = []
+    for side, keep in zip(samples, valid):
+        vx, vy, x, y = cv2.fitLine(side[keep].astype(np.float32), cv2.DIST_HUBER, 0, .01, .01).ravel()
+        lines.append((-vy, vx, x * vy - y * vx))
+    line_array = np.float32(lines)
+    cross = np.cross(np.roll(line_array, 1, axis=0), line_array)
+    if np.min(np.abs(cross[:, 2])) < .5:
+        return None
+    return cross[:, :2] / cross[:, 2:]
+
+
 def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) -> tuple[np.ndarray, float] | None:
     """Refine rounded contour corners using the straight glass-to-bezel transitions."""
     edges = np.roll(points, -1, axis=0) - points
@@ -151,28 +163,20 @@ def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) 
     outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
     strength = np.take_along_axis(contrast, strongest[:, :, None], axis=2)[:, :, 0]
     valid = (strength >= (16 if tracking else 24)) & (outside < 105)
-    if valid.mean(axis=1).min() < .5 or valid.mean() < .72:
+    support = valid.mean()
+    if valid.mean(axis=1).min() < .5 or support < .72:
         return None
     boundary = samples + normals[:, None, :] * (offsets[strongest] + 1.5)[:, :, None]
-    lines = []
-    for index, (side, keep) in enumerate(zip(boundary, valid)):
-        # A notch is not part of the top edge. Fit across the two outer sections.
-        if index == 0 and keep[:10].sum() >= 5 and keep[-10:].sum() >= 5:
-            keep = keep.copy()
-            keep[10:-10] = False
-        vx, vy, x, y = cv2.fitLine(side[keep].astype(np.float32), cv2.DIST_HUBER, 0, .01, .01).ravel()
-        lines.append((-vy, vx, x * vy - y * vx))
-    line_array = np.float32(lines)
-    cross = np.cross(np.roll(line_array, 1, axis=0), line_array)
-    if np.min(np.abs(cross[:, 2])) < .5:
-        return None
-    fitted = cross[:, :2] / cross[:, 2:]
-    if (np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius
+    # A notch is not part of the top edge. Fit across the two outer sections.
+    if valid[0, :10].sum() >= 5 and valid[0, -10:].sum() >= 5:
+        valid[0, 10:-10] = False
+    fitted = _fit_edges(boundary, valid)
+    if (fitted is None or np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius
             or fitted.min() < 1 or (fitted >= np.array(gray.shape[::-1]) - 1).any()
             or not cv2.isContourConvex(fitted)):
         return None
     adjustment = np.mean(np.abs(fitted - points)) / radius
-    return fitted, float(valid.mean() / (1 + adjustment))
+    return fitted, float(support / (1 + adjustment))
 
 
 def detect_screen(gray: np.ndarray, landscape: bool = False,
@@ -237,6 +241,48 @@ def detect_screen(gray: np.ndarray, landscape: bool = False,
     return best / scale
 
 
+def _near_detection(points: np.ndarray, detected: np.ndarray) -> bool:
+    shortest = np.linalg.norm(np.roll(detected, -1, axis=0) - detected, axis=1).min()
+    return bool(np.linalg.norm(points - detected, axis=1).max() <= min(12., .08 * shortest))
+
+
+def _bezel_motion(previous_gray: np.ndarray, gray: np.ndarray,
+                  previous: np.ndarray, detected: np.ndarray) -> np.ndarray | None:
+    """Measure movement along the glass edges, not the changing app content or a single fingertip."""
+    samples = np.linspace(previous, np.roll(previous, -1, axis=0), 17, axis=1, dtype=np.float32)
+    moved, status, errors = cv2.calcOpticalFlowPyrLK(
+        previous_gray, gray, samples.reshape(-1, 2), None, winSize=(27, 27), maxLevel=1)
+    if moved is None or status is None or errors is None:
+        return None
+    valid = ((status == 1) & (errors < 12)).reshape(4, -1)
+    # A plain screen may only have trackable detail at the two ends of each edge.
+    if not valid[:, :8].any(axis=1).all() or not valid[:, -8:].any(axis=1).all():
+        return None
+    predicted = _fit_edges(moved.reshape(samples.shape), valid)
+    if predicted is None or not _near_detection(predicted, detected):
+        return None
+    return predicted - previous
+
+
+def _stabilize(detections: list[np.ndarray | None], motion: list[np.ndarray | None],
+               fps: Fraction, width: int, height: int) -> None:
+    """Smooth only the detection error relative to the moving device, without delaying a pan."""
+    starts = [i for i, shift in enumerate(motion) if shift is None]
+    for start, stop in zip(starts, starts[1:] + [len(detections)]):
+        if stop - start < 2:
+            continue
+        raw = np.stack(detections[start:stop])
+        travel = np.zeros_like(raw)
+        travel[1:] = np.cumsum(motion[start + 1:stop], axis=0)
+        # Filter down the time axis only, keeping all eight corner coordinates independent.
+        offsets = (raw - travel).reshape(-1, 8)
+        smooth = cv2.GaussianBlur(offsets, (1, 0), sigmaX=0, sigmaY=max(1., float(fps) / 4))
+        for i, points in enumerate(travel + smooth.reshape(raw.shape)):
+            if (_near_detection(points, raw[i]) and points.min() >= 0 and (points < (width, height)).all()
+                    and cv2.isContourConvex(np.round(points).astype(np.int32))):
+                detections[start + i] = points
+
+
 def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
                        progress: Callable[[float], None] | None = None) -> list[ScreenLayer]:
     if not cues:
@@ -260,8 +306,10 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
         frames = enumerate(container.decode(stream))
         for cue, first, stop in ranges:
             image = load_image(cue.path)
-            quads: list[Quad | None] = []
-            points = None
+            detections: list[np.ndarray | None] = []
+            motion: list[np.ndarray | None] = []
+            previous = None
+            previous_gray = None
             previous_view = None
             for number, frame in frames:
                 if progress and number % 12 == 0:
@@ -273,15 +321,21 @@ def auto_track_screens(path: Path, cues: Sequence[ScreenCue],
                 gray = frame.to_ndarray(format="gray")
                 view = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
                 if previous_view is not None and cv2.absdiff(previous_view, view).mean() > 20:
-                    points = None
-                points = detect_screen(gray, image.width > image.height, points)
-                previous_view = view
-                quads.append(None if points is None else tuple((float(x), float(y)) for x, y in points))
+                    previous = None
+                points = detect_screen(gray, image.width > image.height, previous)
+                shift = None
+                if previous_gray is not None and previous is not None and points is not None:
+                    shift = _bezel_motion(previous_gray, gray, previous, points)
+                motion.append(shift)
+                detections.append(points)
+                previous, previous_gray, previous_view = points, gray, view
                 if number + 1 == stop:
                     break
-            if len(quads) != stop - first:
+            if len(detections) != stop - first:
                 raise ValueError(f"{cue.path.name}: the selected range extends beyond the last video frame.")
-            layers.append(ScreenLayer(image, ScreenTrack(first, stop - 1, fps, tuple(quads))))
+            _stabilize(detections, motion, fps, stream.codec_context.width, stream.codec_context.height)
+            quads = tuple(None if p is None else tuple((float(x), float(y)) for x, y in p) for p in detections)
+            layers.append(ScreenLayer(image, ScreenTrack(first, stop - 1, fps, quads)))
     if progress:
         progress(1.)
     return layers
@@ -404,11 +458,10 @@ def composite_frame(frame: np.ndarray, screen: Image.Image, corners: Sequence[Se
         raise ValueError("Screen opacity must be greater than 0 and at most 1.")
     height, width = frame.shape[:2]
     target = validate_corners(corners, width, height)
-    premultiplied, alpha = _prepare_screen(screen)
-    return _composite_prepared(frame, premultiplied, alpha, target, opacity)
+    return _composite_prepared(frame, _prepare_screen(screen), target, opacity)
 
 
-def _prepare_screen(screen: Image.Image) -> tuple[np.ndarray, np.ndarray]:
+def _prepare_screen(screen: Image.Image) -> np.ndarray:
     source = screen.convert("RGBA")
     source_width, source_height = source.size
     if source_width < 2 or source_height < 2:
@@ -419,23 +472,27 @@ def _prepare_screen(screen: Image.Image) -> tuple[np.ndarray, np.ndarray]:
                                            radius=radius, fill=255)
     source.putalpha(ImageChops.multiply(source.getchannel("A"), mask))
     pixels = np.asarray(source, dtype=np.float32) / 255
-    return pixels[:, :, :3] * pixels[:, :, 3:4], pixels[:, :, 3]
+    pixels[:, :, :3] *= pixels[:, :, 3:4]
+    return pixels
 
 
-def _composite_prepared(frame: np.ndarray, premultiplied: np.ndarray, alpha: np.ndarray,
-                        target: np.ndarray, opacity: float) -> np.ndarray:
+def _composite_prepared(frame: np.ndarray, screen: np.ndarray, target: np.ndarray,
+                        opacity: float) -> np.ndarray:
     x, y, width, height = cv2.boundingRect(target)
     region = frame[y:y+height, x:x+width]
-    source_height, source_width = alpha.shape
+    source_height, source_width = screen.shape[:2]
     start = np.float32(((0, 0), (source_width - 1, 0),
                         (source_width - 1, source_height - 1), (0, source_height - 1)))
-    transform = cv2.getPerspectiveTransform(start, target - np.float32((x, y)))
-    warped_rgb = cv2.warpPerspective(premultiplied, transform,
-                                     (width, height), flags=cv2.INTER_LINEAR)
-    warped_alpha = cv2.warpPerspective(alpha, transform, (width, height),
-                                       flags=cv2.INTER_LINEAR) * opacity
-    result = region.astype(np.float32) * (1 - warped_alpha[:, :, None])
-    result += warped_rgb * opacity * 255
+    # Average subpixel samples when shrinking fine text. Keep pixel centers aligned at every scale.
+    ratio = cv2.contourArea(start) / max(1., cv2.contourArea(target))
+    scale = min(4, math.ceil(math.sqrt(ratio)))
+    local = target - np.float32((x, y))
+    transform = cv2.getPerspectiveTransform(start, (local + .5) * scale - .5)
+    warped = cv2.warpPerspective(screen, transform, (width * scale, height * scale))
+    if scale > 1:
+        warped = cv2.resize(warped, (width, height), interpolation=cv2.INTER_AREA)
+    result = region.astype(np.float32) * (1 - warped[:, :, 3:4] * opacity)
+    result += warped[:, :, :3] * opacity * 255
     output = frame.copy()
     output[y:y+height, x:x+width] = np.clip(result, 0, 255).astype(np.uint8)
     return output
@@ -488,10 +545,10 @@ def render_screen_replacement(source: Path, output: Path, layers: Sequence[Scree
                         if corners is None:
                             continue
                         if active is not layer:
-                            premultiplied, alpha = _prepare_screen(layer.fitted_image)
+                            screen = _prepare_screen(layer.fitted_image)
                             active = layer
                         target = validate_corners(corners, width, height)
-                        pixels = _composite_prepared(pixels, premultiplied, alpha, target, opacity)
+                        pixels = _composite_prepared(pixels, screen, target, opacity)
                         break
                     process.stdin.write(pixels.tobytes())
                     if progress and frame_number % 12 == 0 and total_frames:

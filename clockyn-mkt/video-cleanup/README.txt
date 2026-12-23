@@ -78,10 +78,12 @@ it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
 matching images for a single clip, or all 13 for the complete ad.
 
 Click Detect screens & preview. Auto looks for one clearly outlined display
-with a dark bezel. It follows the display edges as the lighting changes and
-searches again after cuts. Use portrait captures for upright phones and
-landscape captures for laptops. If a cut happens a frame early, set the first
-image's stop and the next image's start to the cut time, then detect again.
+with a dark bezel. It uses the bezel's movement to reduce screenshot jitter
+without steadying the whole video. Stabilization restarts after a cut, a gap
+or a change of screenshot. Preview and export use the same stabilized corners.
+Use portrait captures for upright phones and landscape captures for laptops.
+If a cut happens a frame early, set the first image's stop and the next
+image's start to the cut time, then detect again.
 A gap is a run of frames where Studio could not identify the display.
 The warning shows their combined duration. The preview jumps to the first gap.
 Use Previous gap and Next gap above the timeline to inspect the others. Click
