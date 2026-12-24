@@ -213,7 +213,7 @@ def _refine_phone_top(gray: np.ndarray, points: np.ndarray) -> None:
     if lines is None:
         return
     sides = points[[3, 2]] - points[:2]
-    best_depth = -.08 * width
+    best_depth = 3.
     best = None
     for line in lines:
         b, a = line.reshape(2, 2) + np.float32([x, y])
@@ -228,10 +228,12 @@ def _refine_phone_top(gray: np.ndarray, points: np.ndarray) -> None:
         projected = points[:2] - sides * (depth / reach)[:, None]
         if np.max(np.linalg.norm(projected - [a, b], axis=1)) > .17 * width:
             continue
-        samples = np.linspace(a, b, 32)[:, None, :] + normal * np.float32([[-2], [2]])
+        # A shiny rim has another dark band before the glass; a toolbar stays lit.
+        offsets = np.r_[-2, 2:int(depth.min())].astype(np.float32)
+        samples = np.linspace(a, b, 32)[:, None, :] + normal * offsets[:, None]
         values = cv2.remap(gray, samples.astype(np.float32), None, cv2.INTER_LINEAR)
-        outside, inside = np.median(values, axis=0)
-        if outside < 75 and inside - outside > 16:
+        profile = np.median(values, axis=0)
+        if profile[0] < 75 and profile[1:].min() > max(profile[0] + 16, profile[1] - 15):
             best, best_depth = projected, depth.min()
     if best is not None and best.min() > 0 and (best < np.array(gray.shape[::-1]) - 1).all():
         points[:2] = best
@@ -255,14 +257,16 @@ def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) 
     lengths = np.linalg.norm(edges, axis=1)
     normals = np.column_stack((-edges[:, 1], edges[:, 0])) / lengths[:, None]
     radius = max(5, round(min(lengths) * (.04 if tracking else .095)))
-    offsets = np.arange(-radius, radius + 1, dtype=np.float32)
+    offsets = np.arange(-radius, radius + 4, dtype=np.float32)
     samples = points[:, None, :] + edges[:, None, :] * np.linspace(.09, .91, 40)[None, :, None]
     grid = samples[:, :, None, :] + normals[:, None, None, :] * offsets[None, None, :, None]
     values = cv2.remap(gray, grid.reshape(-1, len(offsets), 2).astype(np.float32), None,
                        cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-    contrast = (values[:, 3:] - values[:, :-3]).reshape(4, -1, len(offsets) - 3)
+    # Require the light side to continue into the display, not just a narrow metal highlight.
+    inside = np.minimum(values[:, 3:-3], values[:, 6:])
+    contrast = (inside - values[:, :-6]).reshape(4, -1, len(offsets) - 6)
     # Prefer the closest strong edge when refining an already located bezel.
-    distance = np.abs(offsets[:-3] + 1.5)
+    distance = np.abs(offsets[:-6] + 1.5)
     strongest = (contrast - distance * (3 if tracking else 0)).argmax(axis=2)
     outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
     strength = np.take_along_axis(contrast, strongest[:, :, None], axis=2)[:, :, 0]
@@ -310,6 +314,13 @@ def detect_screen(gray: np.ndarray, landscape: bool | None = False,
     masks = [cv2.bitwise_not(edges), local]
     masks.extend(cv2.threshold(gray, level, 255, cv2.THRESH_BINARY)[1]
                  for level in (55, 95, 145, 195))
+    # A hand can join a placeholder screen to the background in every brightness mask.
+    kernel = np.ones((5, 5), np.uint8)
+    gradient = cv2.morphologyEx(gray, cv2.MORPH_GRADIENT, kernel)
+    flat = cv2.morphologyEx(cv2.inRange(gradient, 0, 7), cv2.MORPH_OPEN,
+                            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    flat = cv2.dilate(flat, kernel)
+    masks.append(flat)
     for mask in masks:
         # A dark bezel can enclose the display completely against a bright background.
         contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
@@ -318,9 +329,15 @@ def detect_screen(gray: np.ndarray, landscape: bool | None = False,
             if not .018 * gray.size < area < .9 * gray.size:
                 continue
             hull = cv2.convexHull(contour)
-            if area < .78 * cv2.contourArea(hull):
+            if len(hull) < 4 or area < .78 * cv2.contourArea(hull):
                 continue
-            poly = cv2.approxPolyDP(hull, .026 * cv2.arcLength(hull, True), True)
+            if mask is flat:
+                # Intersect the visible sides across a hidden corner, then verify all four edges.
+                poly = cv2.approxPolyN(hull, 4).reshape(-1, 1, 2)
+                if area < .8 * cv2.contourArea(poly):
+                    continue
+            else:
+                poly = cv2.approxPolyDP(hull, .026 * cv2.arcLength(hull, True), True)
             if len(poly) != 4:
                 continue
             points = poly[:, 0].astype(np.float32)
@@ -402,7 +419,8 @@ def scan_screens(path: Path, progress: Callable[[float], None] | None = None) ->
 
 def _near_detection(points: np.ndarray, detected: np.ndarray) -> bool:
     shortest = np.linalg.norm(np.roll(detected, -1, axis=0) - detected, axis=1).min()
-    return bool(np.linalg.norm(points - detected, axis=1).max() <= min(12., .08 * shortest))
+    # A moving fingertip can pull optical flow several pixels off a stationary bezel.
+    return bool(np.linalg.norm(points - detected, axis=1).max() <= min(3., .04 * shortest))
 
 
 def _bezel_motion(previous_gray: np.ndarray, gray: np.ndarray,
@@ -636,17 +654,24 @@ def _prepare_screen(screen: Image.Image) -> np.ndarray:
 
 
 def _finger_mask(frame: np.ndarray, target: np.ndarray) -> np.ndarray:
-    """Keep skin-coloured regions that continue outside the glass, not isolated app icons."""
+    """Keep foreground that continues outside the glass, not isolated icons or tracking dots."""
     x, y, w, h = cv2.boundingRect(target)
     pad = max(5, round(min(w, h) * .06))
     left, top = max(0, x - pad), max(0, y - pad)
     patch = frame[top:y+h+pad, left:x+w+pad]
     glass = np.zeros(patch.shape[:2], np.uint8)
     cv2.fillConvexPoly(glass, np.rint(target - (left, top)).astype(np.int32), 1)
-    skin = cv2.inRange(cv2.cvtColor(patch, cv2.COLOR_RGB2YCrCb), (22, 134, 67), (250, 183, 129))
+    foreground = cv2.inRange(cv2.cvtColor(patch, cv2.COLOR_RGB2YCrCb), (22, 134, 67), (250, 183, 129))
+    # A light sleeve or glove can also cross a plain grey tracking screen.
+    step = max(1, min(w, h) // 24)
+    samples = patch[::step, ::step][glass[::step, ::step] != 0]
+    if samples.size:
+        shade = float(np.median(samples))
+        if 60 < shade < 205 and (np.abs(samples - shade).max(axis=1) < 14).mean() > .7:
+            foreground |= cv2.inRange(patch, (shade + 20,) * 3, (255,) * 3)
     kernel = np.ones((3, 3), np.uint8)
-    skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, kernel)
-    count, labels = cv2.connectedComponents(skin)
+    foreground = cv2.morphologyEx(foreground, cv2.MORPH_OPEN, kernel)
+    count, labels = cv2.connectedComponents(foreground)
     outside = np.bincount(labels[cv2.dilate(glass, kernel) == 0], minlength=count)
     inside = np.bincount(labels[glass != 0], minlength=count)
     keep = (outside >= pad) & (inside >= pad) & (inside < glass.sum() * .45)

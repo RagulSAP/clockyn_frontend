@@ -277,6 +277,38 @@ class ScreenReplaceTests(unittest.TestCase):
         cv2.rectangle(gray, (60, 30), (200, 72), 69, -1)
         np.testing.assert_allclose(detect_screen(gray), [(60, 30), (200, 30), (200, 330), (60, 330)], atol=2)
 
+    def test_reflective_rim_does_not_extend_the_top_of_the_glass(self) -> None:
+        gray = np.full((640, 440), 44, np.uint8)
+        cv2.rectangle(gray, (120, 65), (320, 556), 22, -1)
+        cv2.rectangle(gray, (128, 77), (312, 542), 121, -1)
+        previous = detect_screen(gray)
+        cv2.line(gray, (133, 65), (307, 65), 135, 3)
+        for prior in (None, previous):
+            np.testing.assert_allclose(detect_screen(gray, previous=prior),
+                                       [(128, 77), (312, 77), (312, 542), (128, 542)], atol=2)
+
+    def test_finds_tilted_glass_when_a_hand_hides_one_corner(self) -> None:
+        gray = np.full((640, 440), 169, np.uint8)
+        cv2.rectangle(gray, (120, 65), (320, 556), 22, -1)
+        cv2.rectangle(gray, (128, 77), (312, 542), 121, -1)
+        cv2.circle(gray, (300, 390), 30, 169, -1)
+        cv2.rectangle(gray, (275, 400), (439, 600), 169, -1)
+        rotation = cv2.getRotationMatrix2D((220, 320), -12, 1)
+        tilted = cv2.warpAffine(gray, rotation, (440, 640), borderValue=169)
+        glass = np.float32([(128, 77), (312, 77), (312, 542), (128, 542)])
+        np.testing.assert_allclose(detect_screen(tilted), cv2.transform(glass[None], rotation)[0], atol=2)
+
+    def test_foreground_protection_keeps_sleeve_but_not_isolated_marks_on_grey_glass(self) -> None:
+        frame = np.full((300, 200, 3), 20, np.uint8)
+        frame[30:270, 40:160] = 125
+        frame[210:, :77] = (165, 176, 190)
+        frame[80:100, 80:100] = (165, 176, 190)
+        corners = ((40, 30), (160, 30), (160, 270), (40, 270))
+        image = Image.new("RGB", (120, 240), "blue")
+        result = composite_frame(frame, image, corners, 1, ScreenEffects(protect_fingers=True))
+        np.testing.assert_array_equal(result[225, 60], frame[225, 60])
+        np.testing.assert_array_equal(result[90, 90], (0, 0, 255))
+
     def test_grey_display_inside_bezel_keeps_photo_proportions(self) -> None:
         gray = np.full((640, 360), 225, dtype=np.uint8)
         cv2.rectangle(gray, (76, 110), (285, 550), 10, -1)

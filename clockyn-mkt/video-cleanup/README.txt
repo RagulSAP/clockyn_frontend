@@ -126,10 +126,12 @@ For 01-09-12-video-hub.png, Studio suggests 9 to 12. For 02-05-08-working-staff.
 it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
 matching images for a single clip, or all 13 for the complete ad.
 
-Click Detect screens & preview. Auto looks for one clearly outlined display
-with a dark bezel. It uses the bezel's movement to reduce screenshot jitter
-without steadying the whole video. Stabilization restarts after a cut, a gap
-or a change of screenshot. Preview and export use the same stabilized corners.
+Click Detect screens & preview. Auto looks for one display with a dark bezel.
+For plain grey screens it can recover a corner hidden by a hand if enough of
+all four edges remain visible. It checks the inner glass rather than the
+shiny outer rim and limits how far motion tracking can shift the corners.
+Stabilization restarts after a cut, a gap or a change of screenshot. Preview
+and export use the same stabilized corners.
 Use portrait captures for upright phones and landscape captures for laptops.
 
 Studio trims each screenshot to the frames where it found the display.
@@ -165,10 +167,12 @@ export as the new source.
 
 Both modes keep proportions with dark padding where needed. Two optional
 local effects are off by default. Protect fingers keeps skin-coloured regions
-crossing the edge of the glass in front of the replacement. This is a colour
-and shape estimate, not a hand model. Lighting, gloves, similar background
-colours or a finger entirely inside the display can fool it. Cinematic light
-uses broad brightness changes on the original glass to shade the replacement.
+crossing the edge of the glass in front of the replacement. On plain grey
+screens it can also preserve a light sleeve or glove crossing the edge.
+This is a colour and shape estimate, not a hand model. Lighting, similar
+background colours or a finger entirely inside the display can fool it.
+Cinematic light uses broad brightness changes on the original glass to
+shade the replacement.
 Toggle either effect and preview before export; no retracking is required.
 Opening a new MP4 clears the Phone setup. Save the project first.
 
