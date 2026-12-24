@@ -1,0 +1,59 @@
+# Files EAS Build must NOT upload. EAS reads this file INSTEAD OF .gitignore, so everything from .gitignore is repeated first.
+# Only what the iOS / Android build needs is uploaded: src, assets, plugins, targets, app.config.ts, eas.json, package*.json,
+# google-services.json and GoogleService-Info.plist (these must NOT be listed here).
+
+# ---- same as .gitignore ----
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+expo-env.d.ts
+e2e/.artifacts/
+e2e/.artifacts-*/
+test-results/
+playwright-report/
+*.pem
+.metro-health-check*
+.claude/settings.local.json
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+kb-dist/
+
+# ---- not needed to build the app (this is what made the upload ~590 MB) ----
+.git/
+.github/
+.claude/
+/clockyn-mkt/
+/ClockynConsole/
+/e2e/
+/docs/
+/Screenshots/
+/publish_store_hub/
+/logo-files/
+/test-results/
+.venv/
+venv/
+*.zip
+*.xlsx
+*.mp4
+*.mov
+*.psd
+/*.html
+/video-list*.txt
+/errors.txt
