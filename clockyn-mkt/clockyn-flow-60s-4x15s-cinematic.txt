@@ -162,17 +162,18 @@ Clip   Local time   Screen image                         Insert inside display o
 04     00-03        04-00-03-salary-export.png            Salary export
 04     03-06        04-03-06-payslip-net-pay.png          Employee net pay
 
-1. Check the actual cuts and dialogue. Use the first and last clear frame
-   of each device shot, not a timer that crosses a cut. Leave all unlisted
-   footage untouched, including the final spoken download invitation.
-2. In Phone > Auto, open the MP4 and click Add screen images. For a 15s
+1. Check the actual cuts and dialogue. Keep each screenshot within its
+   intended shot. Leave all unlisted footage untouched, including the final
+   spoken download invitation.
+2. In Phone > Auto, open the MP4 and click Add image / MP4. For a 15s
    clip, select only its numbered PNGs. For a merged 60s ad, select all 13.
    Studio suggests local or merged times from the filenames. Edit as needed.
 3. Stop is exclusive. For clip 01 use 9 to 12 for Video Hub, then 12 to 15
    for Add Staff. Click Detect screens & preview. No corner clicks needed.
-4. Scrub the start, middle and end of each shot. Use Previous gap and Next gap
-   above the timeline to inspect unchanged frames. Adjust times and detect again
-   if needed. Fingers crossing the glass are not automatically restored.
+4. Studio trims each screenshot and splits it into rows around gaps, leaving
+   the original footage in those gaps. Scrub the start, middle and end of
+   each shot. Review any screenshot where no display was found at all.
+   Fingers crossing the glass are not automatically restored.
    Export all detected screens together. Keep originals. For a difficult shot,
    open the export in Phone > Manual and mark the inner glass for that shot.
 5. If working by clip, merge 01, 02, 03, 04 with Straight cut. Verify 60s,

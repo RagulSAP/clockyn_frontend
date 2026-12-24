@@ -4,7 +4,7 @@ import math
 import re
 import subprocess
 import tempfile
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from concurrent.futures import CancelledError
 from contextlib import closing
 from dataclasses import dataclass
@@ -65,18 +65,26 @@ class ScreenTrack:
         corners = self.quads[frame - self.start_frame]
         return None if corners is None else np.asarray(corners, dtype=np.float32)
 
-    def missing_ranges(self) -> list[tuple[float, float]]:
-        gaps = []
+    def _frame_ranges(self, *, missing: bool) -> Iterator[tuple[int, int]]:
         start = None
         for frame, corners in enumerate(self.quads, self.start_frame):
-            if corners is None and start is None:
-                start = frame
-            elif corners is not None and start is not None:
-                gaps.append((float(start / self.fps), float(frame / self.fps)))
+            if (corners is None) == missing:
+                if start is None:
+                    start = frame
+            elif start is not None:
+                yield start, frame
                 start = None
         if start is not None:
-            gaps.append((float(start / self.fps), float((self.end_frame + 1) / self.fps)))
-        return gaps
+            yield start, self.end_frame + 1
+
+    def missing_ranges(self) -> list[tuple[float, float]]:
+        return [(float(first / self.fps), float(stop / self.fps))
+                for first, stop in self._frame_ranges(missing=True)]
+
+    def detected_runs(self) -> Iterator["ScreenTrack"]:
+        for first, stop in self._frame_ranges(missing=False):
+            quads = self.quads[first - self.start_frame:stop - self.start_frame]
+            yield ScreenTrack(first, stop - 1, self.fps, quads)
 
 
 @dataclass(frozen=True)

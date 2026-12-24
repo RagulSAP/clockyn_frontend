@@ -117,9 +117,10 @@ Open the MP4 and select Phone > Auto. Choose one of two ways to add media:
 * Add image / MP4 lets you add one or more files directly. Use clean still
   PNG, JPEG or WebP screenshots or MP4 recordings, not decorated cards.
 
-Enter start (left) and stop (right) in seconds for each row. The stop is
-exclusive: 9 to 12 and 12 to 15 meet exactly, and 15 is valid on a 15s clip.
-Times must not overlap. You can change suggested times before detection.
+Set the range to search for each screenshot using start (left) and stop
+(right) in seconds. The stop is exclusive: 9 to 12 and 12 to 15 meet exactly,
+and 15 is valid on a 15s clip. Times must not overlap. You can change
+suggested times before detection.
 
 For 01-09-12-video-hub.png, Studio suggests 9 to 12. For 02-05-08-working-staff.png
 it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
@@ -130,15 +131,24 @@ with a dark bezel. It uses the bezel's movement to reduce screenshot jitter
 without steadying the whole video. Stabilization restarts after a cut, a gap
 or a change of screenshot. Preview and export use the same stabilized corners.
 Use portrait captures for upright phones and landscape captures for laptops.
-If a cut happens a frame early, set the first image's stop and the next
-image's start to the cut time, then detect again.
-A gap is a run of frames where Studio could not identify the display.
-The warning shows their combined duration. The preview jumps to the first gap.
-Use Previous gap and Next gap above the timeline to inspect the others. Click
-the gap number and times to return to its start after scrubbing. Gap frames
-keep the original footage. Check the fit, especially at cuts. Editing times
-or adding/removing media requires running detection again. Export screen
-replacement renders all detected ranges in one new MP4 with the source audio.
+
+Studio trims each screenshot to the frames where it found the display.
+If the display disappears and returns, Studio splits the screenshot into
+separate editable rows. For example, a 9 to 12 row with detections only
+from 9.25 to 10 and 10.5 to 11.75 becomes those two rows. The other frames
+keep the original footage. Preview, export and Save project use the new
+times immediately. Studio never extends a row into another shot.
+
+If Studio cannot locate a display anywhere in a screenshot's range, it
+keeps the row for review. MP4 rows also keep their times so playback stays
+in sync. Only gaps in these rows trigger a warning. The preview jumps to
+the first gap. Use Previous gap and Next gap above the timeline to inspect
+the others. Click the gap time to return to its start after scrubbing.
+
+Check the fit, especially at cuts between two visible displays. Studio
+cannot tell which screenshot belongs on which display. If you change the
+times or add/remove media, detect again. Export screen replacement renders
+all detected ranges in one new MP4 with the source audio.
 
 An MP4 inside the display starts at the beginning of its assigned range and
 plays at its own speed. Longer recordings stop at the end of the range.

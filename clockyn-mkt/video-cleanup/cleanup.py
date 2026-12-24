@@ -463,6 +463,11 @@ def poster() -> ctk.CTkImage:
     return ctk.CTkImage(image, size=(150, 96))
 
 
+def screen_seconds(t: float) -> str:
+    # Round down so exclusive stops never spill into the next shot.
+    return f"{math.floor(t * 1_000_000) / 1_000_000:.6f}".rstrip("0").rstrip(".")
+
+
 @dataclass
 class PhoneRow:
     path: Path
@@ -842,11 +847,7 @@ class Editor:
 
     @staticmethod
     def shot_times(shot: DeviceShot) -> tuple[str, str]:
-        # Round down so exclusive stops never spill into the next shot.
-        def seconds(t: float) -> str:
-            return f"{math.floor(t * 1_000_000) / 1_000_000:.6f}".rstrip("0").rstrip(".")
-
-        return seconds(shot.start), seconds(shot.stop)
+        return screen_seconds(shot.start), screen_seconds(shot.stop)
 
     def assign_shot(self, shot: DeviceShot, path: Path) -> bool:
         try:
@@ -877,7 +878,7 @@ class Editor:
         self.sync_controls()
         if had_preview:
             self.redraw()
-        self.status.set("Check the start and stop times, then detect screens." if self.phone_rows
+        self.status.set("Set rough times. Detection trims and splits screenshots around gaps." if self.phone_rows
                         else "Scan shots or add images or recordings for automatic detection.")
 
     def start_auto_tracking(self) -> None:
@@ -897,6 +898,37 @@ class Editor:
         self.begin_tracking()
         self.phone_track_task = self.worker.submit(auto_track_screens, self.clip.path, cues, self.report_progress)
         self.root.after(100, self.finish_phone_tracking, self.phone_track_task)
+
+    def apply_auto_timings(self, layers: list[ScreenLayer]) -> int:
+        # Tracks are chronological, but the same image can appear in several rows in any order.
+        rows = [(row.path, row.start.get(), row.end.get()) for row in self.phone_rows]
+        order = sorted(range(len(rows)), key=lambda i: float(rows[i][1]))
+        changes: dict[int, list[tuple[Path, str, str]]] = {}
+        timed_layers = []
+        for index, layer in zip(order, layers, strict=True):
+            path, start, end = rows[index]
+            track = layer.track
+            # Keep the playback origin of recordings and retain undetected images for review.
+            if path.suffix.lower() == ".mp4" or all(track.quads) or not any(track.quads):
+                timed_layers.append(layer)
+                continue
+            changes[index] = []
+            for run in track.detected_runs():
+                first, stop = start, end
+                if run.start_frame > track.start_frame:
+                    first = screen_seconds(float(run.start_frame / run.fps))
+                if run.end_frame < track.end_frame:
+                    stop = screen_seconds(float((run.end_frame + 1) / run.fps))
+                changes[index].append((path, first, stop))
+                timed_layers.append(ScreenLayer(layer.image, run, path))
+        if changes:
+            self.clear_phone_rows()
+            for index, row in enumerate(rows):
+                for values in changes.get(index, [row]):
+                    self.add_phone_row(*values)
+        self.auto_layers = timed_layers
+        self.phone_gaps = [gap for layer in timed_layers for gap in layer.track.missing_ranges()]
+        return len(changes)
 
     def sync_gap_controls(self) -> None:
         if not (self.phone_mode and self.phone_auto and self.phone_gaps):
@@ -996,6 +1028,7 @@ class Editor:
         self.phone_track_task = None
         self.tracking_phone = False
         self.progress_bar.place_forget()
+        adjusted = 0
         if error := task.exception():
             messagebox.showerror("Screen tracking failed", str(error))
         else:
@@ -1004,13 +1037,13 @@ class Editor:
                 assert self.phone_screen is not None
                 self.manual_layer = ScreenLayer(self.phone_screen, result, self.phone_screen_path)
             else:
-                self.auto_layers = result
-                self.phone_gaps = [gap for layer in result for gap in layer.track.missing_ranges()]
+                adjusted = self.apply_auto_timings(result)
         self.sync_controls()
         if error:
             self.redraw()
             self.status.set(f"Screen tracking failed: {error}")
             return
+        notice = f"Auto-timed {adjusted} screenshot{'s' if adjusted != 1 else ''}." if adjusted else ""
         if self.phone_auto and self.phone_gaps:
             self.review_phone_gap()
             count = len(self.phone_gaps)
@@ -1019,14 +1052,17 @@ class Editor:
                           "Click the gap time above the timeline to return here after scrubbing.")
             messagebox.showwarning(
                 "Review screen detection",
+                (notice + "\n\n" if notice else "") +
                 f"Studio couldn't identify a clear display in {count} {'gap' if count == 1 else 'gaps'} "
                 f"({total:.3f} seconds total). These frames keep the original video.\n\n"
-                f"The preview is at the first gap. {navigation} "
-                "Adjust the screen times or try Manual if the display is visible.",
+                "MP4s and screenshots with no detected display keep their original times.\n\n"
+                f"The preview is at the first gap. {navigation} Try Manual if the display is visible.",
                 parent=self.root)
         else:
             track = self.phone_layers[0].track
             self.show_clip(float(track.start_frame / track.fps))
+            if notice:
+                self.summary.configure(text=notice)
 
     def clear_phone_screen(self) -> None:
         if self.saving or self.tracking_phone:

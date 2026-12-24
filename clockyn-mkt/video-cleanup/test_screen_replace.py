@@ -15,6 +15,7 @@ from cleanup import Clip, MergeClip, export_phone_screens, run_ffmpeg
 from screen_replace import (DeviceShot, ScreenCue, ScreenEffects, ScreenLayer, ScreenRenderer, ScreenTrack,
                             auto_track_screens, composite_frame, detect_screen, scan_screens,
                             suggested_times, track_screen, validate_corners)
+from studio_project import save_project
 from test_cleanup import make_editor
 
 
@@ -101,25 +102,76 @@ class ScreenReplaceTests(unittest.TestCase):
         self.assertGreater(light[60, 75, 2], 170)
         np.testing.assert_array_equal(light[:, :50], pixels[:, :50])
 
-    def test_gap_review_jumps_both_ways_and_stops_at_endpoints(self) -> None:
+    def test_auto_times_screenshots_around_gaps_and_restores_the_corrected_rows(self) -> None:
+        editor = make_editor(self)
+        with tempfile.TemporaryDirectory() as directory, patch.object(editor, "redraw"):
+            folder = Path(directory)
+            source, project, output = folder / "phone.mp4", folder / "ad.clockyn", folder / "out.mp4"
+            red, green = folder / "first.png", folder / "second.png"
+            Image.new("RGB", (90, 180), "red").save(red)
+            Image.new("RGB", (90, 180), "lime").save(green)
+            run_ffmpeg(["-f", "lavfi", "-i", "color=black:s=320x240:r=24:d=1,"
+                        "drawbox=x=30:y=30:w=90:h=180:c=gray:t=fill:"
+                        "enable='between(n,2,6)+between(n,8,10)+between(n,12,20)'",
+                        "-c:v", "libx264", str(source)])
+            editor.clip = MergeClip.open(source)
+            editor.tool.set("Phone")
+            editor.change_tool("Phone")
+            editor.add_phone_row(green, "0.5", "1")
+            editor.add_phone_row(red, "0", "0.5")
+            with patch("cleanup.messagebox.showwarning") as warning:
+                editor.start_auto_tracking()
+                task = editor.phone_track_task
+                assert task is not None
+                task.result(timeout=30)
+                editor.finish_phone_tracking(task)
+                warning.assert_not_called()
+            self.assertFalse(editor.phone_gaps)
+            self.assertAlmostEqual(editor.time.get(), 2 / 24)
+            self.assertEqual([(r.path, r.start.get(), r.end.get()) for r in editor.phone_rows],
+                             [(green, "0.5", "0.875"), (red, "0.083333", "0.291666"),
+                              (red, "0.333333", "0.458333")])
+            save_project(editor, project)
+            editor.restore_project(project)
+            self.assertEqual([(layer.track.start_frame, layer.track.end_frame) for layer in editor.auto_layers],
+                             [(2, 6), (8, 10), (12, 20)])
+            self.assertFalse(editor.phone_gaps)
+            export_phone_screens(editor.clip, output, editor.auto_layers, 1)
+            with av.open(str(output)) as video:
+                colors = [f.to_ndarray(format="rgb24")[120, 75] for f in video.decode(video=0)]
+            expected = np.zeros((24, 3))
+            expected[2:7, 0] = expected[8:11, 0] = expected[12:21, 1] = 255
+            np.testing.assert_allclose(colors, expected, atol=8)
+
+    def test_gap_review_keeps_recording_start_and_unmatched_screenshot(self) -> None:
         editor = make_editor(self)
         editor.tool.set("Phone")
         editor.change_tool("Phone")
         editor.clip = Clip(Path("preview.mp4"), 320, 240, 15, 24)
+        recording, screenshot = Path("recording.mp4"), Path("missing.png")
+        editor.add_phone_row(recording, "9", "9.125")
+        editor.add_phone_row(screenshot, "9.125", "10")
         quad = ((50., 20.), (150., 20.), (150., 220.), (50., 220.))
-        track = ScreenTrack(216, 220, Fraction(24), (quad, None, quad, None, None))
+        track = ScreenTrack(216, 218, Fraction(24), (None, quad, quad))
+        missing = ScreenTrack(219, 239, Fraction(24), (None,) * 21)
+        image = Image.new("RGB", (100, 200))
         task: Future[list[ScreenLayer]] = Future()
-        task.set_result([ScreenLayer(Image.new("RGB", (100, 200)), track)])
+        task.set_result([ScreenLayer(image, track, recording), ScreenLayer(image, missing, screenshot)])
         editor.phone_track_task = task
-        with patch.object(editor, "redraw"), patch("cleanup.messagebox.showwarning"):
+        with patch.object(editor, "redraw"), patch("cleanup.messagebox.showwarning") as warning:
             editor.finish_phone_tracking(task)
-            self.assertAlmostEqual(editor.time.get(), 217 / 24)
+            warning.assert_called_once()
+            self.assertEqual([layer.track for layer in editor.auto_layers], [track, missing])
+            self.assertEqual([(r.start.get(), r.end.get()) for r in editor.phone_rows],
+                             [("9", "9.125"), ("9.125", "10")])
+            self.assertEqual(editor.phone_gaps, [(9, 217 / 24), (219 / 24, 10)])
+            self.assertAlmostEqual(editor.time.get(), 9)
             self.assertEqual(editor.phone_prev_gap.cget("state"), "disabled")
             editor.phone_next_gap.invoke()
             self.assertAlmostEqual(editor.time.get(), 219 / 24)
             self.assertEqual(editor.phone_next_gap.cget("state"), "disabled")
             editor.phone_prev_gap.invoke()
-            self.assertAlmostEqual(editor.time.get(), 217 / 24)
+            self.assertAlmostEqual(editor.time.get(), 9)
             editor.invalidate_auto()
             self.assertFalse(editor.phone_gap_bar.winfo_manager())
 
