@@ -1,36 +1,5 @@
-F:\Tech\clockyn_frontend>build-app.bat android prod
 
-== Build android / production
-
-== Checking npm dependencies
-All package.json dependencies are installed.
-
-== Checking lockfile against EAS npm
-Error: package-lock.json is not compatible with npm 10.8.2, which EAS uses to install dependencies.
-npm error code EUSAGE
-npm error
-npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
-npm error
-npm error Missing: typescript@5.9.3 from lock file
-npm error
-npm error Clean install a project
-npm error
-npm error Usage:
-npm error npm ci
-npm error
-npm error Options:
-npm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]
-npm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]
-npm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]
-npm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]
-npm error [--no-bin-links] [--no-fund] [--dry-run]
-npm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]
-npm error [-ws|--workspaces] [--include-workspace-root] [--install-links]
-npm error
-npm error aliases: clean-install, ic, install-clean, isntall-clean
-npm error
-npm error Run "npm help ci" for more info
-npm error A complete log of this run can be found in: C:\Users\ragul\AppData\Local\npm-cache\_logs\2026-12-24T10_50_40_689Z-debug-0.log
-Regenerate the lockfile with "npx --yes npm@10.8.2 install --package-lock-only --include=dev", then retry.
-
-F:\Tech\clockyn_frontend>
+Compressing project files and uploading to EAS Build. Learn more: https://expo.fyi/eas-build-archive
+✔ Compressed project files 55s (588 MB)
+Your project archive is 588 MB. You can reduce its size and the time it takes to upload by excluding files that are unnecessary for the build process in .easignore file. Learn more: https://expo.fyi/eas-build-archive
+/ Uploading to EAS Build (429 MB / 588 MB)
