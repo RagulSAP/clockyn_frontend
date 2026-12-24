@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clockyn - App versions</title>
+  <meta name="color-scheme" content="light dark" />
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    .i { width: 16px; height: 16px; flex-shrink: 0; display: block; }
+    .hamburger-btn .i { width: 18px; height: 18px; }
+    .filter-select { height: 40px; min-height: 0; width: auto; max-width: 220px; border-radius: var(--radius-md); padding: 0 14px; font-size: 14px; font-weight: 500; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* ── layout ── */
+    .card { margin-bottom: 16px; }
+    .card-body { padding: 16px 20px 20px; }
+    .card-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .av-note { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--text-secondary); background: var(--info-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin: 0 0 16px; }
+    .av-note .i { margin-top: 2px; color: var(--info); }
+
+    /* ── current version cards ── */
+    .cur-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .cur-grid .card { margin-bottom: 0; }
+    .cur-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .cur-plat { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+    .cur-ver { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .cur-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0 0; font-size: 13px; }
+    .cur-facts dt { color: var(--text-muted); }
+    .cur-facts dd { margin: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+    .cur-msg { margin-top: 12px; padding: 10px 12px; background: var(--surface-muted); border-radius: var(--radius-md); font-size: 13px; line-height: 1.5; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cur-by { margin-top: 12px; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+    .cur-actions { margin-top: 14px; }
+
+    /* ── store settings note ── */
+    .store-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+    .store-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--text-secondary); }
+    .store-list .lbl { font-weight: 700; color: var(--text); min-width: 120px; }
+    .store-list .url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
+    .store-list .warn { color: var(--warning); font-weight: 600; }
+    .app-id { margin: 10px 0 0; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+    .app-id b { color: var(--text); font-weight: 700; }
+
+    /* ── add form ── */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid .form-group > input[type="text"], .form-grid .form-group > textarea { width: 100%; }
+    .form-grid textarea { min-height: 84px; resize: vertical; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+    .check-row label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text); margin: 0; cursor: pointer; }
+    .check-row label.small { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+    .counter { font-size: 12px; color: var(--text-muted); text-align: right; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .counter.over { color: var(--danger); font-weight: 700; }
+    .form-error { font-size: 13px; color: var(--danger); padding: 8px 12px; background: var(--danger-soft); border-radius: var(--radius-sm); margin-bottom: 12px; overflow-wrap: anywhere; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .readonly-note { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* ── history ── */
+    .table-wrap { overflow-x: auto; }
+    .rtable td.when { white-space: nowrap; }
+    .rtable td.ver { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rtable td.msg { max-width: 280px; overflow-wrap: anywhere; }
+    .rtable td.who { overflow-wrap: anywhere; min-width: 120px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+    .toolbar label { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+    .tag-plat { display: inline-block; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 700; background: var(--surface-muted); color: var(--text-secondary); }
+    .tag-plat.android { background: var(--success-soft); color: var(--success); }
+    .tag-plat.ios { background: var(--info-soft); color: var(--info); }
+    .muted { color: var(--text-muted); font-style: italic; }
+    .empty { padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 13.5px; }
+    .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+    .sk-row td { padding: 14px 16px; }
+
+    /* ── modals ── */
+    .modal-sub { font-size: 14px; color: var(--text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
+    .confirm-list { margin: 10px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+    .confirm-list li { margin-bottom: 6px; }
+    .modal-body .form-group:last-child { margin-bottom: 0; }
+
+    @media (max-width: 860px) {
+      .cur-grid { grid-template-columns: minmax(0, 1fr); }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .page-header-actions { width: 100%; }
+      .page-header-actions .export-wrap { width: 100%; }
+      .page-header-actions .export-wrap > .btn { width: 100%; justify-content: center; }
+      .toolbar .filter-select { flex: 1 1 100%; max-width: none; }
+      .card-body { padding: 14px 14px 16px; }
+      .cur-ver { font-size: 30px; }
+      .form-actions .btn { flex: 1 1 100%; justify-content: center; }
+      .store-list .lbl { min-width: 0; flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar" id="app-sidebar" data-active="app_versions"></aside>
+  <script src="../js/layout.js"></script>
+
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+  <div id="toast" role="status" aria-live="polite" style="position:fixed;bottom:32px;right:32px;background:#16a34a;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;z-index:9999;opacity:0;transform:translateY(20px);transition:opacity .25s,transform .25s;pointer-events:none;max-width:calc(100vw - 48px);"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger-btn" onclick="toggleSidebar()" title="Menu" aria-label="Open menu">
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+      </button>
+      <span class="topbar-title">App versions</span>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="refresh-btn" onclick="load()" title="Refresh" aria-label="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        </button>
+        <div class="topbar-user-pill">
+          <div class="avatar" id="topbar-avatar" style="cursor:pointer;">SA</div>
+          <div class="topbar-user-info">
+            <div class="topbar-user-name" id="topbar-user-name">Super Admin</div>
+            <div class="topbar-user-role" id="topbar-user-role">Super Admin</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <div class="page-header">
+        <div>
+          <h1>App versions</h1>
+          <p>Record each release of the app so users are told when an update is available</p>
+        </div>
+        <div class="page-header-actions">
+          <div class="export-wrap">
+            <button type="button" class="btn btn-ghost" id="export-btn" onclick="toggleExportMenu('av-export-menu')" aria-haspopup="true">
+              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+              Export
+              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="export-menu" id="av-export-menu">
+              <button type="button" onclick="doExportExcel()">Export Excel</button>
+              <button type="button" onclick="doExportPDF()">Export PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="av-note" id="av-intro">
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>Add a version here only after the new build is live in the store. Users on an older version then see an update message in the app. The version must be the same number the app reports.</span>
+      </p>
+
+      <div id="banner"></div>
+
+      <div class="cur-grid" id="cur-grid" aria-live="polite">
+        <div class="card cur-card" id="cur-android" data-platform="android"></div>
+        <div class="card cur-card" id="cur-ios" data-platform="ios"></div>
+      </div>
+
+      <div class="card" id="store-card">
+        <div class="card-header"><div><h3>Store links and app id</h3><div class="card-sub">Where the Update now button goes</div></div></div>
+        <div class="card-body">
+          <p class="readonly-note" id="store-note">Store links and the app id are server settings (APP_ID, ANDROID_STORE_URL and IOS_STORE_URL). The Console does not edit them.</p>
+          <ul class="store-list" id="store-list"></ul>
+          <p class="app-id" id="app-id"></p>
+        </div>
+      </div>
+
+      <div class="card" id="add-card">
+        <div class="card-header"><div><h3>Add version</h3><div class="card-sub">The new version becomes the current one and the old one moves to the history</div></div></div>
+        <div class="card-body" id="add-section"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h3>History</h3><div class="card-sub">Every version you have recorded, newest first</div></div></div>
+        <div class="toolbar">
+          <label for="f-platform">Platform</label>
+          <select class="filter-select" id="f-platform" aria-label="Platform" onchange="renderHistory()">
+            <option value="">All platforms</option>
+            <option value="android">Android</option>
+            <option value="ios">iPhone</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="rtable" id="hist-table">
+            <thead><tr><th>Version</th><th>Platform</th><th>Status</th><th>Minimum</th><th>Forced</th><th>Message</th><th>Added by</th><th>Date (India time)</th></tr></thead>
+            <tbody id="hist-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Edit current version -->
+  <div id="edit-modal" class="modal-overlay" onclick="closeOnOverlay(event,'edit-modal')">
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <div class="modal-header">
+        <h2 id="edit-title">Edit current version</h2>
+        <button type="button" class="modal-close" onclick="closeModal('edit-modal')" aria-label="Close"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div id="edit-error" class="form-error" role="alert" style="display:none;"></div>
+        <div class="form-group">
+          <label for="e-min">Minimum supported version</label>
+          <input type="text" id="e-min" autocomplete="off" placeholder="e.g. 1.0.0" />
+        </div>
+        <div class="form-group">
+          <div class="check-row"><label><input type="checkbox" id="e-force" /> Force update</label></div>
+        </div>
+        <div class="form-group">
+          <label for="e-message">Message (optional)</label>
+          <textarea id="e-message" rows="3" placeholder="Shown to users with the update message"></textarea>
+          <div class="counter" id="e-count">0 / 500</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('edit-modal')">Cancel</button>
+        <button type="button" class="btn btn-primary" id="edit-save" onclick="submitEdit()">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation -->
+  <div id="confirm-modal" class="modal-overlay" onclick="closeOnOverlay(event,'confirm-modal')">
+    <div class="modal-box modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+      <div class="modal-header">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <button type="button" class="modal-close" id="confirm-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" id="confirm-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/operator-session.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/export.js"></script>
+  <script>
+    var adminEmail = localStorage.getItem('admin_email') || '';
+    var IS_SUPER = localStorage.getItem('clockyn_admin_role') === '1';
+    var DATA = null;          /* last answer of GET /app-versions */
+    var loadSeq = 0;
+    var editing = null;       /* the current row open in the edit modal */
+    var MESSAGE_MAX = 500;
+    var PLAT_LABEL = { android: 'Android', ios: 'iPhone' };
+    var DASH = '\u2013';
+
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function $(id) { return document.getElementById(id); }
+    function empty(title, text) { return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text || '') + '</div>'; }
+    function skeletonRows(cols, rows) {
+      var out = '';
+      for (var r = 0; r < rows; r++) out += '<tr class="sk-row"><td colspan="' + cols + '"><div class="skeleton skeleton-line"></div></td></tr>';
+      return out;
+    }
+    function showToast(msg, ok) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.style.background = ok === false ? '#dc2626' : '#16a34a';
+      t.style.opacity = '1';
+      t.style.transform = 'translateY(0)';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(function () { t.style.opacity = '0'; t.style.transform = 'translateY(20px)'; }, 3200);
+    }
+
+    /* ───────── versions ───────── */
+    function parseVer(v) {
+      if (typeof v !== 'string' || !/^\d+(\.\d+)*$/.test(v.trim())) return null;
+      return v.trim().split('.').map(function (p) { return parseInt(p, 10); });
+    }
+    function cmpVer(a, b) {
+      var n = Math.max(a.length, b.length);
+      for (var i = 0; i < n; i++) {
+        var x = a[i] || 0, y = b[i] || 0;
+        if (x !== y) return x < y ? -1 : 1;
+      }
+      return 0;
+    }
+
+    /* "24 Dec 2026 14:30" in India time */
+    function fmtDate(iso) {
+      if (!iso) return DASH;
+      var s = String(iso);
+      if (!/(Z|[+-]\d\d:?\d\d)$/i.test(s)) s += 'Z';
+      var d = new Date(s);
+      if (isNaN(d.getTime())) return String(iso);
+      var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+      var p = {};
+      parts.forEach(function (x) { p[x.type] = x.value; });
+      return p.day + ' ' + p.month + ' ' + p.year + ' ' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute;
+    }
+
+    async function call(method, path, body) {
+      var opts = { method: method, headers: { 'Content-Type': 'application/json', 'x-admin-id': adminEmail }, cache: 'no-store' };
+      if (body !== undefined) opts.body = JSON.stringify(body);
+      var res = await fetch(API_BASE + path, opts);
+      var data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok) {
+        var detail = data && data.detail;
+        var msg = typeof detail === 'string' && detail ? detail
+          : Array.isArray(detail) && detail[0] && detail[0].msg ? 'Please check the values: ' + detail[0].msg
+          : 'Request failed (' + res.status + ')';
+        var err = new Error(msg); err.status = res.status; throw err;
+      }
+      return data;
+    }
+
+    /* ───────── load ───────── */
+    function showLoading() {
+      var sk = '<div class="card-body"><div class="skeleton skeleton-line" style="width:35%"></div><div class="skeleton skeleton-line" style="height:34px;width:45%;margin-top:10px"></div><div class="skeleton skeleton-line" style="width:70%;margin-top:12px"></div></div>';
+      $('cur-android').innerHTML = sk; $('cur-ios').innerHTML = sk;
+      $('hist-body').innerHTML = skeletonRows(8, 4);
+      $('store-list').innerHTML = '<li><div class="skeleton skeleton-line" style="width:60%"></div></li>';
+      $('app-id').textContent = '';
+    }
+
+    async function load() {
+      var seq = ++loadSeq;
+      $('banner').innerHTML = '';
+      showLoading();
+      var data;
+      try { data = await call('GET', '/app-versions'); } catch (e) {
+        if (seq !== loadSeq) return;
+        DATA = null;
+        $('cur-android').innerHTML = '<div class="card-body">' + empty('No version to show') + '</div>';
+        $('cur-ios').innerHTML = '<div class="card-body">' + empty('No version to show') + '</div>';
+        $('store-list').innerHTML = '';
+        $('hist-body').innerHTML = '<tr><td colspan="8">' + empty('No history to show') + '</td></tr>';
+        $('banner').innerHTML = '<div class="card">' + empty('Could not load the app versions', e.message) +
+          '<div style="text-align:center;padding-bottom:20px"><button type="button" class="btn btn-ghost" id="retry-btn" onclick="load()">Try again</button></div></div>';
+        return;
+      }
+      if (seq !== loadSeq) return;
+      DATA = data || {};
+      renderAll();
+    }
+
+    function renderAll() { renderCurrent(); renderStore(); renderHistory(); renderAddSection(); }
+
+    function curRow(p) { return DATA && DATA.current ? DATA.current[p] || null : null; }
+
+    /* ───────── current cards ───────── */
+    function renderCurrent() {
+      ['android', 'ios'].forEach(function (p) {
+        var r = curRow(p), box = $('cur-' + p), label = PLAT_LABEL[p];
+        if (!r) {
+          box.innerHTML = '<div class="card-body"><div class="cur-head"><span class="cur-plat">' + label + '</span></div>' + empty('No version recorded', 'Add the first version below.') + '</div>';
+          return;
+        }
+        var who = r.created_by ? 'Set by ' + esc(r.created_by) + ' on ' + esc(fmtDate(r.updated_at)) : 'Set on ' + esc(fmtDate(r.updated_at));
+        box.innerHTML = '<div class="card-body">' +
+          '<div class="cur-head"><span class="cur-plat">' + label + '</span><span class="badge badge-green badge-dot">Current</span>' +
+          (r.force_update ? '<span class="badge badge-orange">Forced update</span>' : '') + '</div>' +
+          '<div class="cur-ver num" data-field="version">' + esc(r.latest_version) + '</div>' +
+          '<dl class="cur-facts"><dt>Minimum supported</dt><dd data-field="min">' + esc(r.min_supported) + '</dd></dl>' +
+          (r.message ? '<div class="cur-msg" data-field="message">' + esc(r.message) + '</div>' : '') +
+          '<div class="cur-by" data-field="by">' + who + '</div>' +
+          (IS_SUPER ? '<div class="cur-actions"><button type="button" class="btn btn-ghost btn-sm" data-edit="' + p + '">Edit current</button></div>' : '') +
+          '</div>';
+      });
+    }
+
+    /* ───────── store links and app id (server settings, read only) ───────── */
+    function shortUrl(u) { u = String(u); return u.length > 60 ? u.slice(0, 57) + '...' : u; }
+    function renderStore() {
+      var urls = (DATA && DATA.store_urls) || {};
+      $('store-list').innerHTML = ['android', 'ios'].map(function (p) {
+        var u = urls[p];
+        return '<li id="store-' + p + '"><span class="lbl">' + PLAT_LABEL[p] + ' store link</span>' +
+          (u ? '<span class="url" title="' + esc(u) + '">' + esc(shortUrl(u)) + '</span>'
+             : '<span class="warn">Not set: the Update now button will do nothing</span>') + '</li>';
+      }).join('');
+      var appId = DATA && DATA.app_id;
+      $('app-id').innerHTML = appId ? 'App id: <b>' + esc(appId) + '</b>' : '';
+    }
+
+    /* ───────── history ───────── */
+    function historyRows() {
+      var rows = (DATA && DATA.history) || [], f = $('f-platform').value;
+      return rows.filter(function (r) { return !f || r.platform === f; });
+    }
+    function trunc(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+    function renderHistory() {
+      var body = $('hist-body');
+      if (!DATA) return;
+      var rows = historyRows();
+      if (!rows.length) {
+        var none = !(DATA.history && DATA.history.length);
+        body.innerHTML = '<tr><td colspan="8">' + (none ? empty('No versions recorded yet', 'Add the first version above.') : empty('No versions for this platform', 'Choose All platforms.')) + '</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(function (r) {
+        var cur = r.status === 1;
+        return '<tr data-id="' + esc(r.id) + '" data-platform="' + esc(r.platform) + '"><td class="ver">' + esc(r.latest_version) + '</td>' +
+          '<td><span class="tag-plat ' + esc(r.platform) + '">' + esc(PLAT_LABEL[r.platform] || r.platform) + '</span></td>' +
+          '<td>' + (cur ? '<span class="badge badge-green badge-dot">Current</span>' : '<span class="badge badge-gray badge-dot">Replaced</span>') + '</td>' +
+          '<td class="num">' + esc(r.min_supported) + '</td>' +
+          '<td>' + (r.force_update ? '<span class="badge badge-orange">Forced</span>' : 'No') + '</td>' +
+          '<td class="msg" title="' + esc(r.message || '') + '">' + (r.message ? esc(trunc(r.message, 80)) : '<span class="muted">none</span>') + '</td>' +
+          '<td class="who">' + (r.created_by ? esc(r.created_by) : '<span class="muted">unknown</span>') + '</td>' +
+          '<td class="when">' + esc(fmtDate(r.updated_at)) + '</td></tr>';
+      }).join('');
+    }
+
+    /* ───────── modals ───────── */
+    var lastFocus = null;
+    function openModal(id) {
+      lastFocus = document.activeElement;
+      $(id).classList.add('open');
+      var f = $(id).querySelector('input:not([type=hidden]), textarea, button.btn-primary');
+      if (f) setTimeout(function () { f.focus(); }, 0);
+    }
+    function closeModal(id) {
+      $(id).classList.remove('open');
+      if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* ignore */ } }
+    }
+    function closeOnOverlay(e, id) { if (e.target.id === id) closeModal(id); }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = document.querySelectorAll('.modal-overlay.open');
+      if (!open.length) return;
+      var top = open[open.length - 1];
+      if (top.id === 'confirm-modal') { var c = $('confirm-cancel'); if (c) c.click(); } else closeModal(top.id);
+    });
+
+    /* askConfirm({title, lines, label, danger}) -> Promise<boolean>. Cancel, the X, Escape and a click outside all answer false. */
+    function askConfirm(o) {
+      return new Promise(function (resolve) {
+        $('confirm-title').textContent = o.title;
+        $('confirm-body').innerHTML = '<ul class="confirm-list">' + o.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>';
+        var ok = $('confirm-ok');
+        ok.textContent = o.label || 'Confirm';
+        ok.className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-primary');
+        function done(v) {
+          ok.onclick = null; $('confirm-cancel').onclick = null; $('confirm-x').onclick = null;
+          $('confirm-modal').classList.remove('open');
+          resolve(v);
+        }
+        ok.onclick = function () { done(true); };
+        $('confirm-cancel').onclick = function () { done(false); };
+        $('confirm-x').onclick = function () { done(false); };
+        $('confirm-modal').onclick = function (e) { if (e.target.id === 'confirm-modal') done(false); };
+        $('confirm-modal').classList.add('open');
+        setTimeout(function () { ok.focus(); }, 0);
+      });
+    }
+
+    /* The sentences of the confirmation: plain words about who gets blocked. */
+    function consequences(o) {
+      var lines = [];
+      if (o.force) lines.push('Forced update: every user on a version below ' + o.version + ' is blocked until they update the app.');
+      if (o.minChanged && o.min) lines.push('Minimum supported ' + o.min + ': every user on a version below ' + o.min + ' is blocked until they update the app.');
+      if (!lines.length) lines.push('This will show the update message to users on versions below ' + o.version + '. They can choose Later.');
+      if (o.rollback) lines.push('You are adding a lower version than the current one (a roll back).');
+      return lines;
+    }
+
+    /* ───────── add version ───────── */
+    function renderAddSection() {
+      var box = $('add-section');
+      if (!IS_SUPER) {
+        box.innerHTML = '<p class="readonly-note" id="add-readonly">Only the main admin can add versions.</p>';
+        return;
+      }
+      if ($('add-form')) return;   /* keep what the operator has typed while the lists reload */
+      box.innerHTML =
+        '<form id="add-form" novalidate onsubmit="submitAdd(event)">' +
+        '<div id="a-error" class="form-error" role="alert" style="display:none;"></div>' +
+        '<div class="form-grid">' +
+          '<div class="form-group"><label for="a-version">Version</label><input type="text" id="a-version" autocomplete="off" placeholder="e.g. 1.0.3" />' +
+            '<div class="form-hint">The number the new build reports, for example 1.0.3.</div></div>' +
+          '<div class="form-group"><label>Platform</label><div class="check-row">' +
+            '<label><input type="checkbox" id="a-android" checked /> Android</label>' +
+            '<label><input type="checkbox" id="a-ios" checked /> iPhone</label></div></div>' +
+          '<div class="form-group"><label for="a-min">Minimum supported version</label><input type="text" id="a-min" autocomplete="off" placeholder="keep current" />' +
+            '<div class="form-hint">Users below this version are blocked until they update. Leave empty to keep the current one.</div></div>' +
+          '<div class="form-group"><label>Update type</label><div class="check-row"><label><input type="checkbox" id="a-force" /> Force update</label>' +
+            '<label class="small" id="a-lower-wrap" style="display:none;"><input type="checkbox" id="a-lower" /> Allow a lower version (roll back)</label></div></div>' +
+          '<div class="form-group full"><label for="a-message">Message (optional)</label><textarea id="a-message" rows="3" placeholder="Shown to users with the update message"></textarea>' +
+            '<div class="counter" id="a-count">0 / ' + MESSAGE_MAX + '</div></div>' +
+        '</div>' +
+        '<div class="form-actions"><button type="submit" class="btn btn-primary" id="a-submit">Add version</button></div>' +
+        '</form>';
+      $('a-message').addEventListener('input', function () { countOf('a-message', 'a-count'); });
+    }
+    function countOf(areaId, countId) {
+      var n = $(areaId).value.length, c = $(countId);
+      c.textContent = n + ' / ' + MESSAGE_MAX;
+      c.className = 'counter' + (n > MESSAGE_MAX ? ' over' : '');
+    }
+    function showErr(id, msg) { var e = $(id); e.textContent = msg; e.style.display = msg ? '' : 'none'; }
+    function setBusy(id, busy, label) { var b = $(id); b.disabled = busy; b.classList.toggle('is-loading', busy); if (label) b.textContent = label; }
+
+    async function submitAdd(ev) {
+      if (ev) ev.preventDefault();
+      showErr('a-error', '');
+      var version = $('a-version').value.trim(), minRaw = $('a-min').value.trim(), force = $('a-force').checked;
+      var message = $('a-message').value.trim(), allowLower = $('a-lower').checked;
+      var plats = [];
+      if ($('a-android').checked) plats.push('android');
+      if ($('a-ios').checked) plats.push('ios');
+      if (!plats.length) return showErr('a-error', 'Choose Android, iPhone or both.');
+      var v = parseVer(version);
+      if (!v) return showErr('a-error', 'Version must be a number like 1.0.3.');
+      if (minRaw) {
+        var m = parseVer(minRaw);
+        if (!m) return showErr('a-error', 'Minimum supported version must be a number like 1.0.0.');
+        if (cmpVer(m, v) > 0) return showErr('a-error', 'The minimum supported version must not be higher than the version.');
+      }
+      if (message.length > MESSAGE_MAX) return showErr('a-error', 'The message is too long (' + MESSAGE_MAX + ' characters at most).');
+
+      var minChanged = !!minRaw && plats.some(function (p) { var c = curRow(p); return !c || c.min_supported !== minRaw; });
+      var names = plats.map(function (p) { return PLAT_LABEL[p]; }).join(' and ');
+      var go = await askConfirm({
+        title: 'Add version ' + version + ' for ' + names + '?',
+        lines: consequences({ version: version, force: force, min: minRaw, minChanged: minChanged, rollback: allowLower }),
+        label: force || minChanged ? 'Add and block old versions' : 'Add version',
+        danger: force || minChanged
+      });
+      if (!go) return;
+
+      setBusy('a-submit', true);
+      try {
+        await call('POST', '/app-versions', { platforms: plats, version: version, min_supported: minRaw || null, force_update: force, message: message || null, allow_lower: allowLower });
+      } catch (e) {
+        setBusy('a-submit', false);
+        showErr('a-error', e.message);
+        if (/lower than the current/i.test(e.message)) $('a-lower-wrap').style.display = '';
+        return;
+      }
+      setBusy('a-submit', false);
+      showToast('Version ' + version + ' added for ' + names);
+      $('add-form').reset();
+      $('a-lower-wrap').style.display = 'none';
+      countOf('a-message', 'a-count');
+      load();
+    }
+
+    /* ───────── edit current ───────── */
+    function openEdit(p) {
+      var r = curRow(p);
+      if (!r) return;
+      editing = r;
+      $('edit-title').textContent = 'Edit ' + PLAT_LABEL[p] + ' ' + r.latest_version;
+      $('e-min').value = r.min_supported || '';
+      $('e-force').checked = !!r.force_update;
+      $('e-message').value = r.message || '';
+      countOf('e-message', 'e-count');
+      showErr('edit-error', '');
+      openModal('edit-modal');
+    }
+    async function submitEdit() {
+      if (!editing) return;
+      showErr('edit-error', '');
+      var r = editing, minRaw = $('e-min').value.trim(), force = $('e-force').checked, message = $('e-message').value.trim();
+      var body = {};
+      if (minRaw !== r.min_supported) {
+        var m = parseVer(minRaw);
+        if (!m) return showErr('edit-error', 'Minimum supported version must be a number like 1.0.0.');
+        if (cmpVer(m, parseVer(r.latest_version) || [0]) > 0) return showErr('edit-error', 'The minimum supported version must not be higher than the version.');
+        body.min_supported = minRaw;
+      }
+      if (force !== !!r.force_update) body.force_update = force;
+      if (message !== (r.message || '')) {
+        if (message.length > MESSAGE_MAX) return showErr('edit-error', 'The message is too long (' + MESSAGE_MAX + ' characters at most).');
+        body.message = message || null;
+      }
+      if (!Object.keys(body).length) return showErr('edit-error', 'Nothing to change.');
+
+      var forcing = body.force_update === true, minChanged = 'min_supported' in body;
+      if (forcing || minChanged) {
+        var go = await askConfirm({
+          title: 'Change ' + PLAT_LABEL[r.platform] + ' ' + r.latest_version + '?',
+          lines: consequences({ version: r.latest_version, force: forcing, min: minChanged ? body.min_supported : '', minChanged: minChanged }),
+          label: 'Save and block old versions',
+          danger: true
+        });
+        if (!go) return;
+      }
+      setBusy('edit-save', true);
+      try { await call('PATCH', '/app-versions/' + encodeURIComponent(r.id), body); } catch (e) {
+        setBusy('edit-save', false);
+        showErr('edit-error', e.message);
+        return;
+      }
+      setBusy('edit-save', false);
+      closeModal('edit-modal');
+      editing = null;
+      showToast(PLAT_LABEL[r.platform] + ' ' + r.latest_version + ' updated');
+      load();
+    }
+    $('e-message').addEventListener('input', function () { countOf('e-message', 'e-count'); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-edit]');
+      if (b) openEdit(b.getAttribute('data-edit'));
+    });
+
+    /* ───────── export, shell ───────── */
+    var EXPORT_COLS = [{ key: 'version', label: 'Version' }, { key: 'platform', label: 'Platform' }, { key: 'status', label: 'Status' }, { key: 'min', label: 'Minimum supported' },
+      { key: 'forced', label: 'Forced update' }, { key: 'message', label: 'Message' }, { key: 'by', label: 'Added by' }, { key: 'date', label: 'Date (India time)' }];
+    function exportRows() {
+      if (!DATA) return null;
+      return historyRows().map(function (r) {
+        return { version: r.latest_version, platform: PLAT_LABEL[r.platform] || r.platform, status: r.status === 1 ? 'Current' : 'Replaced', min: r.min_supported,
+          forced: r.force_update ? 'Yes' : 'No', message: r.message || '', by: r.created_by || '', date: fmtDate(r.updated_at) };
+      });
+    }
+    function exportName() { return 'Clockyn_App_versions_' + new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
+    function doExportExcel() { var r = exportRows(); if (r) exportExcel(r, EXPORT_COLS, exportName()); }
+    function doExportPDF() { var r = exportRows(); if (r) exportPDF(r, EXPORT_COLS, exportName(), 'Clockyn - App versions: every version recorded'); }
+
+    function handleLogout() { showLogoutModal(); }
+    function toggleSidebar() {
+      document.querySelector('.sidebar').classList.toggle('open');
+      $('sidebar-overlay').classList.toggle('open');
+    }
+    function closeSidebar() {
+      document.querySelector('.sidebar').classList.remove('open');
+      $('sidebar-overlay').classList.remove('open');
+    }
+
+    renderAddSection();   /* the form does not depend on the list: it stays usable while the list loads or fails */
+    load();
+  </script>
+
+</body>
+</html>

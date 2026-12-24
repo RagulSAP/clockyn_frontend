@@ -5,13 +5,15 @@ import { SnapCarousel, resetSnapCarouselHints } from '@/components/ui/motion/Sna
 import { renderThemed } from '../testing/testUtils';
 
 /**
- * The metric cards used to advance on a timer, round and round. They now give one hint that there is more on the right: slide one item to
- * the left, hold, slide back, and stay still. These tests pin that behaviour: exactly one nudge and one return, never again, and never against the user.
+ * The metric cards used to advance on a timer, round and round. They now give one hint that there is more on the right: move through every
+ * item until the last one is in view, hold, slide back to the start, and stay still. These tests pin that behaviour: exactly one pass and
+ * one return, never again, and never against the user.
  */
 const DATA = ['a', 'b', 'c', 'd'];
 const STEP = 100 + 14;
+const PASS = [STEP, 2 * STEP, 3 * STEP];                         // the four items: b, c and d each come into view in turn
 
-function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintHold?: number }) {
+function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintStep?: number; hintHold?: number }) {
   return (
     <SnapCarousel
       testID="car"
@@ -54,23 +56,37 @@ afterEach(() => {
 });
 
 describe('SnapCarousel one-time hint', () => {
-  it('slides one item to the left, then back to the start, once, and never again', async () => {
+  it('moves through every item to the last one, then back to the start, once, and never again', async () => {
     const { scrollTo } = await mount();
     await wait(800);
     expect(scrollTo).not.toHaveBeenCalled();                       // it waits a moment first
-    await wait(200);                                               // 900 ms: slide to the next item
+    await wait(200);                                               // 1000 ms (the second item came at 900)
     expect(targets(scrollTo)).toEqual([STEP]);
-    await wait(1100);                                              // 2000 ms: back to the start
-    expect(targets(scrollTo)).toEqual([STEP, 0]);
+    await wait(650);                                               // 1650 ms (the third came at 1550)
+    expect(targets(scrollTo)).toEqual([STEP, 2 * STEP]);
+    await wait(650);                                               // 2300 ms (the last one came into view at 2200)
+    expect(targets(scrollTo)).toEqual(PASS);
+    await wait(900);                                               // 3200 ms: still holding on the last item
+    expect(targets(scrollTo)).toEqual(PASS);
+    await wait(100);                                               // 3300 ms: back to the start
+    expect(targets(scrollTo)).toEqual([...PASS, 0]);
     await wait(60000);                                             // a minute later: nothing more, no loop
-    expect(targets(scrollTo)).toEqual([STEP, 0]);
+    expect(targets(scrollTo)).toEqual([...PASS, 0]);
     expect(scrollTo.mock.calls.every((c) => (c[0] as { animated: boolean }).animated)).toBe(true);
+  });
+
+  it('the pace and the hold can be set', async () => {
+    const { scrollTo } = await mount({ hintDelay: 100, hintStep: 200, hintHold: 300 });
+    await wait(500);                                               // 100, 300, 500: all three items
+    expect(targets(scrollTo)).toEqual(PASS);
+    await wait(300);                                               // 800: back
+    expect(targets(scrollTo)).toEqual([...PASS, 0]);
   });
 
   it('does not repeat when the same screen is opened again in the same app session, and does for another key', async () => {
     const first = await mount();
-    await wait(2100);
-    expect(targets(first.scrollTo)).toEqual([STEP, 0]);
+    await wait(3400);
+    expect(targets(first.scrollTo)).toEqual([...PASS, 0]);
     await first.view.unmount();
     scrollToMock.mockClear();
     const again = await mount();
@@ -79,17 +95,17 @@ describe('SnapCarousel one-time hint', () => {
     await again.view.unmount();
     scrollToMock.mockClear();
     const other = await mount({ hintKey: 'another-list' });
-    await wait(2100);
-    expect(targets(other.scrollTo)).toEqual([STEP, 0]);
+    await wait(3400);
+    expect(targets(other.scrollTo)).toEqual([...PASS, 0]);
   });
 
-  it('stops the moment the person touches the list: it does not slide back against their finger', async () => {
+  it('stops the moment the person touches the list: no more cards, no slide back against their finger', async () => {
     const { scrollTo } = await mount();
-    await wait(950);
-    expect(targets(scrollTo)).toEqual([STEP]);
+    await wait(1600);                                              // the second and the third item are shown
+    expect(targets(scrollTo)).toEqual([STEP, 2 * STEP]);
     await fireEvent(screen.getByTestId('car'), 'touchStart');
-    await wait(5000);
-    expect(targets(scrollTo)).toEqual([STEP]);                      // no "back": the person is in charge now
+    await wait(8000);
+    expect(targets(scrollTo)).toEqual([STEP, 2 * STEP]);            // the person is in charge now
   });
 
   it('a touch before the nudge cancels it altogether', async () => {
@@ -99,12 +115,20 @@ describe('SnapCarousel one-time hint', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('starting to drag the list cancels the slide back', async () => {
+  it('starting to drag the list cancels the rest of the pass and the slide back', async () => {
     const { scrollTo } = await mount();
     await wait(950);
     await fireEvent(scrollerHost('car'), 'scrollBeginDrag');
-    await wait(5000);
+    await wait(8000);
     expect(targets(scrollTo)).toEqual([STEP]);
+  });
+
+  it('a list that changes size while the hint is running still gets its slide back', async () => {
+    const { scrollTo } = await mount();
+    await wait(2300);                                              // the last item is in view
+    await fireEvent(layoutView('car'), 'layout', { nativeEvent: { layout: { width: 330, height: 120, x: 0, y: 0 } } });
+    await wait(1100);
+    expect(targets(scrollTo)).toEqual([...PASS, 0]);
   });
 
   it('is skipped when the system asks for reduced motion', async () => {

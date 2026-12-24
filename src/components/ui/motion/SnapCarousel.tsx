@@ -62,14 +62,16 @@ export type SnapCarouselProps<T> = {
   paddingTop?: number;
   paddingBottom?: number;
   /**
-   * Shows once that there is more to the right: after `hintDelay` ms the list slides one item to the left, waits `hintHold` ms and slides
-   * back to the start, then stays put. It plays once per app launch for each key, never loops, is skipped when the system asks for reduced
-   * motion, and stops the moment the user touches, drags, or uses the arrows or dots.
+   * Shows once that there is more to the right: after `hintDelay` ms the list moves through every item, one every `hintStep` ms, until the
+   * last one is in view, waits `hintHold` ms there and slides back to the start, then stays put. It plays once per app launch for each key,
+   * never loops, is skipped when the system asks for reduced motion, and stops the moment the user touches, drags, or uses the arrows or dots.
    */
   hintKey?: string;
   /** Wait before the nudge in ms. Default 900. */
   hintDelay?: number;
-  /** How long the next item stays in view before sliding back, in ms. Default 1100. */
+  /** Time to bring each next item into view while the list moves through them, in ms. Default 650. */
+  hintStep?: number;
+  /** How long the last item stays in view before sliding back, in ms. Default 1100. */
   hintHold?: number;
   testID?: string;
   dotsTestID?: string;
@@ -137,6 +139,7 @@ export function SnapCarousel<T>({
   paddingBottom = spacing.xs,
   hintKey,
   hintDelay = 900,
+  hintStep = 650,
   hintHold = 1100,
   testID,
   dotsTestID,
@@ -166,26 +169,33 @@ export function SnapCarousel<T>({
   // ── one-time hint ───────────────────────────────────────────────────────────
   const userTookOverRef = useRef(false);
   const stepRef = useRef(step);
+  const lastRef = useRef(last);
   const reduceMotion = useReduceMotion();
 
-  useEffect(() => { stepRef.current = step; }, [step]);
+  useEffect(() => { stepRef.current = step; lastRef.current = last; }, [step, last]);
 
   const takeOver = useCallback(() => { userTookOverRef.current = true; }, []);
 
   const hintReady = !!hintKey && !reduceMotion && width > 0 && data.length > 1;
   useEffect(() => {
     if (!hintReady || !hintKey || shownHints.has(hintKey)) return;
-    const slide = setTimeout(() => {
-      if (userTookOverRef.current) return;
-      shownHints.add(hintKey);
-      scroller.current?.scrollTo({ x: stepRef.current, animated: true });
-    }, hintDelay);
-    const back = setTimeout(() => {
+    // One animated scroll per item (a long single scroll would be over in a blink and the cards in between would not be seen), then one
+    // scroll back to the start. Every timer checks that the person has not taken over.
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const items = lastRef.current;
+    for (let i = 1; i <= items; i++) {
+      timers.push(setTimeout(() => {
+        if (userTookOverRef.current) return;
+        shownHints.add(hintKey);
+        scroller.current?.scrollTo({ x: i * stepRef.current, animated: true });
+      }, hintDelay + (i - 1) * hintStep));
+    }
+    timers.push(setTimeout(() => {
       if (userTookOverRef.current) return;
       scroller.current?.scrollTo({ x: 0, animated: true });
-    }, hintDelay + hintHold);
-    return () => { clearTimeout(slide); clearTimeout(back); };
-  }, [hintReady, hintKey, hintDelay, hintHold]);
+    }, hintDelay + (items - 1) * hintStep + hintHold));
+    return () => timers.forEach(clearTimeout);
+  }, [hintReady, hintKey, hintDelay, hintStep, hintHold]);
 
   const goTo = useCallback(
     (i: number) => {

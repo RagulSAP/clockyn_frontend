@@ -31,6 +31,7 @@ Who can do this: this table is the rule on both the page (the buttons) and the s
 | Reading pages, searching, filtering, exporting | Yes | Yes |
 | Dashboard, Organizations, Users, Payments | View, search, export, and the actions on the page | Same |
 | Growth | View, change the period, export | Same |
+| App versions | View the current versions and the history, export | Add a version and edit the current one |
 | Subscriptions: plans | Add, edit and delete plans | Same |
 | Coupons | Add, edit and delete | Same |
 | Live Chat, Suggestions | Read and reply | Same |

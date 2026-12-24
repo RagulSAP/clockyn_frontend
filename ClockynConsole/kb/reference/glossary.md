@@ -66,6 +66,9 @@ Recording attendance with face verification in the Clockyn app.
 ### FAQ bucket
 The top-level group of an FAQ in the app's Support area; each FAQ also has a category inside its bucket. See [FAQ Hub](kb:faq-hub).
 
+### Forced update
+Users on a lower version are blocked until they update. See [App versions](kb:app-versions).
+
 ### Free months
 Months of a plan's duration the customer does not pay for. A 6-month plan with 1 free month charges 5 months and is valid for 6. See [Subscriptions and plans](kb:subscriptions-and-plans).
 
@@ -89,6 +92,9 @@ Real-time conversations between a company Admin and Clockyn's support team. See 
 
 ### Manager
 A person in a customer company with delegated permissions (role 2 in the app).
+
+### Minimum supported version
+The lowest app version allowed; users below it are blocked. See [App versions](kb:app-versions).
 
 ### Not tracked
 On the Growth page, a company that registered with no recorded source. Common for iPhone users and older app versions. See [Growth](kb:growth).

@@ -21,6 +21,7 @@ const { WebSocketServer } = require('ws');
 const { createReferralMock } = require('./referral-mock');
 const { createBroadcastMock } = require('./broadcasts-mock');
 const { createGrowthMock } = require('./growth-mock');
+const { createAppVersionsMock } = require('./app-versions-mock');
 
 const OTP = '123456';
 const EMAIL_ROLE = { 'admin@clockyn.test': 1, 'staff@clockyn.test': 2 };
@@ -30,11 +31,12 @@ function createOperatorMock() {
   const st = { mode: 'token', enforce: false, expiresIn: 43200, force: null, revoked: false, tokens: new Map(), log: [] };
   const broadcasts = createBroadcastMock();       /* /gen-dashboard/broadcasts* (marketing broadcasts, pages/broadcasts.html) */
   const growth = createGrowthMock();              /* /attribution/reports/* (installs and ads per day, pages/growth.html) */
+  const appVersions = createAppVersionsMock();    /* /app-versions* (release history, pages/app_versions.html) */
   const referral = createReferralMock();          /* /gen-dashboard/referrals* (C2C percent, B2C promoter codes, payouts) */
 
   function resetState() {
     st.mode = 'token'; st.enforce = false; st.expiresIn = 43200; st.force = null; st.revoked = false;
-    st.tokens = new Map(); st.log = []; seq = 0; referral.reset(); broadcasts.reset(); growth.reset();
+    st.tokens = new Map(); st.log = []; seq = 0; referral.reset(); broadcasts.reset(); growth.reset(); appVersions.reset();
   }
 
   function cors(res) {
@@ -69,7 +71,7 @@ function createOperatorMock() {
   }
 
   function isOperatorRoute(path) {
-    return /^\/(gen-dashboard|company|plans|invoice)(\/|$)/.test(path) || /^\/attribution\/reports(\/|$)/.test(path) || /^\/auth\/gen-admin-users/.test(path);
+    return /^\/(gen-dashboard|company|plans|invoice)(\/|$)/.test(path) || /^\/attribution\/reports(\/|$)/.test(path) || /^\/app-versions(\/|$)/.test(path) || /^\/auth\/gen-admin-users/.test(path);
   }
 
   function sampleBody(path) {
@@ -137,6 +139,14 @@ function createOperatorMock() {
       }
       if (path === '/gen-dashboard/__growth/state' && req.method === 'POST') { const gs = growth.control(await readBody(req)); return done(gs[0], gs[1]); }   /* growth-mock.js */
       if (/^\/(attribution\/reports\/|gen-dashboard\/__growth\/)/.test(path)) { const gm = growth.handle(req.method, path, url.searchParams); if (gm) return done(gm[0], gm[1]); }
+      if (path === '/gen-dashboard/__appversions/state' && req.method === 'POST') { const avs = appVersions.control(await readBody(req)); return done(avs[0], avs[1]); }   /* app-versions-mock.js */
+      if (/^\/(app-versions(\/|$)|gen-dashboard\/__appversions\/)/.test(path)) {
+        const avBody = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};
+        const avTok = /^Bearer (.+)$/i.exec(req.headers.authorization || '');
+        const avWho = (avTok && st.tokens.get(avTok[1]) ? st.tokens.get(avTok[1]).email : String(req.headers['x-admin-id'] || '')).toLowerCase();
+        const avOut = await appVersions.handle(req.method, path, url.searchParams, avBody, avWho, EMAIL_ROLE[avWho] || 1);
+        if (avOut) return done(avOut[0], avOut[1]);
+      }
       if (path.indexOf('/gen-dashboard/referrals') === 0) {
         const body = req.method === 'POST' || req.method === 'PUT' ? await readBody(req) : {};
         const tok = /^Bearer (.+)$/i.exec(req.headers.authorization || '');

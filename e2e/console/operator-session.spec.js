@@ -40,7 +40,7 @@ const session = (page) => page.evaluate((k) => ({
 
 test('static: operator-session.js once per page, before page scripts, no fetch bypass', () => {
   const { pages, problems } = check();
-  expect(pages.length).toBe(20);   // 17 + kb.html (Knowledge Base) + broadcasts.html + growth.html; Ticketing & Bugs was removed 2026-11-16
+  expect(pages.length).toBe(21);   // 17 + kb.html (Knowledge Base) + broadcasts.html + growth.html + app_versions.html; Ticketing & Bugs was removed 2026-11-16
   expect(problems).toEqual([]);
 });
 
@@ -230,7 +230,7 @@ test('every page loads signed in without script errors and sends only Bearer-car
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await login(page);
-  const pages = ['clickstream', 'coupons', 'dashboard', 'delete_account', 'faqs', 'growth', 'live_chat', 'org_analytics', 'organizations', 'payments',
+  const pages = ['app_versions', 'clickstream', 'coupons', 'dashboard', 'delete_account', 'faqs', 'growth', 'live_chat', 'org_analytics', 'organizations', 'payments',
     'referrals', 'settings', 'subscriptions', 'suggestions', 'users', 'video_views', 'videos'];
   for (const p of pages) {
     await page.goto('/pages/' + p + '.html');

@@ -402,7 +402,7 @@ test.describe('the assistant window', () => {
     await page.locator('.kb-chips .chip[data-aud="operator"]').click();
     await expect(page.locator('#kba-scope')).toContainText('For operators');
     const bot = await ask(page, 'how do I deploy the console');
-    await expect(bot.locator('.kba-from a').first()).not.toContainText('Deploy the console');
+    await expect(bot).not.toContainText('Deploy the console');   // whatever it answers or suggests instead, the maintainer article is not used
     await page.locator('.kb-chips .chip[data-aud="maintainer"]').click();
     await expect(page.locator('#kba-scope')).toContainText('For maintainers');
     const bot2 = await ask(page, 'how do I deploy the console');

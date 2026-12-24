@@ -1,6 +1,6 @@
 /**
  * The admin dashboard's metric cards ("Staff Overview" rings) used to advance on a timer, round and round. They now give one hint that
- * there are more cards on the right: slide one card to the left, hold, slide back, then stay still. The person scrolls for the rest.
+ * there are more cards on the right: move through every card until the last one is in view, hold, slide back, then stay still.
  *
  * A recorder is installed before the page loads and samples the scroll position of the card list every 100 ms, so the whole movement is seen
  * whatever the machine's speed. Each test is a fresh page, which is a fresh app launch (the hint plays once per launch).
@@ -33,14 +33,18 @@ function excursions(s: number[]): number {
 }
 
 test.describe('dashboard metric cards: one hint, no loop', () => {
-  test('the cards slide to the next one once, come back to the start, and stay still', async ({ page }) => {
+  test('the cards move through all of them once, come back to the start, and stay still', async ({ page }) => {
     await record(page);
     await loginAs(page, 'admin');
     await visit(page, '/admin/home');
     await expect(page.getByTestId(SCROLLER)).toBeVisible();
-    await page.waitForTimeout(9000);                               // slide (about 1 s after layout) + hold (1.1 s) + back, then 6 quiet seconds
+    await page.waitForTimeout(12000);                              // about 1 s wait + 5 cards x 0.65 s + hold 1.1 s + back, then 6 quiet seconds
     const s = await samples(page);
-    expect(Math.max(...s), 'the list slid towards the next card').toBeGreaterThan(40);
+    const furthest = await page.evaluate((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement;
+      return el.scrollWidth - el.clientWidth;
+    }, SCROLLER);
+    expect(Math.max(...s), 'the list reached the last card, not just the next one').toBeGreaterThanOrEqual(furthest - 4);
     expect(excursions(s), 'it moved away from the start exactly once').toBe(1);
     expect(s.slice(-30).every((x) => x <= 2), 'and ended where it started, and stayed there').toBe(true);
     await expect(page.getByTestId('summary-dots')).toBeVisible();

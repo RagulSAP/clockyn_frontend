@@ -27,6 +27,7 @@ The left menu (the sidebar) is the same on every page. It has the Clockyn logo a
 | Management | Video Hub | Guide videos shown in the app, with a second tab for who watched them |
 | Management | Growth | Companies that registered each day and where they came from: Meta ads, Google ads, organic |
 | Management | Clickstream | How people use the app: activity, what they open and tap |
+| Management | App versions | Record each Android and iPhone release, set the update message and forced update, and see the release history |
 | Management | FAQ Hub | The questions and answers shown in the app's Support area |
 | System | Settings | Your profile, light or dark theme, and the list of console users (super admin) |
 | System | Knowledge Base | This guide |

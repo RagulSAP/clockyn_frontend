@@ -32,8 +32,9 @@ Who can do this: any operator, unless a step says super admin.
 4. **Payments review.** Open Payments, look at **Success Rate** and the **Failed** and **Pending** tiles for the week, and export the list (Excel) if finance asked for it.
 5. **How people use the app.** Open [Clickstream](kb:clickstream) and note which screens are used most and where people drop off. Share findings with the product team.
 6. **New companies and ads.** Open [Growth](kb:growth) and read how many companies registered this week and which source (Meta, Google or organic) brought them. Note any campaign that brings companies who then pay.
-7. **Help content.** Open [Video Views](kb:video-views) to see which guide videos people open. If many questions arrive on a topic, ask a super admin to add or improve an FAQ in [FAQ Hub](kb:faq-hub).
-8. **Coupons.** Open [Coupons](kb:coupons) and switch off coupons that are no longer meant to be used.
+7. **App release recorded (super admin).** If a new Android or iPhone build went live in the store this week, open [App versions](kb:app-versions) and confirm the version is recorded for that phone type. Nothing records it for you.
+8. **Help content.** Open [Video Views](kb:video-views) to see which guide videos people open. If many questions arrive on a topic, ask a super admin to add or improve an FAQ in [FAQ Hub](kb:faq-hub).
+9. **Coupons.** Open [Coupons](kb:coupons) and switch off coupons that are no longer meant to be used.
 
 ## Start of every month
 

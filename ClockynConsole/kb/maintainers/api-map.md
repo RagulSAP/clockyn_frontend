@@ -57,6 +57,8 @@ Use this map to find which backend code and tables a console page depends on. Ro
 | Referrals (B2C) | `POST /referrals/b2c`, `PUT /referrals/b2c/{id}`, `POST .../payouts`, `POST .../payouts/{pid}/void` | super | `create_partner`, `update_partner`, `record_payout`, `void_payout` |
 | Growth | `GET /attribution/reports/daily?from=&to=` (India dates, up to 366 days) | op | registrations per day by source and the paying count: `install_attribution`, `users` (see `router/attribution.py`) |
 | Growth | `GET /attribution/reports/ad-attribution?group_by=&platform=&from=&to=` | op | companies and still-active companies per platform, campaign, ad set or ad group, and ad: `install_attribution`, `users` |
+| App versions | `GET /app-versions` (list: `app_id`, `current`, `history`, `store_urls`) | op | the current row and up to 200 history rows from `app_version_control`; the app id and the store links come from the server settings `APP_ID`, `ANDROID_STORE_URL` and `IOS_STORE_URL`, not from the table or the console |
+| App versions | `POST /app-versions` (add a version, all platforms or none), `PATCH /app-versions/{id}` (minimum, force, message of the current row) | super | `app_version_control`; the previous current row is set to status 0, `created_by` is the signed-in operator |
 | none | `POST /attribution/install` | app | the app reports the ad source once after registration (Android install referrer): `install_attribution` |
 | none | `POST /attribution/meta` | app | a stub that answers success and stores nothing, kept for app builds already in the stores |
 
