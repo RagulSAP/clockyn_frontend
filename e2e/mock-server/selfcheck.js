@@ -367,7 +367,6 @@ async function main() {
   await call('GET', '/version/check?platform=android&version=1.0.0', { check: (j) => (j.update_required === false ? null : 'ver') });
   await call('POST', '/company/suggest-feature', { body: { org_id: ORG, subject: 's', content: 'c', company_name: 'x', user_email: 'a@b.test' }, check: isOk });
   await call('POST', `/company/request-deletion/${ADM}`, { check: isOk });
-  await call('POST', '/attribution/meta', { body: { user_id: ADM, source: 'organic' }, check: isOk });
 
   // plan gating
   await call('POST', '/__test/state', { body: { plan: 'expired' } });

@@ -1,5 +1,5 @@
 'use strict';
-/** Authentication, identity, photos and logos (`/auth/*`, `/profile-photo/*`, `/attribution/*`). */
+/** Authentication, identity, photos and logos (`/auth/*`, `/profile-photo/*`). */
 const crypto = require('node:crypto');
 const { fail, bizFail } = require('../lib/http');
 const D = require('../domain');
@@ -224,8 +224,6 @@ function register(r) {
   };
   r.get('/auth/employee-profile/:uid', photoGet);
   r.get('/profile-photo/:uid', photoGet);
-
-  r.post('/attribution/meta', (c) => ok({ message: 'Recorded', user_id: c.b.user_id }));
 }
 
 module.exports = { register };

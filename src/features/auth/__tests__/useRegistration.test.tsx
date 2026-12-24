@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { authApi, referralApi } from '@/api';
-import { saveAttribution } from '@/api/attribution';
 import { toast } from '@/components/ui';
 import { ApiError } from '@/lib/api/errors';
 import { queryClient } from '@/lib/query/queryClient';
@@ -32,7 +31,6 @@ jest.mock('@/api', () => ({
     getAllStaff: jest.fn().mockResolvedValue([]),
   },
 }));
-jest.mock('@/api/attribution', () => ({ saveAttribution: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/components/layout/bootstrap/pushToken', () => ({ refreshPushToken: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/lib/platform/notifications', () => ({ registerForPush: jest.fn().mockResolvedValue(null) }));
 jest.mock('@/lib/platform/media', () => ({ pickImage: jest.fn(), MediaPermissionError: class MediaPermissionError extends Error {} }));
@@ -149,7 +147,6 @@ describe('submit', () => {
     expect(getSession()).toMatchObject({ roleId: 1, orgId: 'o1', orgName: 'Acme', email: 'owner@acme.io' });
     expect(mockRouter.replace).toHaveBeenCalledWith('/admin/home');
     expect(successToast).toHaveBeenCalledWith('Awesome! Welcome to Acme');
-    expect(saveAttribution).toHaveBeenCalledWith({ userId: 'u1', source: 'organic' });
     await waitFor(() => expect(result.current.loading).toBe(false));
   });
 

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { authApi } from '@/api';
-import { saveAttribution } from '@/api/attribution';
 import { useToast } from '@/components/ui';
 import { refreshPushToken } from '@/components/layout/bootstrap/pushToken';
 import { ApiError, getErrorMessage } from '@/lib/api/errors';
@@ -162,7 +161,6 @@ export function useRegistration(
         const session = sessionFromRegistration({ userId: result.userId, orgId, orgName, email: email.value, accessToken: result.accessToken, expiresIn: result.expiresIn });
         signIn(session);
         logEvent('CompleteRegistration');
-        void saveAttribution({ userId: session.userId, source: 'organic' }).catch(() => undefined);
         void refreshPushToken();
         warmRegistrationQueries(session);
         router.goHome(session.roleId);
