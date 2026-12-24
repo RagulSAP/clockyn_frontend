@@ -4,7 +4,7 @@ summary: Every part of the console screen: the left menu and badges, the top bar
 category: Getting started
 audience: all
 tags: tour, navigation, menu, sidebar, topbar, bell, notifications, chat button, theme, dark mode, export, excel, pdf, refresh, search, filter, toast, phone, mobile
-updated: 2026-11-15
+updated: 2026-12-24
 related: welcome, daily-checklist, settings-page, live-chat, dashboard
 ---
 
@@ -25,6 +25,7 @@ The left menu (the sidebar) is the same on every page. It has the Clockyn logo a
 | Management | Coupons | Discount coupons for plans |
 | Management | Suggestions | Feature requests sent from the app |
 | Management | Video Hub | Guide videos shown in the app, with a second tab for who watched them |
+| Management | Growth | Companies that registered each day and where they came from: Meta ads, Google ads, organic |
 | Management | Clickstream | How people use the app: activity, what they open and tap |
 | Management | FAQ Hub | The questions and answers shown in the app's Support area |
 | System | Settings | Your profile, light or dark theme, and the list of console users (super admin) |

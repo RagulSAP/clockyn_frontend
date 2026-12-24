@@ -4,7 +4,7 @@ summary: A practical routine for each day, week and month, built from the real c
 category: Getting started
 audience: operator
 tags: checklist, routine, daily, weekly, monthly, start of day, what to check, expiring subscriptions, failed payments, unread chat, payouts, handover
-updated: 2026-11-15
+updated: 2026-12-24
 related: welcome, console-tour, dashboard, live-chat, payments, subscriptions-and-plans, referrals-b2c
 ---
 
@@ -31,8 +31,9 @@ Who can do this: any operator, unless a step says super admin.
 3. **Renewals for the month ahead.** On the Dashboard click **Next 30 days** in the Subscriptions expiring card and plan outreach for the companies that are not in the 7-day list yet.
 4. **Payments review.** Open Payments, look at **Success Rate** and the **Failed** and **Pending** tiles for the week, and export the list (Excel) if finance asked for it.
 5. **How people use the app.** Open [Clickstream](kb:clickstream) and note which screens are used most and where people drop off. Share findings with the product team.
-6. **Help content.** Open [Video Views](kb:video-views) to see which guide videos people open. If many questions arrive on a topic, ask a super admin to add or improve an FAQ in [FAQ Hub](kb:faq-hub).
-7. **Coupons.** Open [Coupons](kb:coupons) and switch off coupons that are no longer meant to be used.
+6. **New companies and ads.** Open [Growth](kb:growth) and read how many companies registered this week and which source (Meta, Google or organic) brought them. Note any campaign that brings companies who then pay.
+7. **Help content.** Open [Video Views](kb:video-views) to see which guide videos people open. If many questions arrive on a topic, ask a super admin to add or improve an FAQ in [FAQ Hub](kb:faq-hub).
+8. **Coupons.** Open [Coupons](kb:coupons) and switch off coupons that are no longer meant to be used.
 
 ## Start of every month
 

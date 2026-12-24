@@ -4,7 +4,7 @@ summary: Plain-language definitions of the words you meet in the Clockyn Console
 category: Reference
 audience: all
 tags: glossary, definitions, terms, words, meaning, what does mean, vocabulary, abbreviations, c2c, b2c, tier, trial, otp, gst
-updated: 2026-11-15
+updated: 2026-12-24
 related: welcome, roles-and-permissions, subscriptions-and-plans, referrals-c2c, referrals-b2c
 ---
 
@@ -75,6 +75,9 @@ A limited period before a new organisation buys a plan. All features are allowed
 ### Geofence
 An area around a workplace within which punching in is accepted.
 
+### Growth
+The console page that shows how many companies registered each day and where they came from. It counts registrations, not installs. See [Growth](kb:growth).
+
 ### GST
 The tax added to plan prices: 18% of the amount after discounts, rounded to a whole rupee.
 
@@ -87,6 +90,9 @@ Real-time conversations between a company Admin and Clockyn's support team. See 
 ### Manager
 A person in a customer company with delegated permissions (role 2 in the app).
 
+### Not tracked
+On the Growth page, a company that registered with no recorded source. Common for iPhone users and older app versions. See [Growth](kb:growth).
+
 ### Offer text
 Optional wording on a plan row (up to 80 characters) shown on its card in the app; empty means an automatic "N month(s) free". See [Subscriptions and plans](kb:subscriptions-and-plans).
 
@@ -95,6 +101,9 @@ The six-digit code e-mailed to you to sign in; valid 5 minutes. See [Signing in]
 
 ### Operator
 Anyone who signs in to the console: a super admin or Staff. See [Roles and permissions](kb:roles-and-permissions).
+
+### Organic (no ad)
+On the Growth page, a company that found the app on its own, without an ad. See [Growth](kb:growth).
 
 ### Organisation
 A customer company registered on Clockyn (spelled "Organization" on console pages).

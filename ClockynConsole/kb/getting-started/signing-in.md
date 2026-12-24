@@ -39,7 +39,7 @@ Two clocks run, and the shorter one wins.
 | Clock | How long | What happens |
 | --- | --- | --- |
 | Idle timeout | 30 minutes without clicking, typing, moving the mouse or touching the screen | You are logged out and sent to the login page. The page checks once a minute. |
-| Server session | Up to 12 hours by default (set by the developers, between 1 and 72 hours) | Once it has passed, the next page action sends you to the login page with the message "Your session expired. Please sign in again." |
+| Server session | Up to 12 hours by default (set by the developers, between 1 and 720 hours) | Once it has passed, the next page action sends you to the login page with the message "Your session expired. Please sign in again." |
 
 **Remember me** switches off the 30-minute idle timeout and keeps your session in the browser's long-term storage, so it survives closing the tab and the browser. It does not extend the server session: after the server session length you still have to sign in again. Without Remember me, the session lives only in the current browser tab, so a second tab opened later may not be signed in; use the tab you signed in on, or tick Remember me on your own computer.
 

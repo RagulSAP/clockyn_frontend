@@ -25,7 +25,7 @@ An app user's token never works on operator routes, and an operator token is not
 | Setting | Meaning | Recommended in production |
 | --- | --- | --- |
 | `AUTH_TOKEN_SECRET` | Signing secret (at least 32 characters). The operator token key is derived from it. Unset or shorter: no operator token is issued. Changing it signs everyone out, in the app and the console. | Set, kept in the secrets store, never changed casually. |
-| `OPERATOR_TOKEN_TTL_HOURS` | Operator token lifetime. Default 12, allowed 1 to 72. | Default. |
+| `OPERATOR_TOKEN_TTL_HOURS` | Operator token lifetime. Default 12, allowed 1 to 720 (30 days). | Default. |
 | `OPERATOR_ENFORCE` | `1`: operator routes demand a credential. `0`: never. Unset: follows `REQUIRE_AUTH`. | `1`. |
 | `OPERATOR_LEGACY_ADMIN_ID` | `0` refuses the legacy header and the `?admin_id=` socket form. Default `1` accepts them. | `0`, after the console is deployed. |
 | `OPERATOR_API_KEY` | Shared secret of at least 24 characters. Shorter counts as not configured. | Set for scripts only. |
