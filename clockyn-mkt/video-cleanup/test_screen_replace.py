@@ -259,6 +259,34 @@ class ScreenReplaceTests(unittest.TestCase):
             expected = corners[0] + np.column_stack((shifts, np.zeros(len(shifts))))[:, None, :]
             np.testing.assert_allclose(corners, expected, atol=.35)
 
+    def test_moving_finger_cannot_shake_a_stationary_or_panning_phone(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source, image = Path(directory) / "tap.mp4", Path(directory) / "screen.png"
+            Image.new("RGB", (120, 240), "blue").save(image)
+            shifts = [0] * 12 + list(range(1, 13))
+            with av.open(str(source), mode="w") as video:
+                stream = video.add_stream("libx264", rate=24)
+                stream.codec_context.width, stream.codec_context.height = 320, 480
+                stream.codec_context.pix_fmt = "yuv420p"
+                for i, shift in enumerate(shifts):
+                    gray = np.full((480, 320), 190, np.uint8)
+                    cv2.rectangle(gray, (70, 46), (250, 434), 23, -1)
+                    cv2.rectangle(gray, (78, 54), (242, 426), 122, -1)
+                    tip = (240 + round(12 * np.sin(i * .4)), 328 + round(18 * np.cos(i * .4)))
+                    cv2.line(gray, tip, (270, 424), 164, 48)
+                    cv2.circle(gray, tip, 12, 193, -1)
+                    pixels = np.roll(cv2.GaussianBlur(gray, (5, 5), 1.2), shift, axis=1)
+                    for packet in stream.encode(av.VideoFrame.from_ndarray(pixels, format="gray")):
+                        video.mux(packet)
+                for packet in stream.encode():
+                    video.mux(packet)
+
+            layer, = auto_track_screens(source, [ScreenCue(image, 0, 1)])
+            self.assertFalse(layer.track.missing_ranges())
+            corners = np.asarray(layer.track.quads)
+            corners[:, :, 0] -= np.asarray(shifts)[:, None]
+            self.assertLess(np.ptp(corners, axis=0).max(), .5)
+
     def test_dim_glass_keeps_tracking_only_while_the_edges_are_visible(self) -> None:
         gray = np.full((360, 260), 160, dtype=np.uint8)
         cv2.rectangle(gray, (54, 24), (206, 336), 57, -1)

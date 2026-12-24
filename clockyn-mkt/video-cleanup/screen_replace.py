@@ -269,12 +269,17 @@ def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) 
     distance = np.abs(offsets[:-6] + 1.5)
     strongest = (contrast - distance * (3 if tracking else 0)).argmax(axis=2)
     outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
-    strength = np.take_along_axis(contrast, strongest[:, :, None], axis=2)[:, :, 0]
+    # Locate the contrast peak between samples so the fit doesn't hop between whole pixels.
+    neighbors = np.clip(strongest[:, :, None] + [-1, 0, 1], 0, contrast.shape[2] - 1)
+    left, strength, right = np.moveaxis(np.take_along_axis(contrast, neighbors, axis=2), 2, 0)
     valid = (strength >= (16 if tracking else 24)) & (outside < 105)
     support = valid.mean()
     if valid.mean(axis=1).min() < .5 or support < .72:
         return None
-    boundary = samples + normals[:, None, :] * (offsets[strongest] + 1.5)[:, :, None]
+    curvature = 2 * strength - left - right
+    delta = np.divide(.5 * (right - left), curvature, out=np.zeros_like(strength), where=curvature > 0)
+    peak = offsets[strongest] + 1.5 + np.clip(delta, -.5, .5)
+    boundary = samples + normals[:, None, :] * peak[:, :, None]
     # A notch is not part of the top edge. Fit across the two outer sections.
     if valid[0, :10].sum() >= 5 and valid[0, -10:].sum() >= 5:
         valid[0, 10:-10] = False
@@ -426,16 +431,33 @@ def _near_detection(points: np.ndarray, detected: np.ndarray) -> bool:
 def _bezel_motion(previous_gray: np.ndarray, gray: np.ndarray,
                   previous: np.ndarray, detected: np.ndarray) -> np.ndarray | None:
     """Measure movement along the glass edges, not the changing app content or a single fingertip."""
-    samples = np.linspace(previous, np.roll(previous, -1, axis=0), 17, axis=1, dtype=np.float32)
+    samples = np.linspace(previous, np.roll(previous, -1, axis=0), 17, axis=1, dtype=np.float32).reshape(-1, 2)
     moved, status, errors = cv2.calcOpticalFlowPyrLK(
-        previous_gray, gray, samples.reshape(-1, 2), None, winSize=(27, 27), maxLevel=1)
+        previous_gray, gray, samples, None, winSize=(27, 27), maxLevel=1)
     if moved is None or status is None or errors is None:
         return None
-    valid = ((status == 1) & (errors < 12)).reshape(4, -1)
-    # A plain screen may only have trackable detail at the two ends of each edge.
-    if not valid[:, :8].any(axis=1).all() or not valid[:, -8:].any(axis=1).all():
+    tracked = np.flatnonzero((status == 1) & (errors < 12))
+    if len(tracked) < 8:
         return None
-    predicted = _fit_edges(moved.reshape(samples.shape), valid)
+    # Reject points moving independently of the bezel, even when optical flow tracked them well.
+    model, inliers = cv2.estimateAffinePartial2D(
+        samples[tracked], moved[tracked], ransacReprojThreshold=2., refineIters=0)
+    if model is None or inliers is None or inliers.mean() < .5:
+        return None
+    valid = np.zeros(len(samples), dtype=bool)
+    valid[tracked] = inliers.ravel()
+    sides = valid.reshape(4, -1)
+    for side in sides:
+        indices = np.flatnonzero(side)
+        if len(indices) < 2 or indices[-1] - indices[0] < 5:
+            return None
+    # Keep the shape fixed for a still phone or a pure pan; otherwise follow perspective changes.
+    flow = moved[valid] - samples[valid]
+    translation = np.median(flow, axis=0)
+    if np.median(np.linalg.norm(flow - translation, axis=1)) < .1:
+        predicted = previous + translation
+    else:
+        predicted = _fit_edges(moved.reshape(4, -1, 2), sides)
     if predicted is None or not _near_detection(predicted, detected):
         return None
     return predicted - previous
@@ -453,7 +475,7 @@ def _stabilize(detections: list[np.ndarray | None], motion: list[np.ndarray | No
         travel[1:] = np.cumsum(motion[start + 1:stop], axis=0)
         # Filter down the time axis only, keeping all eight corner coordinates independent.
         offsets = (raw - travel).reshape(-1, 8)
-        smooth = cv2.GaussianBlur(offsets, (1, 0), sigmaX=0, sigmaY=max(1., float(fps) / 4))
+        smooth = cv2.GaussianBlur(offsets, (1, 0), sigmaX=0, sigmaY=max(1., float(fps) / 8))
         for i, points in enumerate(travel + smooth.reshape(raw.shape)):
             if (_near_detection(points, raw[i]) and points.min() >= 0 and (points < (width, height)).all()
                     and cv2.isContourConvex(np.round(points).astype(np.int32))):

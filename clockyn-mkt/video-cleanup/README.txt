@@ -128,10 +128,13 @@ matching images for a single clip, or all 13 for the complete ad.
 
 Click Detect screens & preview. Auto looks for one display with a dark bezel.
 For plain grey screens it can recover a corner hidden by a hand if enough of
-all four edges remain visible. It checks the inner glass rather than the
-shiny outer rim and limits how far motion tracking can shift the corners.
+all four edges remain visible. It locates the inner glass to subpixel
+precision and filters out movement from fingers crossing the bezel.
+For a stationary or panning phone, the corners move together to avoid
+wobble. Tilts and zooms can still change the shape and size of the screen.
 Stabilization restarts after a cut, a gap or a change of screenshot. Preview
-and export use the same stabilized corners.
+and export use the same stabilized corners. For previously saved tracks,
+run Detect screens & preview again to apply the updated stabilization.
 Use portrait captures for upright phones and landscape captures for laptops.
 
 Studio trims each screenshot to the frames where it found the display.
