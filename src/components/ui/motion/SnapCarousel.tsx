@@ -73,6 +73,14 @@ export type SnapCarouselProps<T> = {
   hintStep?: number;
   /** How long the last item stays in view before sliding back, in ms. Default 1100. */
   hintHold?: number;
+  /**
+   * `'steps'` (default): the item-by-item pass described above. `'sweep'`: one single smooth movement from the first item to the last and
+   * straight back to the start, with no stop on the way (`hintStep` and `hintHold` are not used); `hintDuration` is how long the whole
+   * out-and-back takes.
+   */
+  hintStyle?: 'steps' | 'sweep';
+  /** `'sweep'` only: the whole out-and-back in ms. Default 1800. */
+  hintDuration?: number;
   testID?: string;
   dotsTestID?: string;
   prevTestID?: string;
@@ -141,6 +149,8 @@ export function SnapCarousel<T>({
   hintDelay = 900,
   hintStep = 650,
   hintHold = 1100,
+  hintStyle = 'steps',
+  hintDuration = 1800,
   testID,
   dotsTestID,
   prevTestID,
@@ -179,6 +189,28 @@ export function SnapCarousel<T>({
   const hintReady = !!hintKey && !reduceMotion && width > 0 && data.length > 1;
   useEffect(() => {
     if (!hintReady || !hintKey || shownHints.has(hintKey)) return;
+    if (hintStyle === 'sweep') {
+      // One continuous movement: the offset follows a smooth curve from the start to the last item and back to exactly where it began
+      // (it eases in, turns round and eases out, so nothing jerks). Every frame checks that the person has not taken over.
+      let frame: ReturnType<typeof requestAnimationFrame> | undefined;
+      const begin = setTimeout(() => {
+        if (userTookOverRef.current || lastRef.current <= 0) return;
+        shownHints.add(hintKey);
+        const distance = lastRef.current * stepRef.current;
+        const started = Date.now();
+        const tick = () => {
+          if (userTookOverRef.current) return;
+          const t = Math.min(1, (Date.now() - started) / Math.max(1, hintDuration));
+          scroller.current?.scrollTo({ x: Math.round(distance * (0.5 - 0.5 * Math.cos(2 * Math.PI * t))), animated: false });
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      }, hintDelay);
+      return () => {
+        clearTimeout(begin);
+        if (frame !== undefined) cancelAnimationFrame(frame);
+      };
+    }
     // One animated scroll per item (a long single scroll would be over in a blink and the cards in between would not be seen), then one
     // scroll back to the start. Every timer checks that the person has not taken over.
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -195,7 +227,7 @@ export function SnapCarousel<T>({
       scroller.current?.scrollTo({ x: 0, animated: true });
     }, hintDelay + (items - 1) * hintStep + hintHold));
     return () => timers.forEach(clearTimeout);
-  }, [hintReady, hintKey, hintDelay, hintStep, hintHold]);
+  }, [hintReady, hintKey, hintDelay, hintStep, hintHold, hintStyle, hintDuration]);
 
   const goTo = useCallback(
     (i: number) => {

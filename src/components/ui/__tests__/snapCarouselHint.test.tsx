@@ -13,7 +13,7 @@ const DATA = ['a', 'b', 'c', 'd'];
 const STEP = 100 + 14;
 const PASS = [STEP, 2 * STEP, 3 * STEP];                         // the four items: b, c and d each come into view in turn
 
-function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintStep?: number; hintHold?: number }) {
+function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintStep?: number; hintHold?: number; hintStyle?: 'steps' | 'sweep'; hintDuration?: number }) {
   return (
     <SnapCarousel
       testID="car"
@@ -160,5 +160,46 @@ describe('SnapCarousel one-time hint', () => {
     await view.unmount();
     await wait(5000);
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('SnapCarousel sweep hint (one smooth move out and back)', () => {
+  const END = 3 * STEP;                                            // the last of the four items
+  const xs = (scrollTo: jest.Mock) => targets(scrollTo);
+
+  it('moves once, smoothly, from the first item to the last and straight back to exactly the start, then never again', async () => {
+    const { scrollTo } = await mount({ hintStyle: 'sweep', hintDelay: 200, hintDuration: 1000 });
+    await wait(150);
+    expect(scrollTo).not.toHaveBeenCalled();                       // waits a moment first
+    await wait(1400);                                              // 1550 ms: the whole 1000 ms movement (starting at 200) is over
+    const path = xs(scrollTo);
+    expect(path.length).toBeGreaterThan(10);                       // many small moves, not one jump
+    expect(path[path.length - 1]).toBe(0);                         // back exactly where it began
+    const peak = Math.max(...path);
+    expect(peak).toBe(END);                                        // it really reached the last item
+    const top = path.indexOf(peak);
+    for (let i = 1; i <= top; i++) expect(path[i]).toBeGreaterThanOrEqual(path[i - 1]);                 // one way out ...
+    for (let i = top + 1; i < path.length; i++) expect(path[i]).toBeLessThanOrEqual(path[i - 1]);       // ... one way back, no stop between
+    expect(scrollTo.mock.calls.every((c) => (c[0] as { animated: boolean }).animated === false)).toBe(true);
+    const count = path.length;
+    await wait(60000);
+    expect(xs(scrollTo)).toHaveLength(count);                      // no loop
+  });
+
+  it('stops the moment the person touches the list', async () => {
+    const { scrollTo } = await mount({ hintStyle: 'sweep', hintDelay: 100, hintDuration: 1000 });
+    await wait(400);
+    const before = xs(scrollTo).length;
+    expect(before).toBeGreaterThan(0);
+    await fireEvent(scrollerHost('car').parent as never, 'touchStart');
+    await wait(3000);
+    expect(xs(scrollTo)).toHaveLength(before);                     // nothing more: no slide back against their finger
+  });
+
+  it('is skipped when the system asks for reduced motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const reduced = await mount({ hintStyle: 'sweep', hintDelay: 100, hintDuration: 500 });
+    await wait(2000);
+    expect(reduced.scrollTo).not.toHaveBeenCalled();
   });
 });
