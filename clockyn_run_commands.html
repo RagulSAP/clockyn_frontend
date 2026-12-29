@@ -991,14 +991,14 @@ eas env:create --name GOOGLE_MAPS_API_KEY --value PASTE_THE_KEY --environment pr
       <tr><td>Package name</td><td><code>com.clockyn.app</code></td></tr>
       <tr><td>Default activity class name</td><td>Normally <code>com.clockyn.app.MainActivity</code>. Confirm it in the generated <code>AndroidManifest.xml</code> after a build.</td></tr>
       <tr><td>Google Play link</td><td><code>https://play.google.com/store/apps/details?id=com.clockyn.app</code></td></tr>
-      <tr><td>Key hashes</td><td>One for the EAS upload key and one for the Play App Signing key (below).</td></tr>
+      <tr><td>Key hashes</td><td>Start with <b>one</b>: the key that signs the build you test with (EAS key). After the app is on Google Play, add the <b>Play App Signing</b> key too. That one signs what real users install (below).</td></tr>
     </table>
     <p><b>Key hashes.</b> Meta wants the SHA-1 of the signing certificate converted to base64. Get the SHA-1 of the EAS key (the same step as in the Maps key tab, Step 4):</p>
     <div class="cmd"><pre>cd C:\POC\clockyn_frontend
 eas credentials --platform android</pre><button class="copy">Copy</button></div>
     <p>Get the Play one in Play Console: your app, <b>Test and release</b>, <b>App integrity</b>, <b>App signing</b>, copy the SHA-1 of the <b>app signing key certificate</b>. Convert each SHA-1 (replace the example) and paste the result into Meta:</p>
     <div class="cmd"><pre>node -e "console.log(Buffer.from('AB:CD:EF:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12'.replace(/:/g,''),'hex').toString('base64'))"</pre><button class="copy">Copy</button></div>
-    <p><b>Less certain:</b> Meta may not insist on key hashes for install ads, but adding both is harmless.</p>
+    <p><b>If Meta’s page shows only one key hash box:</b> paste one value now (the EAS key, so your preview build works). When the app is live on Google Play, come back and add the Play App Signing value too. Use the add button next to the box if there is one, or replace the value if the box takes only one. Installs from Google Play carry Google’s signing key, so that is the important one for real users; the EAS key only matters for your own test builds. <b>Less certain:</b> I have not seen Meta’s current screen, so the exact box and button names may differ, and Meta may not insist on key hashes for install ads at all.</p>
 
     <h3>Step 5. Add the iOS platform</h3>
     <p>Same page, <b>Add platform</b>, <b>iOS</b>:</p>
