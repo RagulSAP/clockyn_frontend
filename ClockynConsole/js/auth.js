@@ -150,7 +150,6 @@ function showLogoutModal() {
   function close() {
     ov.classList.remove('open');
     document.removeEventListener('keydown', onKey, true);
-    ov.removeEventListener('mousedown', onBackdrop);
     cancel.onclick = null; confirmBtn.onclick = null;
     if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
   }
@@ -162,7 +161,6 @@ function showLogoutModal() {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   }
-  function onBackdrop(e) { if (e.target === ov) close(); }
 
   cancel.onclick = close;
   confirmBtn.onclick = function () {
@@ -171,7 +169,6 @@ function showLogoutModal() {
     logout();
   };
   document.addEventListener('keydown', onKey, true);
-  ov.addEventListener('mousedown', onBackdrop);
   ov.classList.add('open');
   cancel.focus();                                           /* safe default for a destructive action */
 }

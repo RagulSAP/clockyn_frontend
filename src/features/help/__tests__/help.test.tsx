@@ -46,7 +46,16 @@ jest.mock('expo-video', () => {
   };
 });
 
-const video = (id: string, name: string): SupportVideo => ({ id, name, url: `https://bucket.example.com/guide/${id}.mp4?sig=1` });
+const video = (id: string, name: string, extra: Partial<SupportVideo> = {}): SupportVideo => ({
+  id,
+  name,
+  url: `https://bucket.example.com/guide/${id}.mp4?sig=1`,
+  durationSeconds: null,
+  thumbnailUrl: null,
+  description: null,
+  createdAt: null,
+  ...extra,
+});
 
 beforeEach(() => {
   jest.clearAllMocks();

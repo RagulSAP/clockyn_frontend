@@ -1688,9 +1688,6 @@
       if (e.shiftKey && (a === first || !$('lc-pv').contains(a))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (a === last || !$('lc-pv').contains(a))) { e.preventDefault(); first.focus(); }
     });
-    var stageDown = false;
-    $('lc-pv-stage').addEventListener('pointerdown', function (e) { stageDown = e.target === $('lc-pv-stage'); });
-    $('lc-pv-stage').addEventListener('click', function (e) { if (stageDown && e.target === $('lc-pv-stage') && P && !P.crop) cancelPreview(); stageDown = false; });
     /* a file dropped on the dialog must not navigate the tab away */
     $('lc-pv').addEventListener('dragover', function (e) { e.preventDefault(); });
     $('lc-pv').addEventListener('drop', function (e) { e.preventDefault(); });
@@ -1812,9 +1809,7 @@
     $('lc-confirm-ok').addEventListener('click', function () { closeConfirm(true); });
     $('lc-confirm-cancel').addEventListener('click', function () { closeConfirm(false); });
     $('lc-confirm-x').addEventListener('click', function () { closeConfirm(false); });
-    $('lc-confirm').addEventListener('mousedown', function (e) { if (e.target === $('lc-confirm')) closeConfirm(false); });
     $('lc-lightbox-x').addEventListener('click', closeLightbox);
-    $('lc-lightbox').addEventListener('click', function (e) { if (e.target === $('lc-lightbox')) closeLightbox(); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (P) { if (P.crop) exitCrop(); else cancelPreview(); return; }

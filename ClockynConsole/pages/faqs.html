@@ -308,7 +308,7 @@
   </div>
 
   <!-- Add / edit modal -->
-  <div class="modal-overlay" id="faq-modal" onclick="overlayClick(event, 'faq')">
+  <div class="modal-overlay" id="faq-modal">
     <div class="modal-box faq-modal" role="dialog" aria-modal="true" aria-labelledby="f-title">
       <div class="modal-header">
         <h2 id="f-title">Add FAQ</h2>
@@ -365,7 +365,7 @@
   </div>
 
   <!-- Rename category: confirms what will change, then updates the FAQs one by one with progress -->
-  <div class="modal-overlay" id="rename-modal" onclick="overlayClick(event, 'rename')">
+  <div class="modal-overlay" id="rename-modal">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="r-title" aria-describedby="r-info">
       <div class="modal-header">
         <h2 id="r-title">Rename category</h2>
@@ -392,7 +392,7 @@
   </div>
 
   <!-- Delete confirmation (shared) -->
-  <div class="modal-overlay" id="confirm-modal" onclick="overlayClick(event, 'confirm')">
+  <div class="modal-overlay" id="confirm-modal">
     <div class="modal-box modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="c-title" aria-describedby="c-text">
       <div class="modal-header">
         <h2 id="c-title">Delete this FAQ?</h2>
@@ -509,10 +509,6 @@
       $(id).classList.remove('open');
       if (lastFocus && lastFocus.focus && document.contains(lastFocus)) { try { lastFocus.focus(); } catch (e) {} }
       lastFocus = null;
-    }
-    function overlayClick(e, which) {
-      if (e.target !== e.currentTarget) return;
-      if (which === 'confirm') closeConfirm(); else if (which === 'rename') closeRename(); else closeFaqModal();
     }
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {

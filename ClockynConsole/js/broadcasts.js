@@ -332,9 +332,6 @@
       else if (!e.shiftKey && (document.activeElement === last || !ov.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
     }
   }, true);
-  ['cf-modal', 'rc-modal'].forEach(function (id) {
-    $(id).addEventListener('mousedown', function (e) { if (e.target === $(id)) closeModal(id); });
-  });
 
   /* ───────────────────────── multi-select dropdowns ───────────────────────── */
   var MS = {};                                  /* key -> {root, trigger, panel, list, search, hint, valueEl} */

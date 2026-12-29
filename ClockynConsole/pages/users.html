@@ -520,10 +520,7 @@
       }
     }
 
-    // Close on backdrop click or Escape
-    document.getElementById('att-range-modal').addEventListener('click', function(e) {
-      if (e.target === this) closeAttModal();
-    });
+    // Close with Escape (a click outside does not close it: only the X, Cancel or Escape do)
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') closeAttModal();
     });

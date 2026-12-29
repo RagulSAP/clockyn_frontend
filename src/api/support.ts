@@ -4,14 +4,39 @@
  */
 import { api } from '@/lib/api/client';
 import type { SupportFaq, SupportVideo } from '@/types/api/support';
-import { listOf, str } from './mappers/common';
+import { listOf, num, optStr, str } from './mappers/common';
 import { requireId, seg } from './sharedHelpers';
+
+/** Whole seconds, or null when missing, zero, negative or not a number (an unknown length is shown as nothing, never as 0:00). */
+function videoDuration(v: unknown): number | null {
+  const n = num(v, 0);
+  return n > 0 ? Math.round(n) : null;
+}
+
+function httpUrl(v: unknown): string | null {
+  const s = str(v);
+  return /^https?:\/\//i.test(s) ? s : null;
+}
+
+/** The server's time text as given, or null when it is not a real date. */
+function isoTime(v: unknown): string | null {
+  const s = str(v);
+  return s !== '' && !Number.isNaN(Date.parse(s)) ? s : null;
+}
 
 /** `GET /support/videos` — the Video Hub: active guide videos only (the server hides status 0) with presigned playback URLs. */
 export async function listSupportVideos(): Promise<SupportVideo[]> {
   const body = await api.get<unknown>('/support/videos');
   return listOf(body)
-    .map((r) => ({ id: str(r.id), name: str(r.name).trim(), url: str(r.url) }))
+    .map((r) => ({
+      id: str(r.id),
+      name: str(r.name).trim(),
+      url: str(r.url),
+      durationSeconds: videoDuration(r.duration_seconds),
+      thumbnailUrl: httpUrl(r.thumbnail_url),
+      description: optStr(r.description) ?? null,
+      createdAt: isoTime(r.created_at),
+    }))
     .filter((v) => v.name !== '' && /^https?:\/\//i.test(v.url));
 }
 

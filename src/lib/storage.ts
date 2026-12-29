@@ -36,6 +36,8 @@ export const STORAGE_KEYS = {
   themePreference: '@clockyn/theme-preference',
   /** Chat group colour themes `{ [groupId]: index }`. Scope: user id. */
   groupThemes: '@clockyn/group-themes',
+  /** Video Hub layout: 'cards' | 'list'. A display preference, so it survives sign-out. */
+  videoHubView: '@clockyn/video-hub-view',
   /** Image URL cache prefix (`@clockyn/img/<key>`). */
   imageCachePrefix: '@clockyn/img/',
 
@@ -46,6 +48,8 @@ export const STORAGE_KEYS = {
   announcementSeenTargeted: '@clockyn/announcement-seen-targeted',
   /** JSON string[] of lead ids already seen by an employee. Scope: user id. */
   crmSeenLeadIds: '@clockyn/crm-seen-lead-ids',
+  /** JSON string[] of Video Hub video ids this user has opened (the "Watched" tick). Scope: user id. */
+  videoHubWatched: '@clockyn/video-hub-watched',
   /** Last <= 50 punch notifications `{ id, title, body, image_url, type, received_at }`. Scope: user id. */
   punchNotifications: '@clockyn/punch-notifications',
 
@@ -82,6 +86,7 @@ export const SESSION_SCOPED_KEYS: readonly string[] = [
   STORAGE_KEYS.announcementSeenBroadcast,
   STORAGE_KEYS.announcementSeenTargeted,
   STORAGE_KEYS.crmSeenLeadIds,
+  STORAGE_KEYS.videoHubWatched,
   STORAGE_KEYS.punchNotifications,
   STORAGE_KEYS.generatedReports,
   STORAGE_KEYS.downloadedInvoices,

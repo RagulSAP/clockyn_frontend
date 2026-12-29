@@ -149,7 +149,7 @@
   </div>
 
   <!-- Add Coupon Modal -->
-  <div id="add-modal" class="modal-overlay" onclick="closeOnOverlay(event,'add-modal')">
+  <div id="add-modal" class="modal-overlay">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="add-title">
       <div class="modal-header">
         <h2 id="add-title">Add Coupon</h2>
@@ -174,7 +174,7 @@
   </div>
 
   <!-- Edit Coupon Modal -->
-  <div id="edit-modal" class="modal-overlay" onclick="closeOnOverlay(event,'edit-modal')">
+  <div id="edit-modal" class="modal-overlay">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="edit-title">
       <div class="modal-header">
         <h2 id="edit-title">Edit Coupon</h2>
@@ -207,7 +207,7 @@
   </div>
 
   <!-- Delete confirmation -->
-  <div id="delete-modal" class="modal-overlay" onclick="closeOnOverlay(event,'delete-modal')">
+  <div id="delete-modal" class="modal-overlay">
     <div class="modal-box modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
       <div class="modal-header">
         <h2 id="delete-title">Delete coupon?</h2>
@@ -335,7 +335,6 @@
     /* ── Modals (shared .modal-overlay / .open) ── */
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function closeOnOverlay(e, id) { if (e.target.id === id) closeModal(id); }
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Escape') return;
       ['add-modal', 'edit-modal', 'delete-modal'].forEach(closeModal);

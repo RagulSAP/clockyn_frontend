@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-28",
-  "count": 38,
+  "generated": "2026-12-29",
+  "count": 39,
   "categories": [
     "Getting started",
     "Operations",
@@ -2427,7 +2427,7 @@
     {
       "id": "video-hub",
       "title": "Video Hub (guide videos for the app)",
-      "summary": "How to upload, preview, rename, hide and delete the guide videos that appear in the app's Support > Video Hub, and what the Videos tab shows.",
+      "summary": "How to upload, preview, edit, hide and delete the guide videos that appear in the app's Support > Video Hub, and what the Videos tab shows.",
       "category": "Support",
       "audience": "operator",
       "tags": [
@@ -2438,6 +2438,10 @@
         "mp4",
         "preview",
         "rename",
+        "edit",
+        "thumbnail",
+        "duration",
+        "description",
         "activate",
         "deactivate",
         "delete",
@@ -2445,8 +2449,9 @@
         "support tab"
       ],
       "page": "videos.html",
-      "updated": "2026-11-15",
+      "updated": "2026-12-29",
       "related": [
+        "video-cards",
         "video-views",
         "faq-hub",
         "live-chat",
@@ -2471,8 +2476,8 @@
         },
         {
           "level": 2,
-          "text": "Preview, hide, rename and delete",
-          "id": "preview-hide-rename-and-delete"
+          "text": "Preview, hide, edit and delete",
+          "id": "preview-hide-edit-and-delete"
         },
         {
           "level": 2,
@@ -2515,8 +2520,94 @@
           "id": "who-can-see-the-videos-tab"
         }
       ],
-      "words": 999,
+      "words": 1143,
       "order": 25
+    },
+    {
+      "id": "video-cards",
+      "title": "Video card details (thumbnail, length and description)",
+      "summary": "What the thumbnail, length and description of a guide video are, how the browser fills them in at upload time, the 2 MB image limit, how to change them later, and what the app shows.",
+      "category": "Support",
+      "audience": "operator",
+      "tags": [
+        "video hub",
+        "thumbnail",
+        "duration",
+        "length",
+        "description",
+        "card",
+        "image",
+        "upload",
+        "edit",
+        "detect duration"
+      ],
+      "page": "videos.html",
+      "updated": "2026-12-29",
+      "related": [
+        "video-hub",
+        "video-views",
+        "roles-and-permissions"
+      ],
+      "path": "support/video-cards.md",
+      "headings": [
+        {
+          "level": 2,
+          "text": "What the app shows",
+          "id": "what-the-app-shows"
+        },
+        {
+          "level": 2,
+          "text": "Where the details come from",
+          "id": "where-the-details-come-from"
+        },
+        {
+          "level": 2,
+          "text": "Choose your own picture or none",
+          "id": "choose-your-own-picture-or-none"
+        },
+        {
+          "level": 2,
+          "text": "Write a description",
+          "id": "write-a-description"
+        },
+        {
+          "level": 2,
+          "text": "Change the details later",
+          "id": "change-the-details-later"
+        },
+        {
+          "level": 2,
+          "text": "What can go wrong",
+          "id": "what-can-go-wrong"
+        },
+        {
+          "level": 2,
+          "text": "Common questions",
+          "id": "common-questions"
+        },
+        {
+          "level": 3,
+          "text": "Does the browser upload the whole video twice?",
+          "id": "does-the-browser-upload-the-whole-video-twice"
+        },
+        {
+          "level": 3,
+          "text": "Can I use a picture that is not from the video?",
+          "id": "can-i-use-a-picture-that-is-not-from-the-video"
+        },
+        {
+          "level": 3,
+          "text": "Why is the length not editable?",
+          "id": "why-is-the-length-not-editable"
+        },
+        {
+          "level": 3,
+          "text": "Will the description appear in search?",
+          "id": "will-the-description-appear-in-search"
+        }
+      ],
+      "words": 852,
+      "order": 26
     },
     {
       "id": "video-views",
@@ -2616,7 +2707,7 @@
         }
       ],
       "words": 783,
-      "order": 26
+      "order": 27
     },
     {
       "id": "faq-hub",
@@ -2722,7 +2813,7 @@
         }
       ],
       "words": 1152,
-      "order": 27
+      "order": 28
     },
     {
       "id": "clickstream",
@@ -2834,7 +2925,7 @@
         }
       ],
       "words": 1129,
-      "order": 28
+      "order": 29
     },
     {
       "id": "start-a-chat-with-a-company",
@@ -2938,7 +3029,7 @@
         }
       ],
       "words": 879,
-      "order": 29
+      "order": 30
     },
     {
       "id": "glossary",
@@ -3255,7 +3346,7 @@
         }
       ],
       "words": 1199,
-      "order": 30
+      "order": 31
     },
     {
       "id": "troubleshooting",
@@ -3373,7 +3464,7 @@
         }
       ],
       "words": 1112,
-      "order": 31
+      "order": 32
     },
     {
       "id": "settings-page",
@@ -3473,7 +3564,7 @@
         }
       ],
       "words": 927,
-      "order": 32
+      "order": 33
     },
     {
       "id": "how-the-console-works",
@@ -3561,7 +3652,7 @@
         }
       ],
       "words": 1015,
-      "order": 33
+      "order": 34
     },
     {
       "id": "running-and-testing-locally",
@@ -3645,7 +3736,7 @@
         }
       ],
       "words": 880,
-      "order": 34
+      "order": 35
     },
     {
       "id": "deploying-the-console",
@@ -3732,7 +3823,7 @@
         }
       ],
       "words": 788,
-      "order": 35
+      "order": 36
     },
     {
       "id": "adding-a-page",
@@ -3804,7 +3895,7 @@
         }
       ],
       "words": 712,
-      "order": 36
+      "order": 37
     },
     {
       "id": "api-map",
@@ -3825,7 +3916,7 @@
         "reference"
       ],
       "page": "",
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "related": [
         "how-the-console-works",
         "security-settings",
@@ -3884,8 +3975,8 @@
           "id": "where-is-the-operator-guard-decided"
         }
       ],
-      "words": 1199,
-      "order": 37
+      "words": 1200,
+      "order": 38
     },
     {
       "id": "security-settings",
@@ -3980,7 +4071,7 @@
         }
       ],
       "words": 967,
-      "order": 38
+      "order": 39
     }
   ]
 }

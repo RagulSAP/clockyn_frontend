@@ -19,12 +19,20 @@
     .vtable td.when { font-size: 12.5px; color: var(--text-muted); min-width: 96px; }
     .vcell { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .vthumb {
-      width: 40px; height: 40px; border-radius: var(--radius-sm); flex-shrink: 0;
+      position: relative; overflow: hidden; padding: 0;
+      width: 72px; height: 44px; border-radius: var(--radius-sm); flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       background: var(--primary-soft); color: var(--text); border: 1px solid var(--border);
       transition: background-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
     }
     .vthumb:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .vthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* with a picture the play icon sits on a dark disc and only shows on hover / focus */
+    .vthumb.has-img .i { position: relative; box-sizing: content-box; padding: 5px; border-radius: 50%; background: var(--gradient-end); color: var(--on-gradient); opacity: 0; transition: opacity var(--motion-fast) var(--ease); }
+    .vthumb.has-img:hover .i, .vthumb.has-img:focus-visible .i { opacity: 0.9; }
+    .vtable td.len { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); white-space: nowrap; }
+    .vtable td.len.none { color: var(--text-muted); font-weight: 500; }
+    .vdesc { margin-top: 2px; max-width: 300px; font-size: 12.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vthumb:active:not(:disabled) { transform: scale(0.94); }
     .vthumb:disabled { opacity: 0.45; cursor: not-allowed; }
     .vtext { min-width: 0; max-width: 300px; }
@@ -103,6 +111,28 @@
     .callout.danger { background: var(--danger-soft); color: var(--danger); }
     .callout .i { margin-top: 1px; }
 
+    /* ── Thumbnail and length (upload and edit modals) ── */
+    .cover { margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
+    .cover-row { display: flex; gap: 12px; align-items: flex-start; }
+    .cover-frame {
+      position: relative; flex-shrink: 0; width: 96px; height: 96px; overflow: hidden; border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      background: var(--gradient-end); color: var(--on-gradient); border: 1px solid var(--border);
+    }
+    .cover-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .cover-frame .ph { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; font-size: 11px; text-align: center; opacity: 0.7; }
+    .cover-info { min-width: 0; flex: 1; }
+    .cover-title { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .cover-info .vchips { margin-top: 6px; }
+    .cover-info .form-hint { margin-top: 6px; line-height: 1.45; }
+    .cover-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cover .form-group { margin: 12px 0 0; }
+    .cover .field-error { margin-top: 6px; min-height: 0; }
+    .cover .field-error:empty { display: none; }
+    .char-count { float: right; font-weight: 500; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .char-count.at-max { color: var(--warning); }
+    .form-group textarea { resize: vertical; min-height: 72px; }
+
     /* ── Preview and done modals ── */
     .modal-box.preview { max-width: 680px; }
     .preview-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
@@ -132,7 +162,7 @@
       .vtable tbody td.actions { display: block; text-align: left; padding: 10px 0 0; }
       .vtable tbody td.actions::before { display: none; }
       .vtable tbody td.actions .actions-cell { gap: 8px; flex-wrap: wrap; }
-      .vpath { max-width: 100%; }
+      .vpath, .vdesc { max-width: 100%; }
       .vtext { max-width: none; }
       .vtable tr.sk-row { display: block; }
       .vtable tr.sk-row td { display: block; padding: 6px 0; }
@@ -240,6 +270,7 @@
             <thead>
               <tr>
                 <th>Video</th>
+                <th>Length</th>
                 <th>Status</th>
                 <th>Views</th>
                 <th>Added</th>
@@ -247,7 +278,7 @@
               </tr>
             </thead>
             <tbody id="videos-tbody">
-              <tr class="sk-row"><td colspan="5"><div class="skeleton skeleton-line"></div></td></tr>
+              <tr class="sk-row"><td colspan="6"><div class="skeleton skeleton-line"></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -257,7 +288,7 @@
   </div>
 
   <!-- Upload modal: form with a live preview, then an "uploaded" state with a preview of the stored copy -->
-  <div class="modal-overlay" id="upload-modal" onclick="overlayClick(event, 'upload')">
+  <div class="modal-overlay" id="upload-modal">
     <div class="modal-box modal-lg" role="dialog" aria-modal="true" aria-labelledby="u-title">
       <div class="modal-header">
         <div class="mh-title">
@@ -286,6 +317,11 @@
               </div>
               <div class="form-hint">Use MP4 (H.264 video, AAC audio) so it plays on every phone and browser. Maximum 500 MB.</div>
             </div>
+            <div class="form-group">
+              <label for="u-desc">Description (optional) <span class="char-count" id="u-desc-count" aria-hidden="true">0/300</span></label>
+              <textarea id="u-desc" rows="3" maxlength="300" placeholder="One or two lines shown under the video in the app" aria-describedby="u-desc-hint"></textarea>
+              <div class="form-hint" id="u-desc-hint">Shown on the video's card in the app. Up to 300 characters.</div>
+            </div>
             <div class="progress-wrap" id="u-progress-wrap" hidden>
               <div class="progress-row"><span id="u-progress-label">Uploading…</span><span id="u-progress-text">0%</span></div>
               <div class="progress"><div class="progress-fill" id="u-progress-bar" style="width:0"></div></div>
@@ -303,6 +339,26 @@
             <div class="callout danger" id="u-warn" role="alert" hidden>
               <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
               <span id="u-warn-text"></span>
+            </div>
+            <div class="cover" id="u-cover" hidden>
+              <div class="cover-row">
+                <div class="cover-frame">
+                  <img id="u-cover-img" alt="Thumbnail preview" hidden />
+                  <span class="ph" id="u-cover-ph"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>No thumbnail</span>
+                </div>
+                <div class="cover-info">
+                  <div class="cover-title">Thumbnail and length</div>
+                  <div class="vchips"><span class="meta-chip" id="u-cover-len">Length: reading…</span></div>
+                  <div class="form-hint" id="u-cover-hint" role="status"></div>
+                  <div class="cover-actions"><button type="button" class="btn btn-ghost btn-sm" id="u-thumb-remove" hidden>Remove thumbnail</button></div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="u-thumb-file">Choose another image</label>
+                <input type="file" id="u-thumb-file" accept="image/jpeg,image/png,image/webp" />
+                <div class="form-hint">Optional. JPEG, PNG or WebP, up to 2 MB. It replaces the picture taken from the video.</div>
+              </div>
+              <div class="field-error" id="u-thumb-error" role="alert"></div>
             </div>
           </div>
         </div>
@@ -338,7 +394,7 @@
   </div>
 
   <!-- Preview modal (opened from the table) -->
-  <div class="modal-overlay" id="preview-modal" onclick="overlayClick(event, 'preview')">
+  <div class="modal-overlay" id="preview-modal">
     <div class="modal-box modal-lg preview" role="dialog" aria-modal="true" aria-labelledby="p-title">
       <div class="modal-header">
         <div class="mh-title">
@@ -370,11 +426,11 @@
   </div>
 
   <!-- Edit modal -->
-  <div class="modal-overlay" id="edit-modal" onclick="overlayClick(event, 'edit')">
-    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="e-title">
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="e-title">
       <div class="modal-header">
-        <h2 id="e-title">Rename video</h2>
-        <button type="button" class="modal-close" aria-label="Close" onclick="closeEditModal()">
+        <h2 id="e-title">Edit video</h2>
+        <button type="button" class="modal-close" id="e-x" aria-label="Close" onclick="closeEditModal()">
           <svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
@@ -383,9 +439,37 @@
         <label for="e-name">Video name *</label>
         <input type="text" id="e-name" maxlength="150" />
       </div>
+      <div class="form-group">
+        <label for="e-desc">Description (optional) <span class="char-count" id="e-desc-count" aria-hidden="true">0/300</span></label>
+        <textarea id="e-desc" rows="3" maxlength="300" placeholder="One or two lines shown under the video in the app" aria-describedby="e-desc-hint"></textarea>
+        <div class="form-hint" id="e-desc-hint">Shown on the video's card in the app. Up to 300 characters. Leave it empty to show none.</div>
+      </div>
+      <div class="cover" style="margin-top:0">
+        <div class="cover-row">
+          <div class="cover-frame">
+            <img id="e-cover-img" alt="Current thumbnail" hidden />
+            <span class="ph" id="e-cover-ph"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>No thumbnail</span>
+          </div>
+          <div class="cover-info">
+            <div class="cover-title">Thumbnail and length</div>
+            <div class="vchips"><span class="meta-chip" id="e-len">Length: not set</span></div>
+            <div class="form-hint" id="e-cover-hint" role="status"></div>
+            <div class="cover-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="e-detect" hidden>Detect duration</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="e-thumb-remove" hidden>Remove thumbnail</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="e-thumb-file">Choose a thumbnail image</label>
+          <input type="file" id="e-thumb-file" accept="image/jpeg,image/png,image/webp" />
+          <div class="form-hint">JPEG, PNG or WebP, up to 2 MB. It is uploaded when you save.</div>
+        </div>
+        <div class="field-error" id="e-thumb-error" role="alert"></div>
+      </div>
       <div class="field-error" id="e-error" role="alert"></div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+        <button type="button" class="btn btn-ghost" id="e-cancel" onclick="closeEditModal()">Cancel</button>
         <button type="button" class="btn btn-primary" id="e-submit" onclick="submitEdit()">Save changes</button>
       </div>
     </div>
@@ -434,21 +518,57 @@
       if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(n >= 100 * 1024 * 1024 ? 0 : 1) + ' MB';
       return Math.max(1, Math.round(n / 1024)) + ' KB';
     }
+    /* 83 -> "1:23", 3725 -> "1:02:05"; '' for anything that is not a positive number (null, NaN, Infinity, 0). */
     function formatDuration(sec) {
+      sec = Number(sec);
       if (!isFinite(sec) || sec <= 0) return '';
-      var m = Math.floor(sec / 60), s = Math.round(sec % 60);
-      if (s === 60) { m += 1; s = 0; }
-      return m + ':' + (s < 10 ? '0' : '') + s;
+      var total = Math.round(sec);
+      var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+      var two = function (n) { return (n < 10 ? '0' : '') + n; };
+      return h > 0 ? h + ':' + two(m) + ':' + two(s) : m + ':' + two(s);
     }
+
+    var THUMB_MAX_SIDE = 640;                 /* longest side of the picture taken from the video, in pixels */
+    var THUMB_QUALITY = 0.8;
+    var IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    var IMG_MAX_BYTES = 2 * 1024 * 1024;
+    var DESC_MAX = 300;
+    var MAX_DURATION_S = 86400;
+    var META_TIMEOUT_MS = 10000;              /* give up reading the video's length after this */
+    var SEEK_TIMEOUT_MS = 10000;              /* give up taking the picture after this */
+
+    /* Fit width x height inside max x max, keep the aspect ratio, never enlarge. */
+    function scaleSize(w, h, max) {
+      w = Number(w); h = Number(h);
+      if (!(w > 0) || !(h > 0)) return { w: 0, h: 0 };
+      var k = Math.min(1, max / Math.max(w, h));
+      return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+    }
+    /* The length to send: whole seconds, 1..86400, or null when it is unknown (NaN, Infinity, 0, too long). */
+    function durationToSeconds(d) {
+      d = Number(d);
+      if (!isFinite(d) || d <= 0) return null;
+      var s = Math.max(1, Math.round(d));
+      return s > MAX_DURATION_S ? null : s;
+    }
+    /* '' when the image is acceptable, otherwise the sentence to show. */
+    function validateImage(file) {
+      if (!file) return 'Choose an image.';
+      if (IMG_TYPES.indexOf(file.type) < 0) return 'The image must be a JPEG, PNG or WebP file.';
+      if (file.size > IMG_MAX_BYTES) return 'The image is larger than 2 MB. Choose a smaller one.';
+      return '';
+    }
+    function imageExt(type) { return type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'; }
+    function countText(n) { return n + '/' + DESC_MAX; }
 
     function showToast(msg, ok) {
       var t = $('toast');
       t.textContent = msg;
-      t.style.background = ok === false ? '#dc2626' : '#16a34a';
+      t.style.background = ok === false ? '#dc2626' : ok === 'warn' ? '#b45309' : '#16a34a';
       t.style.opacity = '1';
       t.style.transform = 'translateY(0)';
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(function () { t.style.opacity = '0'; t.style.transform = 'translateY(10px)'; }, 3000);
+      showToast._t = setTimeout(function () { t.style.opacity = '0'; t.style.transform = 'translateY(10px)'; }, ok === 'warn' ? 6000 : 3000);
     }
 
     async function call(method, path, body) {
@@ -485,12 +605,6 @@
       el.removeAttribute('src');
       el.load();
     }
-    function overlayClick(e, which) {
-      if (e.target !== e.currentTarget) return;
-      if (which === 'preview') closePreview();
-      else if (which === 'upload') closeUploadModal();
-      else if (which === 'edit') closeEditModal();
-    }
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (isOpen('preview-modal')) closePreview();
@@ -508,13 +622,13 @@
     }
 
     function stateRow(html) {
-      return '<tr><td class="state-cell" colspan="5">' + html + '</td></tr>';
+      return '<tr><td class="state-cell" colspan="6">' + html + '</td></tr>';
     }
 
     function renderTable() {
       var tbody = $('videos-tbody');
       var q = $('search-input').value.trim().toLowerCase();
-      var rows = videos.filter(function (v) { return !q || String(v.video_name || '').toLowerCase().includes(q); });
+      var rows = videos.filter(function (v) { return !q || String(v.video_name || '').toLowerCase().includes(q) || String(v.description || '').toLowerCase().includes(q); });
       $('table-count').textContent = rows.length + ' video' + (rows.length === 1 ? '' : 's');
       if (!rows.length) {
         if (videos.length) {
@@ -530,24 +644,35 @@
         var id = escHtml(v.id);
         var name = escHtml(v.video_name);
         var off = v.url ? '' : ' disabled';
+        var dur = formatDuration(v.duration_seconds);
         var actions = '<button type="button" class="btn btn-ghost btn-sm" data-act="preview" data-id="' + id + '"' + off + '>' + svg('play') + 'Preview</button>';
         if (isSuper) {
           actions += '<button type="button" class="btn btn-ghost btn-sm ' + (active ? 'act-off' : 'act-on') + '" data-act="toggle" data-id="' + id + '">' + (active ? 'Deactivate' : 'Activate') + '</button>'
-                   + '<button type="button" class="btn btn-ghost btn-sm btn-icon" data-act="edit" data-id="' + id + '" aria-label="Rename ' + name + '" title="Rename">' + svg('pencil') + '</button>'
+                   + '<button type="button" class="btn btn-ghost btn-sm btn-icon" data-act="edit" data-id="' + id + '" aria-label="Edit ' + name + '" title="Edit">' + svg('pencil') + '</button>'
                    + '<button type="button" class="btn btn-ghost btn-sm btn-icon act-del" data-act="delete" data-id="' + id + '" aria-label="Delete ' + name + '" title="Delete">' + svg('trash') + '</button>';
         }
         return '<tr>'
           + '<td class="lead" data-label="Video"><div class="vcell">'
-          +   '<button type="button" class="vthumb" data-act="preview" data-id="' + id + '" aria-label="Preview ' + name + '"' + off + '>' + svg('play', 'i-lg') + '</button>'
+          +   '<button type="button" class="vthumb' + (v.thumbnail_url ? ' has-img' : '') + '" data-act="preview" data-id="' + id + '" aria-label="Preview ' + name + '"' + off + '>'
+          +     (v.thumbnail_url ? '<img src="' + escHtml(v.thumbnail_url) + '" alt="" loading="lazy" onerror="thumbFailed(this)" />' : '') + svg('play', 'i-lg') + '</button>'
           +   '<div class="vtext"><button type="button" class="vname" data-act="preview" data-id="' + id + '" title="' + name + '"' + off + '>' + name + '</button>'
+          +   (v.description ? '<div class="vdesc" title="' + escHtml(v.description) + '">' + escHtml(v.description) + '</div>' : '')
           +   '<div class="vpath" title="' + escHtml(v.s3_path) + '">' + escHtml(v.s3_path) + '</div></div>'
           + '</div></td>'
+          + (dur ? '<td class="len" data-label="Length">' + escHtml(dur) + '</td>' : '<td class="len none" data-label="Length">&mdash;</td>')
           + '<td data-label="Status">' + (active ? '<span class="badge badge-green badge-dot">Active</span>' : '<span class="badge badge-gray badge-dot">Inactive</span>') + '</td>'
           + '<td class="num" data-label="Views">' + (Number(v.view_count) || 0).toLocaleString('en-IN') + '</td>'
           + '<td class="when" data-label="Added">' + escHtml(formatIST(v.created_at)) + '</td>'
           + '<td class="actions" data-label="Actions"><div class="actions-cell">' + actions + '</div></td>'
           + '</tr>';
       }).join('');
+    }
+
+    /* A thumbnail link that no longer loads (an expired presigned link): fall back to the plain placeholder. */
+    function thumbFailed(img) {
+      var b = img.parentNode;
+      if (b && b.classList) b.classList.remove('has-img');
+      if (img.parentNode) img.parentNode.removeChild(img);
     }
 
     function findVideo(id) {
@@ -568,9 +693,9 @@
 
     async function loadVideos() {
       var tbody = $('videos-tbody');
-      tbody.innerHTML = '<tr class="sk-row"><td colspan="5"><div class="skeleton skeleton-line" style="width:46%"></div></td></tr>'
-        + '<tr class="sk-row"><td colspan="5"><div class="skeleton skeleton-line" style="width:62%"></div></td></tr>'
-        + '<tr class="sk-row"><td colspan="5"><div class="skeleton skeleton-line" style="width:38%"></div></td></tr>';
+      tbody.innerHTML = '<tr class="sk-row"><td colspan="6"><div class="skeleton skeleton-line" style="width:46%"></div></td></tr>'
+        + '<tr class="sk-row"><td colspan="6"><div class="skeleton skeleton-line" style="width:62%"></div></td></tr>'
+        + '<tr class="sk-row"><td colspan="6"><div class="skeleton skeleton-line" style="width:38%"></div></td></tr>';
       try {
         var data = await call('GET', '/gen-dashboard/support-videos');
         videos = Array.isArray(data) ? data : [];
@@ -645,34 +770,221 @@
       closeModalEl('preview-modal');
     }
 
-    /* ── Edit (rename) ── */
+    /* ── Reading a video in the browser: its length, and (for a file just chosen) a picture ── */
+    /* Loads `url` into a hidden <video> (metadata only) and resolves, never rejects, with
+     *   { duration: seconds | null, blob: JPEG Blob | null, width, height }.
+     * capture=true also seeks to min(1, duration/2) seconds and draws that frame to a canvas (longest side THUMB_MAX_SIDE).
+     * Only use capture=true on a same-origin URL (an object URL of a chosen file): a canvas read from a cross-origin video is blocked
+     * without storage CORS, so for a stored video pass capture=false and only the length is read. Any failure or timeout just
+     * leaves the fields null. */
+    function analyzeVideo(url, capture) {
+      return new Promise(function (resolve) {
+        var v = document.createElement('video');
+        var out = { duration: null, blob: null, width: 0, height: 0 };
+        var finished = false, timer = null;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          v.onloadedmetadata = null; v.onerror = null; v.onseeked = null;
+          try { v.pause(); } catch (e) {}
+          v.removeAttribute('src');
+          try { v.load(); } catch (e) {}
+          if (v.parentNode) v.parentNode.removeChild(v);
+          resolve(out);
+        }
+        function draw() {
+          try {
+            var s = scaleSize(v.videoWidth, v.videoHeight, THUMB_MAX_SIDE);
+            if (!s.w) { finish(); return; }
+            var c = document.createElement('canvas');
+            c.width = s.w; c.height = s.h;
+            c.getContext('2d').drawImage(v, 0, 0, s.w, s.h);
+            c.toBlob(function (b) {
+              if (b && b.size > 0 && b.size <= IMG_MAX_BYTES) { out.blob = b; out.width = s.w; out.height = s.h; }
+              finish();
+            }, 'image/jpeg', THUMB_QUALITY);
+          } catch (e) { finish(); }
+        }
+        v.hidden = true;
+        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.preload = 'metadata';
+        timer = setTimeout(finish, META_TIMEOUT_MS);
+        v.onerror = finish;
+        v.onloadedmetadata = function () {
+          v.onloadedmetadata = null;
+          var d = Number(v.duration);
+          out.duration = isFinite(d) && d > 0 ? d : null;          /* Infinity / NaN: a recording without a length */
+          if (!capture || !(v.videoWidth > 0 && v.videoHeight > 0)) { finish(); return; }
+          clearTimeout(timer);
+          timer = setTimeout(finish, SEEK_TIMEOUT_MS);
+          v.onseeked = draw;
+          try { v.currentTime = Math.max(0.001, out.duration ? Math.min(1, out.duration / 2) : 0.1); } catch (e) { finish(); }
+        };
+        document.body.appendChild(v);
+        v.src = url;
+      });
+    }
+    /* analyzeVideo for a File the operator chose: own object URL, always freed afterwards. */
+    function analyzeFile(file) {
+      var url = URL.createObjectURL(file);
+      return analyzeVideo(url, true).then(function (r) { URL.revokeObjectURL(url); return r; });
+    }
+
+    /* Presigned PUT of a thumbnail picture (kind 'thumbnail'): resolves the storage key to send as thumbnail_path. */
+    async function uploadThumbnail(blob) {
+      var slot = await call('POST', '/gen-dashboard/support-videos/upload-url', { filename: blob.name || ('thumbnail.' + imageExt(blob.type)), content_type: blob.type, kind: 'thumbnail' });
+      await putToS3(slot.upload_url, blob, slot.content_type || blob.type);
+      return slot.s3_path;
+    }
+
+    /* The small "n/300" next to a description box. */
+    function bindCounter(textareaId, countId) {
+      var ta = $(textareaId), ct = $(countId);
+      function sync() { ct.textContent = countText(ta.value.length); ct.classList.toggle('at-max', ta.value.length >= DESC_MAX); }
+      ta.addEventListener('input', sync);
+      return sync;
+    }
+    var syncUploadCount = bindCounter('u-desc', 'u-desc-count');
+    var syncEditCount = bindCounter('e-desc', 'e-desc-count');
+
+    /* ── Edit (name, description, thumbnail, length) ── */
+    var edit = null;   /* the open edit modal: { v, thumb: {blob, url} | null (a picture chosen to replace the current one), removeThumb, busy } */
+
+    function freeEditThumb() {
+      if (edit && edit.thumb && edit.thumb.url) URL.revokeObjectURL(edit.thumb.url);
+      if (edit) edit.thumb = null;
+    }
+    function hasStoredThumb(v) { return !!(v && (v.thumbnail_path || v.thumbnail_url)); }
+
+    function renderEditCover() {
+      var v = edit.v;
+      var src = edit.thumb ? edit.thumb.url : (!edit.removeThumb && v.thumbnail_url ? v.thumbnail_url : '');
+      var img = $('e-cover-img');
+      if (src) img.src = src; else img.removeAttribute('src');
+      img.hidden = !src;
+      $('e-cover-ph').hidden = !!src;
+      $('e-thumb-remove').hidden = !src;
+      var hint = '';
+      if (edit.thumb) hint = 'This picture replaces the current thumbnail when you save.';
+      else if (edit.removeThumb && hasStoredThumb(v)) hint = 'The thumbnail is removed when you save. The app then shows a plain placeholder.';
+      else if (!src) hint = 'No thumbnail. A thumbnail for a video uploaded earlier needs an image to be chosen below: it cannot be taken from the stored video here.';
+      $('e-cover-hint').textContent = hint;
+      var d = formatDuration(v.duration_seconds);
+      $('e-len').textContent = d ? 'Length: ' + d : 'Length: not set';
+      $('e-detect').hidden = !!d || !v.url;
+      $('e-detect').disabled = edit.busy;
+    }
+
     function openEditModal(v) {
+      freeEditThumb();
+      edit = { v: v, thumb: null, removeThumb: false, busy: false };
       $('e-id').value = v.id;
       $('e-name').value = v.video_name || '';
+      $('e-desc').value = v.description || '';
+      syncEditCount();
+      $('e-thumb-file').value = '';
+      $('e-thumb-error').textContent = '';
       $('e-error').textContent = '';
+      renderEditCover();
       openModal('edit-modal', 'e-name');
     }
-    function closeEditModal() { closeModalEl('edit-modal'); }
+    function closeEditModal() {
+      if (edit && edit.busy) return;
+      freeEditThumb();
+      edit = null;
+      closeModalEl('edit-modal');
+    }
+    function setEditBusy(b) {
+      edit.busy = b;
+      ['e-name', 'e-desc', 'e-thumb-file', 'e-thumb-remove', 'e-detect', 'e-cancel', 'e-x'].forEach(function (id) { $(id).disabled = b; });
+      $('e-submit').disabled = b;
+    }
+
+    $('e-thumb-file').addEventListener('change', function () {
+      var f = this.files[0] || null;
+      this.value = '';
+      if (!f || !edit) return;
+      var bad = validateImage(f);
+      $('e-thumb-error').textContent = bad;
+      if (bad) return;
+      freeEditThumb();
+      edit.thumb = { blob: f, url: URL.createObjectURL(f) };
+      edit.removeThumb = false;
+      renderEditCover();
+    });
+    $('e-thumb-remove').addEventListener('click', function () {
+      if (!edit) return;
+      freeEditThumb();
+      edit.removeThumb = true;
+      $('e-thumb-error').textContent = '';
+      renderEditCover();
+    });
+
+    /* An older video has no length stored: read it from the stored copy (metadata only: no picture, a canvas would be blocked
+     * without storage CORS) and save it with the update route. */
+    $('e-detect').addEventListener('click', async function () {
+      if (!edit || edit.busy) return;
+      var v = edit.v;
+      var errEl = $('e-thumb-error');
+      errEl.textContent = '';
+      setEditBusy(true);
+      $('e-detect').textContent = 'Detecting…';
+      try {
+        var info = await analyzeVideo(v.url, false);
+        var secs = durationToSeconds(info.duration);
+        if (!secs) { errEl.textContent = 'The length could not be read from this video. Try again later.'; return; }
+        await call('PUT', '/gen-dashboard/support-videos/' + encodeURIComponent(v.id), { duration_seconds: secs });
+        v.duration_seconds = secs;
+        renderTable();
+        showToast('Length saved: ' + formatDuration(secs));
+      } catch (e) {
+        errEl.textContent = e.message;
+      } finally {
+        if (edit && edit.v === v) { setEditBusy(false); $('e-detect').textContent = 'Detect duration'; renderEditCover(); }
+      }
+    });
 
     async function submitEdit() {
+      if (!edit || edit.busy) return;
+      var v = edit.v;
       var id = $('e-id').value;
       var name = $('e-name').value.trim();
+      var desc = $('e-desc').value.trim();
       var errEl = $('e-error');
       var btn = $('e-submit');
       errEl.textContent = '';
       if (!name) { errEl.textContent = 'Video name is required.'; return; }
-      btn.disabled = true; btn.textContent = 'Saving...';
+      if (desc.length > DESC_MAX) { errEl.textContent = 'The description can be up to ' + DESC_MAX + ' characters.'; return; }
+      var body = { video_name: name };
+      if (desc !== String(v.description || '')) body.description = desc;      /* '' clears it */
+      setEditBusy(true); btn.textContent = 'Saving...';
       try {
-        await call('PUT', '/gen-dashboard/support-videos/' + encodeURIComponent(id), { video_name: name });
-        var v = findVideo(id);
-        if (v) v.video_name = name;
-        renderTable();
+        if (edit.thumb) {
+          btn.textContent = 'Uploading thumbnail...';
+          try { body.thumbnail_path = await uploadThumbnail(edit.thumb.blob); }
+          catch (e) { throw new Error('The thumbnail could not be uploaded. Nothing was saved. Check your connection and try again, or remove the image.'); }
+          btn.textContent = 'Saving...';
+        } else if (edit.removeThumb && hasStoredThumb(v)) {
+          body.thumbnail_path = null;                                          /* null clears it */
+        }
+        await call('PUT', '/gen-dashboard/support-videos/' + encodeURIComponent(id), body);
+        v.video_name = name;
+        v.description = desc || null;
+        var thumbChanged = 'thumbnail_path' in body;
+        if (thumbChanged && body.thumbnail_path === null) { v.thumbnail_path = null; v.thumbnail_url = null; }
+        else if (thumbChanged) v.thumbnail_path = body.thumbnail_path;
+        setEditBusy(false);
         closeEditModal();
-        showToast('Video renamed');
+        renderTable();
+        showToast('Video saved');
+        if (thumbChanged && body.thumbnail_path) await loadVideos();           /* the new picture's preview link comes from the list */
       } catch (e) {
         errEl.textContent = e.message;
       } finally {
-        btn.disabled = false; btn.textContent = 'Save changes';
+        if (edit) setEditBusy(false);
+        btn.textContent = 'Save changes';
       }
     }
 
@@ -695,12 +1007,20 @@
     }
 
     /* Drop the previous choice: stop the player, free the object URL. */
+    function freeSelThumb(sel) {
+      if (sel && sel.thumb && sel.thumb.url) URL.revokeObjectURL(sel.thumb.url);
+      if (sel) sel.thumb = null;
+    }
     function clearSelected() {
       var el = $('u-video');
       releaseVideo(el);
       el.hidden = true;
       if (selected && selected.url) URL.revokeObjectURL(selected.url);
+      freeSelThumb(selected);
       selected = null;
+      $('u-cover').hidden = true;
+      $('u-thumb-error').textContent = '';
+      $('u-thumb-file').value = '';
       $('u-empty').hidden = false;
       $('u-empty-text').textContent = 'Your preview appears here';
       $('u-meta').hidden = true;
@@ -713,10 +1033,6 @@
 
     function renderMeta(sel, videoEl) {
       var chips = ['<span class="meta-chip">' + escHtml(formatBytes(sel.file.size)) + '</span>'];
-      if (videoEl && videoEl.duration) {
-        var d = formatDuration(videoEl.duration);
-        if (d) chips.push('<span class="meta-chip">' + escHtml(d) + '</span>');
-      }
       if (videoEl && videoEl.videoWidth > 0) {
         chips.push('<span class="meta-chip">' + videoEl.videoWidth + '×' + videoEl.videoHeight + ' · ' + (videoEl.videoHeight > videoEl.videoWidth ? 'Portrait' : 'Landscape') + '</span>');
       }
@@ -725,12 +1041,67 @@
       m.hidden = false;
     }
 
+    /* The "Thumbnail and length" box of the upload modal: the length read from the file, the picture that will be uploaded with it
+     * (taken from the video, or an image the operator chose), and a quiet hint when something could not be read. */
+    function renderCover(sel) {
+      var box = $('u-cover');
+      if (!sel || sel !== selected || sel.notVideo || sel.tooBig || sel.playable === false) { box.hidden = true; return; }
+      box.hidden = false;
+      var img = $('u-cover-img');
+      if (sel.thumb) img.src = sel.thumb.url; else img.removeAttribute('src');
+      img.hidden = !sel.thumb;
+      $('u-cover-ph').hidden = !!sel.thumb;
+      $('u-thumb-remove').hidden = !sel.thumb;
+      var hint = '';
+      if (!sel.info) {
+        $('u-cover-len').textContent = 'Length: reading…';
+        hint = 'Reading the length and picking a frame from the video…';
+      } else {
+        var d = formatDuration(sel.info.duration);
+        $('u-cover-len').textContent = d ? 'Length: ' + d : 'Length: unknown';
+        if (sel.thumb) {
+          hint = sel.thumb.source === 'file' ? 'This image is shown on the video\'s card in the app.' : 'A frame taken from the video. It is shown on the video\'s card in the app.';
+          if (!d) hint += ' The length could not be read, so none is shown.';
+        } else if (sel.thumbRemoved) {
+          hint = 'No thumbnail: the app shows a plain placeholder.' + (d ? '' : ' The length could not be read either.');
+        } else if (!d) {
+          hint = 'The length and a thumbnail could not be read from this file. You can still upload it; the app just shows neither. Choose an image below if you want a thumbnail.';
+        } else {
+          hint = 'A thumbnail could not be taken from this video. You can still upload it, or choose an image below.';
+        }
+      }
+      $('u-cover-hint').textContent = hint;
+    }
+    function setSelThumb(sel, blob, source) {
+      freeSelThumb(sel);
+      sel.thumb = { blob: blob, url: URL.createObjectURL(blob), source: source };
+    }
+
+    $('u-thumb-file').addEventListener('change', function () {
+      var f = this.files[0] || null;
+      this.value = '';
+      if (!f || !selected) return;
+      var bad = validateImage(f);
+      $('u-thumb-error').textContent = bad;
+      if (bad) return;
+      selected.thumbTouched = true; selected.thumbRemoved = false;
+      setSelThumb(selected, f, 'file');
+      renderCover(selected);
+    });
+    $('u-thumb-remove').addEventListener('click', function () {
+      if (!selected) return;
+      freeSelThumb(selected);
+      selected.thumbTouched = true; selected.thumbRemoved = true;
+      $('u-thumb-error').textContent = '';
+      renderCover(selected);
+    });
+
     function setFile(file) {
       clearSelected();
       $('u-error').textContent = '';
       if (!file) { refreshUploadButton(); return; }
 
-      var sel = selected = { file: file, url: '', playable: null, tooBig: false, notVideo: false, check: null };
+      var sel = selected = { file: file, url: '', playable: null, tooBig: false, notVideo: false, check: null, analysis: null, info: null, thumb: null, thumbTouched: false, thumbRemoved: false };
       $('dz-title').textContent = file.name;
       $('dz-sub').textContent = formatBytes(file.size) + ' · click to change';
       $('u-drop').classList.add('has-file');
@@ -770,6 +1141,7 @@
             $('u-empty-text').textContent = 'No preview available for this file';
           }
           renderMeta(sel, el);
+          renderCover(sel);
           refreshUploadButton();
           resolve(ok);
         }
@@ -781,6 +1153,16 @@
       el.hidden = false;
       $('u-empty').hidden = true;
       el.src = sel.url;
+      /* length and a frame, read by a second, hidden player so a failure here never touches the preview or blocks the upload */
+      if (!sel.tooBig) {
+        sel.analysis = analyzeFile(file).then(function (info) {
+          sel.info = info;
+          if (selected === sel && !sel.thumbTouched && info.blob) setSelThumb(sel, info.blob, 'video');
+          renderCover(sel);
+          return info;
+        });
+      }
+      renderCover(sel);
       refreshUploadButton();
     }
 
@@ -797,6 +1179,9 @@
       $('u-cancel').disabled = b;
       $('u-x').disabled = b;
       $('u-name').disabled = b;
+      $('u-desc').disabled = b;
+      $('u-thumb-file').disabled = b;
+      $('u-thumb-remove').disabled = b;
       $('u-drop').classList.toggle('is-locked', b);
       $('u-file').disabled = b;
       $('u-submit').textContent = b ? 'Uploading…' : 'Upload';
@@ -805,6 +1190,8 @@
 
     function resetUploadForm() {
       $('u-name').value = '';
+      $('u-desc').value = '';
+      syncUploadCount();
       $('u-file').value = '';
       clearSelected();
       $('u-error').textContent = '';
@@ -833,13 +1220,13 @@
       setTimeout(function () { $('u-name').focus(); }, 30);
     }
 
-    function putToS3(url, file, contentType) {
+    function putToS3(url, file, contentType, onProgress) {
       return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest();
         xhr.open('PUT', url);
         xhr.setRequestHeader('Content-Type', contentType);
         xhr.upload.onprogress = function (e) {
-          if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
+          if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
         };
         xhr.onload = function () {
           if (xhr.status >= 200 && xhr.status < 300) resolve();
@@ -872,6 +1259,7 @@
     async function submitUpload() {
       if (uploading) return;
       var name = $('u-name').value.trim();
+      var desc = $('u-desc').value.trim();
       var sel = selected;
       var file = sel ? sel.file : $('u-file').files[0];
       var errEl = $('u-error');
@@ -881,10 +1269,11 @@
       if (!file) { errEl.textContent = 'Choose a video file.'; return; }
       if (!file.type || file.type.indexOf('video/') !== 0) { errEl.textContent = 'Only video files can be uploaded.'; return; }
       if (file.size > MAX_BYTES) { errEl.textContent = 'This file is larger than 500 MB. Please compress it and try again.'; return; }
+      if (desc.length > DESC_MAX) { errEl.textContent = 'The description can be up to ' + DESC_MAX + ' characters.'; return; }
 
-      if (sel && sel.playable === null) {
+      if (sel && (sel.playable === null || sel.info === null)) {
         btn.disabled = true; btn.textContent = 'Checking video...';
-        await sel.check;
+        await Promise.all([sel.check, sel.analysis]);
         btn.textContent = 'Upload';
         refreshUploadButton();
       }
@@ -894,18 +1283,30 @@
       $('u-progress-label').textContent = 'Uploading…';
       $('u-progress-wrap').hidden = false;
       setProgress(0);
+      var thumbPath = null, thumbSkipped = false;
       try {
         var slot = await call('POST', '/gen-dashboard/support-videos/upload-url', { filename: file.name, content_type: file.type });
         try {
-          await putToS3(slot.upload_url, file, slot.content_type || file.type);
+          await putToS3(slot.upload_url, file, slot.content_type || file.type, setProgress);
         } catch (e) {
           throw new Error('Upload to storage failed. Check your connection and the bucket CORS settings (PUT from this site must be allowed).');
         }
         setProgress(100);
+        /* the thumbnail is a nice-to-have: if it fails the video is still saved, without one */
+        if (sel && sel.thumb) {
+          $('u-progress-label').textContent = 'Uploading thumbnail…';
+          try { thumbPath = await uploadThumbnail(sel.thumb.blob); } catch (e) { thumbPath = null; thumbSkipped = true; }
+        }
         $('u-progress-label').textContent = 'Saving…';
-        var created = await call('POST', '/gen-dashboard/support-videos', { video_name: name, s3_path: slot.s3_path });
+        var payload = { video_name: name, s3_path: slot.s3_path };
+        var secs = durationToSeconds(sel && sel.info ? sel.info.duration : null);
+        if (secs) payload.duration_seconds = secs;
+        if (thumbPath) payload.thumbnail_path = thumbPath;
+        if (desc) payload.description = desc;
+        var created = await call('POST', '/gen-dashboard/support-videos', payload);
         setBusy(false);
-        showToast('Video uploaded');
+        if (thumbSkipped) showToast('Video uploaded, but the thumbnail was skipped. Add one later with Edit.', 'warn');
+        else showToast('Video uploaded');
         await loadVideos();
         var v = videos.find(function (x) { return x.s3_path === slot.s3_path; }) || (created && created.video) || null;
         showUploadDone(v, name, sel);

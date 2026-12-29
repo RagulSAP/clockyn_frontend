@@ -1,6 +1,6 @@
 'use strict';
 /* Admin web console: the Video Hub tab strip (Videos | Views) shared by pages/videos.html and pages/video_views.html,
- * against e2e/console/operator-mock.js (the mock has no video routes: the generic fallback answers {} and the pages show their empty states). */
+ * against e2e/console/operator-mock.js (the video list comes from videos-mock.js; the upload / edit flows are in videos.spec.js). */
 const { test, expect } = require('@playwright/test');
 
 const API = 'http://127.0.0.1:' + (process.env.CONSOLE_API_PORT || 8891);

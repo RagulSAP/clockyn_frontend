@@ -259,7 +259,7 @@ test('a forced update asks with plain words about who gets blocked, and Cancel s
   expect((await posts(request)).length).toBe(0);
   await expect(histRows(page)).toHaveCount(4);
   await expect(page.locator('#a-version')).toHaveValue('1.0.6');   // what was typed is kept
-  // Escape and a click outside also mean no
+  // Escape and the X also mean no (a click outside the dialog does not close it)
   await page.locator('#a-submit').click();
   await expect(confirmOpen(page)).toBeVisible();
   await page.keyboard.press('Escape');

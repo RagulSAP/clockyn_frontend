@@ -38,9 +38,47 @@ describe('support', () => {
       { id: 4, name: 'Bad scheme', url: 'javascript:alert(1)' },
     ]);
     expect(await listSupportVideos()).toEqual([
-      { id: '1', name: 'Getting started', url: 'https://bucket.s3.amazonaws.com/guide/a.mp4?X-Amz-Signature=1' },
+      {
+        id: '1',
+        name: 'Getting started',
+        url: 'https://bucket.s3.amazonaws.com/guide/a.mp4?X-Amz-Signature=1',
+        durationSeconds: null,
+        thumbnailUrl: null,
+        description: null,
+        createdAt: null,
+      },
     ]);
     expect(mocked.get).toHaveBeenLastCalledWith('/support/videos');
+  });
+
+  it('reads the length, cover picture, description and added time of a video, and ignores values that make no sense', async () => {
+    mocked.get.mockResolvedValueOnce([
+      {
+        id: 1,
+        name: 'Getting started',
+        url: 'https://bucket.example.com/a.mp4?sig=1',
+        duration_seconds: 124.6,
+        thumbnail_url: 'https://bucket.example.com/thumbs/a.jpg?sig=1',
+        description: '  Set up your company  ',
+        created_at: '2026-12-01T09:30:00+00:00',
+      },
+      {
+        id: 2,
+        name: 'Odd values',
+        url: 'https://bucket.example.com/b.mp4?sig=1',
+        duration_seconds: 0,
+        thumbnail_url: 'javascript:alert(1)',
+        description: '   ',
+        created_at: 'yesterday-ish',
+      },
+      { id: 3, name: 'Text length', url: 'https://bucket.example.com/c.mp4?sig=1', duration_seconds: '95', thumbnail_url: null, description: null, created_at: null },
+      { id: 4, name: 'Negative', url: 'https://bucket.example.com/d.mp4?sig=1', duration_seconds: -5 },
+    ]);
+    const [a, b, c, d] = await listSupportVideos();
+    expect(a).toMatchObject({ durationSeconds: 125, thumbnailUrl: 'https://bucket.example.com/thumbs/a.jpg?sig=1', description: 'Set up your company', createdAt: '2026-12-01T09:30:00+00:00' });
+    expect(b).toMatchObject({ durationSeconds: null, thumbnailUrl: null, description: null, createdAt: null });
+    expect(c).toMatchObject({ durationSeconds: 95, thumbnailUrl: null, description: null, createdAt: null });
+    expect(d.durationSeconds).toBeNull();
   });
 
   it('lists the FAQs as the server ordered them, trimming text, defaulting a missing bucket / category to General and dropping entries without a question or answer', async () => {

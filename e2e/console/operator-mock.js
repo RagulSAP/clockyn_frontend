@@ -22,6 +22,7 @@ const { createReferralMock } = require('./referral-mock');
 const { createBroadcastMock } = require('./broadcasts-mock');
 const { createGrowthMock } = require('./growth-mock');
 const { createAppVersionsMock } = require('./app-versions-mock');
+const { createVideosMock } = require('./videos-mock');
 
 const OTP = '123456';
 const EMAIL_ROLE = { 'admin@clockyn.test': 1, 'staff@clockyn.test': 2 };
@@ -32,11 +33,12 @@ function createOperatorMock() {
   const broadcasts = createBroadcastMock();       /* /gen-dashboard/broadcasts* (marketing broadcasts, pages/broadcasts.html) */
   const growth = createGrowthMock();              /* /attribution/reports/* (installs and ads per day, pages/growth.html) */
   const appVersions = createAppVersionsMock();    /* /app-versions* (release history, pages/app_versions.html) */
+  const videos = createVideosMock();              /* /gen-dashboard/support-videos* and the stand-in for the presigned S3 PUT (/__s3/*), pages/videos.html */
   const referral = createReferralMock();          /* /gen-dashboard/referrals* (C2C percent, B2C promoter codes, payouts) */
 
   function resetState() {
     st.mode = 'token'; st.enforce = false; st.expiresIn = 43200; st.force = null; st.revoked = false;
-    st.tokens = new Map(); st.log = []; seq = 0; referral.reset(); broadcasts.reset(); growth.reset(); appVersions.reset();
+    st.tokens = new Map(); st.log = []; seq = 0; referral.reset(); broadcasts.reset(); growth.reset(); appVersions.reset(); videos.reset();
   }
 
   function cors(res) {
@@ -99,6 +101,12 @@ function createOperatorMock() {
     }
     if (path === '/__op/requests') return send(res, 200, st.log);
     if (path === '/__op/health') return send(res, 200, { ok: true });
+    if (path.indexOf('/__s3/') === 0 && (req.method === 'PUT' || req.method === 'GET')) {                         /* videos-mock.js: the presigned storage URL (no auth, like S3) */
+      if (req.method === 'GET') { const o = videos.getObject(path); cors(res); res.statusCode = 200; res.setHeader('Content-Type', o.type); res.end(o.body); return; }
+      const size = await new Promise((resolve) => { let n = 0; req.on('data', (c) => { n += c.length; }); req.on('end', () => resolve(n)); });
+      const code = videos.putObject(path, req.headers['content-type'] || '', size);
+      cors(res); res.statusCode = code; res.end(); return;
+    }
 
     const rec = { method: req.method, path, auth: 'none', adminId: req.headers['x-admin-id'] || '', status: 0 };
     const bs = bearerState(req.headers.authorization);
@@ -139,6 +147,13 @@ function createOperatorMock() {
       }
       if (path === '/gen-dashboard/__growth/state' && req.method === 'POST') { const gs = growth.control(await readBody(req)); return done(gs[0], gs[1]); }   /* growth-mock.js */
       if (/^\/(attribution\/reports\/|gen-dashboard\/__growth\/)/.test(path)) { const gm = growth.handle(req.method, path, url.searchParams); if (gm) return done(gm[0], gm[1]); }
+      if (/^\/gen-dashboard\/(support-videos(\/|$)|__videos\/)/.test(path)) {                                         /* videos-mock.js */
+        const vBody = ['POST', 'PUT'].includes(req.method) ? await readBody(req) : {};
+        const vTok = /^Bearer (.+)$/i.exec(req.headers.authorization || '');
+        const vWho = (vTok && st.tokens.get(vTok[1]) ? st.tokens.get(vTok[1]).email : String(req.headers['x-admin-id'] || '')).toLowerCase();
+        const vOut = videos.handle(req.method, path, url.searchParams, vBody, vWho, EMAIL_ROLE[vWho] || 1, 'http://' + req.headers.host);
+        if (vOut) return done(vOut[0], vOut[1]);
+      }
       if (path === '/gen-dashboard/__appversions/state' && req.method === 'POST') { const avs = appVersions.control(await readBody(req)); return done(avs[0], avs[1]); }   /* app-versions-mock.js */
       if (/^\/(app-versions(\/|$)|gen-dashboard\/__appversions\/)/.test(path)) {
         const avBody = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};

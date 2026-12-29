@@ -540,6 +540,8 @@ CREATE INDEX IF NOT EXISTS idx_support_video_view_viewed_at ON clockyn_dev.suppo
     <h3>Step 2: S3 folder</h3>
     <p>Videos go in the folder <code>guide_videos/</code> at the root of the bucket named in <code>S3_BUCKET_NAME</code>. You do not create it: the first upload creates it. Uploads from the admin page are stored as <code>guide_videos/&lt;random-id&gt;_&lt;filename&gt;.mp4</code>.</p>
 
+    <p><b>Cover pictures (thumbnails)</b> go in <code>guide_videos/thumbs/</code>. You do not create that folder either: S3 has no real folders, the first picture upload creates it. The existing S3 permissions and the CORS rule below already cover it (a picture is also a browser PUT, and it stays under <code>guide_videos/</code>).</p>
+
     <h3>Step 3: S3 CORS (needed to upload from the admin web app)</h3>
     <p>The browser sends the video straight to S3, so the bucket must allow it. S3 console, your bucket, <b>Permissions</b>, <b>Cross-origin resource sharing (CORS)</b>, Edit, paste. <b>For testing from your PC</b> (any port on localhost):</p>
     <div class="cmd"><pre>[

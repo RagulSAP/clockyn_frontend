@@ -8,7 +8,7 @@ First, detect the actual stack (React Native / Expo / Capacitor / web) and verif
 Then implement these custom events, firing only after the backend API confirms success (never on button tap or screen open):
 - CompleteRegistration — company account created
 - StaffAdded — every staff addition, with parameter staff_count (number only)
-- CompanyActivated — once per company when staff count first reaches 5; guard with a persisted/backend flag so reinstalls, re-logins or duplicate calls never re-fire it. Make the threshold a named constant (ACTIVATION_STAFF_THRESHOLD = 3) so we can change it easily.
+- CompanyActivated — once per company when staff count first reaches 3; guard with a persisted/backend flag so reinstalls, re-logins or duplicate calls never re-fire it. Make the threshold a named constant (ACTIVATION_STAFF_THRESHOLD = 3) so we can change it easily.
 - FirstPunchIn — once per company, same once-only guard
 - StartTrial — free trial started
 - Purchase — paid subscription, with value in rupees (not paise) and currency 'INR'

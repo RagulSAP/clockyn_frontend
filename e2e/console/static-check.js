@@ -61,6 +61,20 @@ function check() {
     if (/new XMLHttpRequest|sendBeacon|new EventSource/.test(js)) problems.push('js/' + f + ': bypasses fetch');
     if (f === 'export.js' && /API_BASE/.test(js)) problems.push('js/export.js calls the API (now needs review)');
   });
+  /* a dialog closes only with its X, Cancel or Escape: never because the click landed on the dimmed area outside it */
+  const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => ['js/' + f, path.join(ROOT, 'js', f)]);
+  const pageFiles = pages.map((f) => ['pages/' + f, path.join(pagesDir, f)]);
+  const OUTSIDE_FN = /\w*On?Overlay\w*\s*\(|\w*overlayClick|\w*OverlayClick|onBackdrop|closeOn\w*Backdrop/;
+  const OUTSIDE_TARGET = /(click|mousedown|pointerdown)/;
+  const OUTSIDE_IS = /\.target\s*===\s*(this|\$\(['"][^'"]*(modal|confirm|lightbox|overlay)[^'"]*['"]\)|document\.getElementById\(['"][^'"]*(modal|lightbox|overlay)[^'"]*['"]\))/;
+  pageFiles.concat(jsFiles).forEach(([label, file]) => {
+    fs.readFileSync(file, 'utf8').split('\n').forEach((line, n) => {
+      const at = label + ':' + (n + 1) + ': ';
+      if (/<div[^>]*class="[^"]*(modal-overlay|lightbox)[^"]*"[^>]*\sonclick=/.test(line)) problems.push(at + 'a dialog closes on a click outside it: remove the onclick from the overlay');
+      if (OUTSIDE_FN.test(line)) problems.push(at + 'a close-on-outside-click helper: dialogs close only with their X, Cancel or Escape');
+      if (OUTSIDE_TARGET.test(line) && OUTSIDE_IS.test(line)) problems.push(at + 'a dialog closes on a click outside it: ' + line.trim().slice(0, 90));
+    });
+  });
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   if (/API_BASE|fetch\s*\(/.test(idx)) problems.push('index.html calls the API (needs operator-session.js)');
   return { pages, problems };
@@ -72,5 +86,5 @@ if (require.main === module) {
   const { pages, problems } = check();
   console.log('pages checked: ' + pages.length + ' (' + pages.join(', ') + ')');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log('OK: operator-session.js is included once, after config.js and before auth.js and page scripts, in every page; no fetch bypass outside the reviewed list.');
+  console.log('OK: operator-session.js is included once, after config.js and before auth.js and page scripts, in every page; no fetch bypass outside the reviewed list; no dialog closes on a click outside it.');
 }

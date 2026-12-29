@@ -502,10 +502,7 @@
       t._timer = setTimeout(function() { t.style.opacity = '0'; t.style.transform = 'translateY(20px)'; }, 2800);
     }
 
-    // Close reply modal on backdrop click and Escape
-    document.getElementById('reply-modal').addEventListener('click', function(e) {
-      if (e.target === this) closeReplyModal();
-    });
+    // Close the reply modal with Escape (a click outside does not close it: only the X, Cancel or Escape do)
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeReplyModal(); });
 
     function updateBadge(count) {

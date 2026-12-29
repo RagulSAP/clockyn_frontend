@@ -205,7 +205,7 @@
   <div id="toast" style="position:fixed;bottom:24px;right:24px;background:#16a34a;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transform:translateY(10px);transition:opacity 0.25s,transform 0.25s;pointer-events:none;"></div>
 
   <!-- Day attendance modal -->
-  <div class="modal-overlay" id="day-modal-overlay" onclick="handleDayModalOverlayClick(event)">
+  <div class="modal-overlay" id="day-modal-overlay">
     <div class="modal-box modal-lg day-modal" id="day-modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
       <div class="modal-header">
         <div>
@@ -223,7 +223,7 @@
   </div>
 
   <!-- Photo lightbox -->
-  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox" id="lightbox">
     <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close photo">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
@@ -795,10 +795,6 @@
 
     function closeDayModal() {
       document.getElementById('day-modal-overlay').classList.remove('open');
-    }
-
-    function handleDayModalOverlayClick(e) {
-      if (e.target === document.getElementById('day-modal-overlay')) closeDayModal();
     }
 
     /* ── Lightbox ── */

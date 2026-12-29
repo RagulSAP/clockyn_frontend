@@ -7,6 +7,8 @@ import { IconButton, Spinner, Text } from '@/components/ui';
 import type { SupportVideo } from '@/types/api/support';
 import { radii, spacing } from '@/theme';
 
+import { formatDuration } from '../utils/videoHub';
+
 /** Video surface: always dark / white regardless of theme (a cinema-style card, like every video app). */
 const SCRIM = 'rgba(6, 8, 12, 0.88)';
 const CARD_BG = '#0B0B0D';
@@ -142,7 +144,7 @@ function PlayerContent({ video, onClose }: { video: SupportVideo; onClose: () =>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm, minHeight: 60 }}>
             <View style={{ flex: 1 }}>
               <Text variant="caption" color={PLAYER_MUTED} numberOfLines={1}>
-                Guide video
+                {formatDuration(video.durationSeconds) ? `Guide video · ${formatDuration(video.durationSeconds)}` : 'Guide video'}
               </Text>
               <Text variant="bodyStrong" color={PLAYER_FG} numberOfLines={2}>
                 {video.name}

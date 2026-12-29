@@ -211,7 +211,7 @@
   </div>
 
   <!-- Add / Edit Modal -->
-  <div class="modal-overlay" id="user-modal" onclick="closeOnOverlay(event)">
+  <div class="modal-overlay" id="user-modal">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header">
         <h2 id="modal-title">Add User</h2>
@@ -246,7 +246,7 @@
   </div>
 
   <!-- Confirm Delete Modal -->
-  <div class="modal-overlay" id="delete-modal" onclick="closeDeleteOnOverlay(event)">
+  <div class="modal-overlay" id="delete-modal">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-title">
       <div class="modal-header">
         <h2 id="delete-title">Delete user</h2>
@@ -480,10 +480,6 @@
       editingEmail = null;
     }
 
-    function closeOnOverlay(e) {
-      if (e.target.id === 'user-modal') closeModal();
-    }
-
     async function saveUser() {
       const name = document.getElementById('user-name').value.trim();
       const email = document.getElementById('user-email').value.trim().toLowerCase();
@@ -642,10 +638,6 @@
     function closeDeleteModal() {
       document.getElementById('delete-modal').classList.remove('open');
       deletingEmail = null;
-    }
-
-    function closeDeleteOnOverlay(e) {
-      if (e.target.id === 'delete-modal') closeDeleteModal();
     }
 
     async function confirmDelete() {
