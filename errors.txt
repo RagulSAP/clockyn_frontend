@@ -1,5 +1,22 @@
+Audit and complete the Meta (Facebook) SDK integration in this app. Context: Meta app and dataset are already created and published; automatic events (ActivateApp, fb_sdk_initialize) are confirmed reaching Events Manager. Custom events are missing and must be implemented.
 
-Compressing project files and uploading to EAS Build. Learn more: https://expo.fyi/eas-build-archive
-✔ Compressed project files 55s (588 MB)
-Your project archive is 588 MB. You can reduce its size and the time it takes to upload by excluding files that are unnecessary for the build process in .easignore file. Learn more: https://expo.fyi/eas-build-archive
-/ Uploading to EAS Build (429 MB / 588 MB)
+First, detect the actual stack (React Native / Expo / Capacitor / web) and verify:
+1. Meta SDK package is installed and initialised correctly for Android and iOS.
+2. Facebook App ID and Client Token are configured from environment/config files — do not hardcode secrets, and never commit any access token or app secret into the mobile app or repo. If values are missing, tell me exactly which config keys to fill instead of inventing values.
+3. Android package name/key hash setup and iOS bundle ID/ATT (App Tracking Transparency) handling are correct; respect the user's ATT choice.
+
+Then implement these custom events, firing only after the backend API confirms success (never on button tap or screen open):
+- CompleteRegistration — company account created
+- StaffAdded — every staff addition, with parameter staff_count (number only)
+- CompanyActivated — once per company when staff count first reaches 5; guard with a persisted/backend flag so reinstalls, re-logins or duplicate calls never re-fire it. Make the threshold a named constant (ACTIVATION_STAFF_THRESHOLD = 3) so we can change it easily.
+- FirstPunchIn — once per company, same once-only guard
+- StartTrial — free trial started
+- Purchase — paid subscription, with value in rupees (not paise) and currency 'INR'
+
+Rules:
+- No personal data in event names or parameters: no names, emails, phone numbers, company names. Counts and plan names only.
+- Do not disable automatic events.
+- Handle event-logging failures silently so they never break user flows.
+- Check privacy policy / Play Store Data Safety / App Store privacy declarations in the repo and flag anything that must mention Meta SDK data sharing.
+
+Finally, report: what was already correct, what you changed (files + summary), how I can verify in Meta Events Manager > Test Events with an internal-testing build, and anything you need from me (config values, key hashes, store listing updates). Do not publish or release anything.
