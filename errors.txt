@@ -1,22 +1,4 @@
-Audit and complete the Meta (Facebook) SDK integration in this app. Context: Meta app and dataset are already created and published; automatic events (ActivateApp, fb_sdk_initialize) are confirmed reaching Events Manager. Custom events are missing and must be implemented.
+found one more bug in clockyn console app. when a org is requesting for deleting the account from clockyn app, I'm receiving delete request to clockyn console app,
+now, when I try to delete the requested org, it is aksing the OTP as expected. I'm getting otp, when I enter and clicked the delete button, app is getting logged out by saying session expired instead of deleting the org. Can you fix it?
 
-First, detect the actual stack (React Native / Expo / Capacitor / web) and verify:
-1. Meta SDK package is installed and initialised correctly for Android and iOS.
-2. Facebook App ID and Client Token are configured from environment/config files — do not hardcode secrets, and never commit any access token or app secret into the mobile app or repo. If values are missing, tell me exactly which config keys to fill instead of inventing values.
-3. Android package name/key hash setup and iOS bundle ID/ATT (App Tracking Transparency) handling are correct; respect the user's ATT choice.
-
-Then implement these custom events, firing only after the backend API confirms success (never on button tap or screen open):
-- CompleteRegistration — company account created
-- StaffAdded — every staff addition, with parameter staff_count (number only)
-- CompanyActivated — once per company when staff count first reaches 3; guard with a persisted/backend flag so reinstalls, re-logins or duplicate calls never re-fire it. Make the threshold a named constant (ACTIVATION_STAFF_THRESHOLD = 3) so we can change it easily.
-- FirstPunchIn — once per company, same once-only guard
-- StartTrial — free trial started
-- Purchase — paid subscription, with value in rupees (not paise) and currency 'INR'
-
-Rules:
-- No personal data in event names or parameters: no names, emails, phone numbers, company names. Counts and plan names only.
-- Do not disable automatic events.
-- Handle event-logging failures silently so they never break user flows.
-- Check privacy policy / Play Store Data Safety / App Store privacy declarations in the repo and flag anything that must mention Meta SDK data sharing.
-
-Finally, report: what was already correct, what you changed (files + summary), how I can verify in Meta Events Manager > Test Events with an internal-testing build, and anything you need from me (config values, key hashes, store listing updates). Do not publish or release anything.
+Also, when the org is requesting for deleting the account, the admin app is getting logged out as expected. but the employees logged in app is not getting logged out even after close and open it. fix this too

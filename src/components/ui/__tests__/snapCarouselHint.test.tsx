@@ -13,7 +13,7 @@ const DATA = ['a', 'b', 'c', 'd'];
 const STEP = 100 + 14;
 const PASS = [STEP, 2 * STEP, 3 * STEP];                         // the four items: b, c and d each come into view in turn
 
-function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintStep?: number; hintHold?: number; hintStyle?: 'steps' | 'sweep'; hintDuration?: number }) {
+function Carousel({ hintKey = 'test-rings', ...rest }: { hintKey?: string; hintDelay?: number; hintStep?: number; hintHold?: number; hintStyle?: 'steps' | 'sweep'; hintDuration?: number; hintEnabled?: boolean }) {
   return (
     <SnapCarousel
       testID="car"
@@ -201,5 +201,22 @@ describe('SnapCarousel sweep hint (one smooth move out and back)', () => {
     const reduced = await mount({ hintStyle: 'sweep', hintDelay: 100, hintDuration: 500 });
     await wait(2000);
     expect(reduced.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('waits while hintEnabled is false, then starts its own delay once it turns true (a dialog was on screen), and plays once', async () => {
+    const view = await renderThemed(<Carousel hintStyle="sweep" hintDelay={200} hintDuration={500} hintEnabled={false} />);
+    await fireEvent(layoutView('car'), 'layout', layout);
+    await wait(5000);
+    expect(scrollToMock).not.toHaveBeenCalled();                   // the dialog is still open: nothing moves
+    await view.rerender(<Carousel hintStyle="sweep" hintDelay={200} hintDuration={500} hintEnabled />);
+    await wait(150);
+    expect(scrollToMock).not.toHaveBeenCalled();                   // its own short wait first
+    await wait(1000);
+    const path = targets(scrollToMock);
+    expect(path.length).toBeGreaterThan(5);
+    expect(path[path.length - 1]).toBe(0);
+    const count = path.length;
+    await wait(60000);
+    expect(targets(scrollToMock)).toHaveLength(count);
   });
 });

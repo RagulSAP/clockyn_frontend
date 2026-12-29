@@ -81,6 +81,8 @@ export type SnapCarouselProps<T> = {
   hintStyle?: 'steps' | 'sweep';
   /** `'sweep'` only: the whole out-and-back in ms. Default 1800. */
   hintDuration?: number;
+  /** Hold the hint back while false (e.g. a dialog is on screen); the `hintDelay` starts counting once it becomes true. Default true. */
+  hintEnabled?: boolean;
   testID?: string;
   dotsTestID?: string;
   prevTestID?: string;
@@ -151,6 +153,7 @@ export function SnapCarousel<T>({
   hintHold = 1100,
   hintStyle = 'steps',
   hintDuration = 1800,
+  hintEnabled = true,
   testID,
   dotsTestID,
   prevTestID,
@@ -186,7 +189,7 @@ export function SnapCarousel<T>({
 
   const takeOver = useCallback(() => { userTookOverRef.current = true; }, []);
 
-  const hintReady = !!hintKey && !reduceMotion && width > 0 && data.length > 1;
+  const hintReady = !!hintKey && hintEnabled && !reduceMotion && width > 0 && data.length > 1;
   useEffect(() => {
     if (!hintReady || !hintKey || shownHints.has(hintKey)) return;
     if (hintStyle === 'sweep') {

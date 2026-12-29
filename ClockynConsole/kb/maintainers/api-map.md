@@ -40,7 +40,7 @@ Use this map to find which backend code and tables a console page depends on. Ro
 | Org analytics | `GET /gen-dashboard/org-analytics/{id}`, `org/{id}/info`, `org/{id}/employees`, `org/{id}/attendance/{date}` | op | `get_org_analytics`, `get_org_info`, `get_org_employees`, `get_org_attendance_by_date`: `users`, `attendance`, `org_info`, `subscription` |
 | Users | `GET /gen-dashboard/users`, `users/{id}/attendance-range` | op | `get_all_users`, `get_user_attendance_range`: `users`, `org_info`, `attendance` |
 | Users | `DELETE /gen-dashboard/users/{id}` | none found | The Delete user button calls it, but no such route exists in `gen_dashboard.py` (verified by search), so it answers "Not Found" |
-| Account deletion | `GET /company/deletion-requests`, `DELETE /company/delete-account/{user_id}` | op, app (owner only) | `get_deletion_requests`, `delete_user_account`: `account_deletion_requests` and many related data tables |
+| Account deletion | `GET /company/deletion-requests`, `DELETE /company/deletion-requests/{user_id}` | op | `get_deletion_requests`, `process_deletion_request` (pending only), `delete_user_account` |
 
 ## Billing and growth pages
 

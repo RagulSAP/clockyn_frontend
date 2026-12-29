@@ -23,6 +23,7 @@ jest.mock('@/components/overlays', () => ({
   PermissionOnboarding: () => null,
   RateAppModal: () => null,
   usePermissionOnboarding: () => ({ visible: false, complete: jest.fn() }),
+  useOnboardingSettled: () => true,
   useRatePrompt: () => ({ visible: false, close: jest.fn() }),
 }));
 jest.mock('@/api/plans', () => ({ getOrgPlanStatus: jest.fn() }));

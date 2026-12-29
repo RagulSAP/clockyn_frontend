@@ -3,13 +3,13 @@ title: Account deletion requests (review and delete an owner's account)
 summary: How a company owner asks for deletion in the app, how an operator handles the request in the console, what the deletion removes for good, and a checklist to run first.
 category: Operations
 audience: operator
-tags: account deletion, delete account, deletion request, privacy, data removal, right to erasure, owner, one-time code, otp, anonymise, retention, irreversible
+tags: account deletion, delete account, deletion request, privacy, data removal, right to erasure, owner, type the organisation name, anonymise, retention, irreversible
 page: delete_account.html
-updated: 2026-11-16
+updated: 2026-12-29
 related: users, organizations, roles-and-permissions, troubleshooting, security-settings
 ---
 
-An account deletion request is a company owner asking Clockyn to erase their account and all company data. The owner sends it from the app. It then waits in the console, on the Account Deletion Requests page, until an operator deletes the account. Any operator can do this, and each deletion is confirmed with a one-time code sent to the operator's own login email.
+An account deletion request is a company owner asking Clockyn to erase their account and all company data. The owner sends it from the app. It then waits in the console, on the Account Deletion Requests page, until an operator deletes the account. Any operator can do this, and each deletion is confirmed by typing the organisation's name.
 
 > **Warning** Deleting an account is permanent. The console has no undo and no recycle bin. Run the checklist below before every deletion.
 
@@ -30,12 +30,14 @@ There is no Reject button and no way to mark a request as declined or on hold. A
 
 ## Delete an account
 
-Who can do this: any operator. You need access to your own login email.
+Who can do this: any operator. Only an account that has a pending request in the list can be deleted here.
 
-1. On the requests page, click **Delete Account** in the row. The console emails a 6-digit code to your login email. If it says "Session expired", sign in again first.
-2. In the "Confirm account deletion" dialog, enter the code under "Verification code".
-3. Click **Delete Account**. The console first checks the code ("Invalid or expired OTP." if it is wrong), then deletes.
+1. On the requests page, click **Delete Account** in the row.
+2. In the "Confirm account deletion" dialog, type the organisation's name exactly as shown in the dialog. The **Delete Account** button stays off until it matches. Spaces at the ends and doubled spaces are ignored, capital letters are not. If a request has no organisation name on record, you type DELETE instead.
+3. Click **Delete Account** (or press Enter). The console deletes the account.
 4. You see "Account deleted" and the list reloads without that row.
+
+After the deletion, the owner's and every staff member's and manager's sign-in stops working. Their apps are signed out the next time they open the app or load anything, so a phone that is switched off or offline signs out when it next connects.
 
 ## What is deleted
 
@@ -63,10 +65,10 @@ When a company admin removes a staff member in the app, the person is only marke
 
 ## What can go wrong
 
-- **No email code arrives:** the console uses the email you signed in with. Check spam, then press Delete Account again for a new code.
-- **"Invalid or expired OTP.":** the code is wrong or too old. Close the dialog and start again.
+- **"The name does not match":** type the organisation name exactly as it appears in the dialog. Copy it from the row if the name has unusual spacing or symbols.
+- **"No pending deletion request for this account":** the request was already processed, or the row is out of date. Reload the page.
 - **"Deletion failed." or "Failed to delete account":** the deletion is done in one transaction, so nothing was removed. Try once more and tell a maintainer if it repeats.
-- **"not authenticated" (error 401):** the deletion endpoint is an app route, not an operator route. When the backend demands app access tokens (REQUIRE_AUTH on), the console cannot call it. A maintainer must fix this before you can delete.
+- **You are signed out with "session expired" when you press Delete Account:** this was a bug in older versions. The page called an app route that only accepts the owner's own token, and the console signs out on any 401. The page now uses an operator route. If you still see it, tell a maintainer.
 
 ## Common questions
 
@@ -81,9 +83,6 @@ No. Orders, payments, invoices and subscriptions are not part of the deletion.
 
 ### Why is the newest request at the top?
 The list is sorted newest first. The subtitle that says oldest first does not match.
-
-### Who gets the verification code?
-The operator who is deleting, at their own login email. It is not sent to the customer.
 
 ### Can the console restore a deleted account?
 No. Only a database backup could, and that needs a maintainer.

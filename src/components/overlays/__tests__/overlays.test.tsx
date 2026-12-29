@@ -7,7 +7,7 @@ import { requestPermission } from '@/lib/platform/permissions';
 import { STORAGE_KEYS } from '@/lib/storage';
 import { useAuthStore, type Session } from '@/store/auth';
 import { renderThemed } from '@/components/ui/testing/testUtils';
-import { onboardingKeyFor, PermissionOnboarding, RateAppModal, rateCtaLabel, usePermissionOnboarding } from '..';
+import { onboardingKeyFor, PermissionOnboarding, RateAppModal, rateCtaLabel, resetOnboardingSettled, useOnboardingSettled, usePermissionOnboarding } from '..';
 
 const mockEnv = { androidStoreUrl: 'https://store.example/clockyn', iosStoreUrl: 'https://store.example/clockyn' };
 // getter: the factory runs lazily, after the module-level const below is initialised
@@ -197,5 +197,52 @@ describe('usePermissionOnboarding', () => {
     useAuthStore.setState({ session: session('u2') });
     const { result } = await renderHook(() => usePermissionOnboarding({ delayMs: 0 }));
     await waitFor(() => expect(result.current.visible).toBe(true));
+  });
+});
+
+describe('useOnboardingSettled (the metric cards wait for the permission intro)', () => {
+  beforeEach(() => resetOnboardingSettled());
+  afterEach(() => {
+    useAuthStore.setState({ session: null });
+    resetOnboardingSettled();
+  });
+  const settleTimers = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+  it('is false without a session', async () => {
+    const { result } = await renderHook(() => useOnboardingSettled());
+    await settleTimers();
+    expect(result.current).toBe(false);
+  });
+
+  it('is true at once for a user who already finished the intro on this device', async () => {
+    await AsyncStorage.setItem(onboardingKeyFor('u1'), 'true');
+    useAuthStore.setState({ session: session('u1') });
+    const { result } = await renderHook(() => useOnboardingSettled());
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it('on a fresh install stays false while the intro is waiting and on screen, and turns true when it is finished or skipped', async () => {
+    useAuthStore.setState({ session: session('u1') });
+    const { result } = await renderHook(() => ({ intro: usePermissionOnboarding({ delayMs: 0 }), settled: useOnboardingSettled() }));
+    expect(result.current.settled).toBe(false);                    // the intro is still to come
+    await waitFor(() => expect(result.current.intro.visible).toBe(true));
+    expect(result.current.settled).toBe(false);                    // on screen: nothing may move behind it
+    await act(async () => result.current.intro.complete());        // "Skip" and "Finish" both end here
+    expect(result.current.intro.visible).toBe(false);
+    await waitFor(() => expect(result.current.settled).toBe(true));
+  });
+
+  it('is per user: one person finishing the intro does not release another', async () => {
+    await AsyncStorage.setItem(onboardingKeyFor('u1'), 'true');
+    useAuthStore.setState({ session: session('u1') });
+    await renderHook(() => useOnboardingSettled());
+    await settleTimers();
+    useAuthStore.setState({ session: session('u2') });
+    const { result } = await renderHook(() => useOnboardingSettled());
+    await settleTimers();
+    expect(result.current).toBe(false);
   });
 });

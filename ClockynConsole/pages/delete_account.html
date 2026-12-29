@@ -51,8 +51,8 @@
     .confirm-text strong { color: var(--text); font-weight: 600; }
     .modal-body .form-group { margin-bottom: 0; }
     .modal-body .field-error:empty { display: none; }
-    .otp-input { width: 100%; height: 52px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 8px; font-variant-numeric: tabular-nums; }
-    .otp-input::placeholder { letter-spacing: 0; font-size: 14px; font-weight: 500; }
+    .confirm-input { width: 100%; height: 44px; }
+    .confirm-name { overflow-wrap: anywhere; }
 
     @media (max-width: 640px) {
       .page-header-actions, .page-header-actions .btn { width: 100%; }
@@ -157,11 +157,11 @@
     </div>
   </div>
 
-  <!-- OTP Confirm Modal -->
-  <div class="modal-overlay" id="otp-modal">
-    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+  <!-- Confirm modal: the operator types the organisation's name to delete it -->
+  <div class="modal-overlay" id="delete-modal">
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-title">
       <div class="modal-header">
-        <h2 id="otp-title">Confirm account deletion</h2>
+        <h2 id="delete-title">Confirm account deletion</h2>
         <button type="button" class="modal-close" onclick="closeModal()" title="Close" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
@@ -170,16 +170,16 @@
         <span class="confirm-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </span>
-        <p class="confirm-text">A one-time code was sent to <strong id="otp-email">your registered email</strong>. Enter it to permanently delete this account and all its data.</p>
+        <p class="confirm-text">This permanently deletes the account of <strong class="confirm-name" id="confirm-org">this organisation</strong> and all its data: its staff, attendance, payroll and requests. It cannot be undone.</p>
         <div class="form-group">
-          <label for="otp-input">Verification code</label>
-          <input type="text" id="otp-input" class="otp-input" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code" oninput="this.value=this.value.replace(/[^0-9]/g,'')" />
-          <div class="field-error" id="otp-error"></div>
+          <label for="confirm-input" id="confirm-label">Type the organisation name to confirm</label>
+          <input type="text" id="confirm-input" class="confirm-input" placeholder="Organisation name" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="syncConfirm()" onkeydown="if (event.key === 'Enter') confirmDelete()" />
+          <div class="field-error" id="confirm-error"></div>
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-        <button type="button" class="btn btn-danger" id="btn-delete" onclick="confirmDelete()">Delete Account</button>
+        <button type="button" class="btn btn-danger" id="btn-delete" onclick="confirmDelete()" disabled>Delete Account</button>
       </div>
     </div>
   </div>
@@ -191,6 +191,10 @@
   <script src="../js/auth.js"></script>
   <script>
     var pendingUserId = null;
+    var pendingOrgName = '';
+    // What must be typed: the organisation's name. A request that has no name on record ("—") is confirmed by typing DELETE instead.
+    var expectedText = '';
+    function sameText(a, b) { return String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' '); }
     var TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
     var INBOX_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
     var ALERT_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
@@ -255,7 +259,7 @@
             + '<td class="cell-num" data-label="Mobile">' + esc(r.mobile || '—') + '</td>'
             + '<td data-label="Email"><span class="cell-trunc" title="' + esc(r.email) + '">' + esc(r.email || '—') + '</span></td>'
             + '<td class="cell-muted" data-label="Requested">' + esc(r.requested_at || '—') + '</td>'
-            + '<td class="td-actions"><button type="button" class="btn btn-ghost btn-sm btn-danger-ghost" data-user="' + esc(r.user_id) + '">'
+            + '<td class="td-actions"><button type="button" class="btn btn-ghost btn-sm btn-danger-ghost" data-user="' + esc(r.user_id) + '" data-org="' + esc(r.org_name) + '">'
             +   TRASH_ICON + ' Delete Account</button></td>'
             + '</tr>';
         }).join('');
@@ -267,55 +271,49 @@
 
     document.getElementById('req-tbody').addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-user]');
-      if (btn) initDelete(btn.getAttribute('data-user'), btn);
+      if (btn) openDelete(btn.getAttribute('data-user'), btn.getAttribute('data-org'));
     });
 
-    async function initDelete(userId, btn) {
-      var adminEmail = localStorage.getItem('admin_email');
-      if (!adminEmail) { alert('Session expired. Please login again.'); window.location.href = 'login.html'; return; }
-      if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
-      try {
-        var res = await fetch(API_BASE + '/auth/admin-login', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ email: adminEmail })
-        });
-        var data = await res.json();
-        if (!data.success) { showToast(data.detail || 'Failed to send OTP', 'error'); return; }
-      } catch(e) { showToast('Network error. Try again.', 'error'); return; }
-      finally { if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); } }
+    function openDelete(userId, orgName) {
       pendingUserId = userId;
-      document.getElementById('otp-email').textContent = adminEmail;
-      document.getElementById('otp-input').value = '';
-      document.getElementById('otp-error').textContent = '';
-      document.getElementById('otp-modal').classList.add('open');
-      setTimeout(function () { document.getElementById('otp-input').focus(); }, 0);
+      var name = String(orgName || '').trim();
+      pendingOrgName = name && name !== '—' ? name : '';
+      expectedText = pendingOrgName || 'DELETE';
+      document.getElementById('confirm-org').textContent = pendingOrgName || 'this organisation';
+      document.getElementById('confirm-label').textContent = pendingOrgName ? 'Type the organisation name to confirm' : 'No name is on record. Type DELETE to confirm';
+      var input = document.getElementById('confirm-input');
+      input.placeholder = pendingOrgName ? 'Organisation name' : 'DELETE';
+      input.value = '';
+      document.getElementById('confirm-error').textContent = '';
+      document.getElementById('btn-delete').disabled = true;
+      document.getElementById('delete-modal').classList.add('open');
+      setTimeout(function () { input.focus(); }, 0);
+    }
+
+    function syncConfirm() {
+      document.getElementById('btn-delete').disabled = !sameText(document.getElementById('confirm-input').value, expectedText);
+      document.getElementById('confirm-error').textContent = '';
     }
 
     function closeModal() {
-      document.getElementById('otp-modal').classList.remove('open');
+      document.getElementById('delete-modal').classList.remove('open');
       pendingUserId = null;
     }
 
     async function confirmDelete() {
-      var otp = document.getElementById('otp-input').value.trim();
-      var errEl = document.getElementById('otp-error');
+      var errEl = document.getElementById('confirm-error');
       errEl.textContent = '';
-      if (otp.length !== 6) { errEl.textContent = 'Enter the 6-digit OTP.'; return; }
-      var adminEmail = localStorage.getItem('admin_email');
+      if (!pendingUserId) return;
+      if (!sameText(document.getElementById('confirm-input').value, expectedText)) {
+        errEl.textContent = pendingOrgName ? 'The name does not match. Type it exactly as shown above.' : 'Type DELETE to confirm.';
+        return;
+      }
       var btn = document.getElementById('btn-delete');
-      btn.disabled = true; btn.textContent = 'Verifying...';
+      if (btn.getAttribute('data-busy') === '1') return;
+      btn.setAttribute('data-busy', '1'); btn.disabled = true; btn.textContent = 'Deleting...';
       try {
-        // Step 1: verify OTP
-        var vRes = await fetch(API_BASE + '/auth/admin-login/verify-otp', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ email: adminEmail, otp: otp })
-        });
-        var vData = await vRes.json();
-        if (!vData.success) { errEl.textContent = vData.detail || 'Invalid or expired OTP.'; return; }
-
-        // Step 2: delete account
-        btn.textContent = 'Deleting...';
-        var dRes = await fetch(API_BASE + '/company/delete-account/' + pendingUserId, { method: 'DELETE' });
+        // An operator route (the app route /company/delete-account only accepts the owner's own token). It deletes only an account that has a pending request.
+        var dRes = await fetch(API_BASE + '/company/deletion-requests/' + encodeURIComponent(pendingUserId), { method: 'DELETE' });
         var dData = await dRes.json();
         if (dData.success) {
           closeModal();
@@ -327,7 +325,8 @@
       } catch(e) {
         errEl.textContent = 'Network error. Try again.';
       } finally {
-        btn.disabled = false; btn.textContent = 'Delete Account';
+        btn.removeAttribute('data-busy'); btn.textContent = 'Delete Account';
+        btn.disabled = !sameText(document.getElementById('confirm-input').value, expectedText);
       }
     }
 

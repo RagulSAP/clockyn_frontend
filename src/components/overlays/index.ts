@@ -5,6 +5,6 @@ export { useRatePrompt } from '@/lib/rateApp';
 
 export { PermissionOnboarding } from './PermissionOnboarding';
 export type { PermissionOnboardingProps } from './PermissionOnboarding';
-export { usePermissionOnboarding, isOnboardingDone, markOnboardingDone, resetOnboarding, onboardingKeyFor, ONBOARDING_DELAY_MS } from './usePermissionOnboarding';
+export { usePermissionOnboarding, useOnboardingSettled, resetOnboardingSettled, isOnboardingDone, markOnboardingDone, resetOnboarding, onboardingKeyFor, ONBOARDING_DELAY_MS } from './usePermissionOnboarding';
 export { ONBOARDING_STEPS, ONBOARDING_INTRO } from './permissionCopy';
 export type { OnboardingRole, OnboardingStep } from './permissionCopy';

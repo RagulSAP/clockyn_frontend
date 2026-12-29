@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useOnboardingSettled } from '@/components/overlays';
 import { ProgressRing, Skeleton, SnapCarousel, Text } from '@/components/ui';
 import { spacing, useTheme } from '@/theme';
 
@@ -78,6 +79,8 @@ function FigureRing({ figure, index, total, loading, onPress }: { figure: Figure
 export function StaffOverviewRings({ figures, loading = false, onFigurePress }: StaffOverviewRingsProps) {
   const { colors } = useTheme();
   const total = figures.find((f) => f.key === 'total')?.value ?? 0;
+  // On a fresh install the permission intro opens over the home screen: the cards' peek waits until it has been finished or skipped.
+  const introOutOfTheWay = useOnboardingSettled();
 
   return (
     <SnapCarousel
@@ -93,6 +96,7 @@ export function StaffOverviewRings({ figures, loading = false, onFigurePress }: 
       prevLabel="Previous figure"
       nextLabel="Next figure"
       hintKey="dashboard-summary-rings"
+      hintEnabled={introOutOfTheWay}
       // One quick, smooth movement to the last card and straight back to the first (about 1.8 s), once per launch: it only has to show
       // there is more to the right.
       hintDelay={600}

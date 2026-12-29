@@ -1001,14 +1001,13 @@
         "data removal",
         "right to erasure",
         "owner",
-        "one-time code",
-        "otp",
+        "type the organisation name",
         "anonymise",
         "retention",
         "irreversible"
       ],
       "page": "delete_account.html",
-      "updated": "2026-11-16",
+      "updated": "2026-12-29",
       "related": [
         "users",
         "organizations",
@@ -1080,16 +1079,11 @@
         },
         {
           "level": 3,
-          "text": "Who gets the verification code?",
-          "id": "who-gets-the-verification-code"
-        },
-        {
-          "level": 3,
           "text": "Can the console restore a deleted account?",
           "id": "can-the-console-restore-a-deleted-account"
         }
       ],
-      "words": 1065,
+      "words": 1124,
       "order": 11
     },
     {
@@ -3975,7 +3969,7 @@
           "id": "where-is-the-operator-guard-decided"
         }
       ],
-      "words": 1200,
+      "words": 1193,
       "order": 38
     },
     {
@@ -4070,7 +4064,7 @@
           "id": "why-are-there-two-sign-in-headers"
         }
       ],
-      "words": 967,
+      "words": 1001,
       "order": 39
     }
   ]

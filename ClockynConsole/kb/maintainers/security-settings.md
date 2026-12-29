@@ -61,7 +61,9 @@ These are `op` routes, which are open to anyone while `OPERATOR_ENFORCE` is off.
 
 ## Known gaps to verify before turning `REQUIRE_AUTH` on
 
-From reading the code (not tested on staging): two actions the console triggers are app routes, not operator routes. They are `DELETE /company/delete-account/{user_id}` (Account deletion page) and `POST /auth/upload-org-logo/{id}` (adding an organisation's logo). With `REQUIRE_AUTH=1` the backend expects an app token on them, the console sends an operator token, the answer is 401, and the console treats any 401 as the end of the session and signs the operator out. Test these two on staging first, and give them operator routes if they fail.
+From reading the code (not tested on staging): one action the console triggers is still an app route, not an operator route: `POST /auth/upload-org-logo/{id}` (adding an organisation's logo). With `REQUIRE_AUTH=1` the backend expects an app token on it, the console sends an operator token, the answer is 401, and the console treats any 401 as the end of the session and signs the operator out. Test it on staging first, and give it an operator route if it fails.
+
+The Account deletion page had the same problem with `DELETE /company/delete-account/{user_id}` and was fixed on 2026-12-29: it now calls the operator route `DELETE /company/deletion-requests/{user_id}`, which deletes only an account that has a pending request.
 
 ## What can go wrong
 
