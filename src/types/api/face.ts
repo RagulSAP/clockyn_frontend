@@ -73,6 +73,8 @@ export interface PunchResult extends FaceFailureInfo {
   /** Accepted but flagged: the face did not match (pending admin review). */
   faceMismatch: boolean;
   isHoliday: boolean;
+  /** Punch-in only: true on the one punch that was the company's very first (the server keeps the once-only flag). */
+  firstPunchIn?: boolean;
   raw: RawRecord;
 }
 

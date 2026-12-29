@@ -52,6 +52,7 @@ export function mapPunchResult(body: unknown): PunchResult {
     totalWorkHours: optNum(r.total_work_hours),
     faceMismatch: bool(r.face_mismatch),
     isHoliday: bool(r.is_holiday),
+    firstPunchIn: r.first_punch_in === true,
     raw: r,
   };
 }

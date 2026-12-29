@@ -165,6 +165,11 @@ describe('face mappers', () => {
     });
     expect(mapPunchResult({ success: false, message: 'Today is a holiday (Holi).', is_holiday: true })).toMatchObject({ success: false, isHoliday: true });
     expect(mapPunchResult({ success: false, message: 'Face not recognized' })).toMatchObject({ success: false, isHoliday: false, faceMismatch: false });
+    // The company's very first punch-in is flagged by the server; anything but a real true is not the first.
+    expect(mapPunchResult({ success: true, time: '09:05 AM', first_punch_in: true }).firstPunchIn).toBe(true);
+    expect(mapPunchResult({ success: true, time: '09:05 AM', first_punch_in: false }).firstPunchIn).toBe(false);
+    expect(mapPunchResult({ success: true, time: '09:05 AM' }).firstPunchIn).toBe(false);
+    expect(mapPunchResult({ success: true, time: '09:05 AM', first_punch_in: 'true' }).firstPunchIn).toBe(false);
   });
 });
 

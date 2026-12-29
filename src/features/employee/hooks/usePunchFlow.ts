@@ -172,6 +172,7 @@ export function usePunchFlow(home: EmployeeHomeData, opts: { onAccepted?: (actio
 
   const onPunchAccepted = useCallback((action: PunchAction, result: PunchResult) => {
     logEvent('AttendanceMarked', { action: action === 'punch_in' ? 'checkin' : 'checkout' });
+    if (action === 'punch_in' && result.firstPunchIn) logEvent('FirstPunchIn'); // the server flags the company's very first punch-in
     void homeRef.current.refetchToday();
     // The attendance calendar (month / day sessions) must not keep showing the day as it was before this punch.
     const userId = homeRef.current.userId;

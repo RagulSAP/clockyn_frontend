@@ -124,6 +124,10 @@ export interface StaffInput {
 export interface StaffWriteResult {
   userId?: string;
   message: string;
+  /** Add only: the company's active staff after this add (the server counts it). */
+  staffCount?: number;
+  /** Add only: true on the one add that first took the company to the activation threshold (the server keeps the once-only flag). */
+  companyActivated?: boolean;
 }
 
 export interface BranchOption {

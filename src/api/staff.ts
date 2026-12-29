@@ -13,7 +13,7 @@ import type {
 } from '@/types/api/staff';
 import { listBranches } from './branches';
 import { listDepartments } from './departments';
-import { bool, listOf, messageOf, num, optStr, rec, str } from './mappers/common';
+import { bool, listOf, messageOf, num, optNum, optStr, rec, str } from './mappers/common';
 import {
   mapBranchOption,
   mapDepartmentOption,
@@ -41,7 +41,13 @@ export interface StaffPickerItem {
 /** Creates a staff member (always role 3). `POST /addstaff/`. */
 export async function addStaff(input: StaffInput): Promise<StaffWriteResult> {
   const body = assertSuccess(await api.post<unknown>('/addstaff/', toStaffBody(input)), 'Failed to add staff');
-  return { userId: optStr(rec(body).user_id), message: messageOf(body, 'Staff added successfully!') };
+  const r = rec(body);
+  return {
+    userId: optStr(r.user_id),
+    message: messageOf(body, 'Staff added successfully!'),
+    staffCount: optNum(r.staff_count),
+    companyActivated: r.company_activated === true,
+  };
 }
 
 /** Editable staff record (the server does not return branch / department ids). `GET /addstaff/{userId}`. */

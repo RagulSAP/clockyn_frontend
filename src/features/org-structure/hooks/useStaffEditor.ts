@@ -9,6 +9,7 @@ import { useAuthMode } from '@/features/auth';
 import { useAsyncAction, useMounted } from '@/hooks';
 import { getErrorMessage } from '@/lib/api/errors';
 import { useAppRouter } from '@/lib/navigation';
+import { logEvent } from '@/lib/platform/analytics';
 import { MediaPermissionError, pickImage, type PickedImage } from '@/lib/platform/media';
 
 import { suggestEmployeeId } from '../utils/employeeId';
@@ -191,6 +192,11 @@ export function useStaffEditor(staffId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
     }
     if (uploadId) void queryClient.invalidateQueries({ queryKey: ['company', uploadId] }).catch(() => undefined);
+    if (!isEdit) {
+      // Only the server's answer counts: the add succeeded, and it says the count and whether this add activated the company.
+      if (typeof result.staffCount === 'number') logEvent('StaffAdded', { staff_count: result.staffCount });
+      if (result.companyActivated) logEvent('CompanyActivated');
+    }
     toast.success(isEdit ? 'Staff updated successfully!' : 'Staff added successfully!');
     return true;
   }, [values, emailRequired, limitReached, isEdit, formScope, scope.roleId, scope.orgId, staffId, photo, photoFile, toast, queryClient]);

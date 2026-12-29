@@ -161,6 +161,7 @@ export function useRegistration(
         const session = sessionFromRegistration({ userId: result.userId, orgId, orgName, email: email.value, accessToken: result.accessToken, expiresIn: result.expiresIn });
         signIn(session);
         logEvent('CompleteRegistration');
+        logEvent('StartTrial'); // the server starts the company's free trial in the same call
         void refreshPushToken();
         warmRegistrationQueries(session);
         router.goHome(session.roleId);

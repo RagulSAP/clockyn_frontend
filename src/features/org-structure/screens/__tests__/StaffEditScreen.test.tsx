@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { authApi, plansApi, staffApi } from '@/api';
 import { routes } from '@/config/routes';
+import { setAnalyticsProvider } from '@/lib/platform/analytics';
 import { pickImage } from '@/lib/platform/media';
 import type { StaffRecord } from '@/types/api/staff';
 
@@ -161,6 +162,56 @@ describe('StaffEditScreen (add)', () => {
     await waitFor(() => expect(auth.uploadEmployeePhoto).toHaveBeenCalledWith('u-99', { uri: 'file:///p.jpg', fileName: 'p.jpg', mimeType: 'image/jpeg' }));
     expect(await screen.findByText('Staff added successfully!')).toBeTruthy();
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  describe('Meta events (only a server answer triggers them)', () => {
+    const logged: [string, Record<string, unknown> | undefined][] = [];
+    beforeEach(() => {
+      logged.length = 0;
+      setAnalyticsProvider({ logEvent: (name, params) => void logged.push([name, params]) });
+    });
+    afterEach(() => setAnalyticsProvider(null));
+
+    const addOne = async () => {
+      await renderWithProviders(<StaffEditScreen />);
+      await waitFor(() => expect(screen.getByTestId('staff-emp-id').props.value).toBe('1043'));
+      await fillRequired();
+      await fireEvent.press(screen.getByTestId('staff-submit'));
+      await waitFor(() => expect(staff.addStaff).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText('Staff added successfully!')).toBeTruthy();
+    };
+
+    it('logs StaffAdded with the staff count, and CompanyActivated when the server says this add activated the company', async () => {
+      setupAdd();
+      staff.addStaff.mockResolvedValue({ userId: 'u-3', message: 'ok', staffCount: 3, companyActivated: true });
+      await addOne();
+      expect(logged).toEqual([['StaffAdded', { staff_count: 3 }], ['CompanyActivated', undefined]]);
+    });
+
+    it('logs only StaffAdded on an ordinary add (the activation was already counted, or the threshold is not reached)', async () => {
+      setupAdd();
+      staff.addStaff.mockResolvedValue({ userId: 'u-4', message: 'ok', staffCount: 4, companyActivated: false });
+      await addOne();
+      expect(logged).toEqual([['StaffAdded', { staff_count: 4 }]]);
+    });
+
+    it('logs nothing when the server gave no count (an older backend)', async () => {
+      setupAdd();
+      staff.addStaff.mockResolvedValue({ userId: 'u-5', message: 'ok' });
+      await addOne();
+      expect(logged).toEqual([]);
+    });
+
+    it('logs nothing when the add is refused', async () => {
+      setupAdd();
+      staff.addStaff.mockRejectedValue(new Error('Staff limit reached (10/10)'));
+      await renderWithProviders(<StaffEditScreen />);
+      await waitFor(() => expect(screen.getByTestId('staff-emp-id').props.value).toBe('1043'));
+      await fillRequired();
+      await fireEvent.press(screen.getByTestId('staff-submit'));
+      await waitFor(() => expect(staff.addStaff).toHaveBeenCalledTimes(1));
+      expect(logged).toEqual([]);
+    });
   });
 
   it('blocks adding when the plan limit is reached and offers the billing screen', async () => {

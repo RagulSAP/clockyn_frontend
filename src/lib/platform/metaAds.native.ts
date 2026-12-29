@@ -22,7 +22,10 @@ export function initMetaAds(): Promise<boolean> {
       Settings.initializeSDK();
       setAnalyticsProvider({
         logEvent(name, params) {
-          for (const call of toMetaCalls(name, params)) AppEventsLogger.logEvent(call.name);
+          for (const call of toMetaCalls(name, params)) {
+            if (call.params) AppEventsLogger.logEvent(call.name, call.params);
+            else AppEventsLogger.logEvent(call.name);
+          }
         },
       });
       return true;

@@ -1052,8 +1052,21 @@ eas build --profile production --platform all --clear-cache</pre><button class="
     <ol>
       <li>Open <b>Events Manager</b> in Business settings and select the Clockyn app as the data source. It appears after the first install or open of a build that has the values.</li>
       <li>Use <b>Test events</b> (app tab): enter the advertising ID of your test phone, then open the app and register a company.</li>
-      <li>Check these arrive: app install / app open (automatic), <code>fb_mobile_complete_registration</code>, and, after a paid plan, <code>Purchase</code> with the amount in INR (excluding GST). The paid-plan Purchase comes from the backend server, not the phone, so it needs the backend Meta settings (dataset ID and access token).</li>
-      <li><b>iPhone measurement</b> (Aggregated Event Measurement): choose which events count, highest value first. Suggested order: purchase, then registration. <b>Less certain:</b> the exact page name differs between Meta versions.</li>
+      <li>Check these arrive. The first two are automatic; the rest each fire once the server has confirmed the action, never on a tap:
+        <table>
+          <tr><th>Do this in the app</th><th>Event in Events Manager</th><th>Fires</th></tr>
+          <tr><td>Install and open the app</td><td><code>fb_mobile_activate_app</code> (ActivateApp), <code>fb_sdk_initialize</code></td><td>Automatic</td></tr>
+          <tr><td>Register a company</td><td><code>fb_mobile_complete_registration</code> and <code>StartTrial</code></td><td>Once per registration (the free trial starts with it)</td></tr>
+          <tr><td>Add a staff member</td><td><code>StaffAdded</code> with <code>staff_count</code> (a number)</td><td>Every add the server accepts</td></tr>
+          <tr><td>Add staff until the company has 3 active</td><td><code>CompanyActivated</code></td><td>Once per company, ever. Deleting and re-adding staff, signing out or reinstalling never fires it again</td></tr>
+          <tr><td>A staff member punches in for the first time (face punch)</td><td><code>FirstPunchIn</code></td><td>Once per company, ever</td></tr>
+          <tr><td>Pay for a plan</td><td><code>Purchase</code>, value in rupees excluding GST, currency INR</td><td>From the backend server, not the phone</td></tr>
+        </table>
+        The server decides when a company is "activated". The number is <code>ACTIVATION_STAFF_THRESHOLD</code> in the backend (default 3): change it there, with no app release.
+      </li>
+      <li>The events carry no names, emails, phone numbers or company names: <code>StaffAdded</code> has only the staff count. If you see anything else in an event's parameters, stop and tell the developer.</li>
+      <li><b>Test events</b> shows app events from a phone only while that phone's advertising ID (Android) is entered there. On an iPhone, which has no tracking prompt, events may not show in Test events. Check them under <b>Overview</b> a few hours later instead.</li>
+      <li><b>iPhone measurement</b> (Aggregated Event Measurement): choose which events count, highest value first. Suggested order: <code>Purchase</code>, <code>CompanyActivated</code>, <code>StartTrial</code>, <code>fb_mobile_complete_registration</code>. <b>Less certain:</b> the exact page name differs between Meta versions, and Meta allows a limited number of events here.</li>
     </ol>
 
     <h3>Step 11. Connect the app to the ad account and create the campaign</h3>
