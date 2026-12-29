@@ -5,7 +5,7 @@ category: Getting started
 audience: all
 tags: roles, permissions, super admin, role 1, role 2, staff, operator, admin, access, cannot see button, read only, who can, add user, authorization
 page: settings.html
-updated: 2026-12-24
+updated: 2026-12-28
 related: signing-in, settings-page, referrals-c2c, referrals-b2c, video-hub, faq-hub
 ---
 
@@ -30,7 +30,7 @@ Who can do this: this table is the rule on both the page (the buttons) and the s
 | --- | --- | --- |
 | Reading pages, searching, filtering, exporting | Yes | Yes |
 | Dashboard, Organizations, Users, Payments | View, search, export, and the actions on the page | Same |
-| Growth | View, change the period, export | Same |
+| Growth | View, change the period and the date switch, export | Same |
 | App versions | View the current versions and the history, export | Add a version and edit the current one |
 | Subscriptions: plans | Add, edit and delete plans | Same |
 | Coupons | Add, edit and delete | Same |

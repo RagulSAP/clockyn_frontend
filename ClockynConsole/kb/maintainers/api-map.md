@@ -4,7 +4,7 @@ summary: Table of every backend endpoint each console page calls, who may call i
 category: Maintainers
 audience: maintainer
 tags: api, endpoints, routes, backend, tables, gen-dashboard, require_operator, require_operator_super, map, reference
-updated: 2026-12-24
+updated: 2026-12-28
 related: how-the-console-works, security-settings, adding-a-page
 ---
 
@@ -55,8 +55,9 @@ Use this map to find which backend code and tables a console page depends on. Ro
 | Referrals (C2C) | `PUT /referrals/config`, `POST /referrals/rewards/{id}/void` | super | `set_c2c_percent`, `void_reward` |
 | Referrals (B2C) | `GET /referrals/b2c`, `GET /referrals/b2c/{id}` | op | `list_partners`, `partner_detail`: `b2c_partner`, `referral`, `gen_orders`, `b2c_payout` |
 | Referrals (B2C) | `POST /referrals/b2c`, `PUT /referrals/b2c/{id}`, `POST .../payouts`, `POST .../payouts/{pid}/void` | super | `create_partner`, `update_partner`, `record_payout`, `void_payout` |
-| Growth | `GET /attribution/reports/daily?from=&to=` (India dates, up to 366 days) | op | registrations per day by source and the paying count: `install_attribution`, `users` (see `router/attribution.py`) |
-| Growth | `GET /attribution/reports/ad-attribution?group_by=&platform=&from=&to=` | op | companies and still-active companies per platform, campaign, ad set or ad group, and ad: `install_attribution`, `users` |
+| Growth | `GET /attribution/reports/daily?from=&to=` (India dates, up to 366 days) | op | registrations per day by source: `install_attribution`, `users` |
+| Growth | `GET /attribution/reports/ad-attribution?group_by=&platform=&from=&to=&date_mode=` | op | per platform, campaign, ad set or ad group, ad: companies, paying, revenue, plan mix: `install_attribution`, `users`, `gen_invoices` |
+| Growth | `GET /attribution/reports/revenue-daily` and `.../meta-events` | op | revenue per day (`gen_invoices`); Meta event health (`meta_event_log`) |
 | App versions | `GET /app-versions` (list: `app_id`, `current`, `history`, `store_urls`) | op | the current row and up to 200 history rows from `app_version_control`; the app id and the store links come from the server settings `APP_ID`, `ANDROID_STORE_URL` and `IOS_STORE_URL`, not from the table or the console |
 | App versions | `POST /app-versions` (add a version, all platforms or none), `PATCH /app-versions/{id}` (minimum, force, message of the current row) | super | `app_version_control`; the previous current row is set to status 0, `created_by` is the signed-in operator |
 | none | `POST /attribution/install` | app | the app reports the ad source once after registration (Android install referrer): `install_attribution` |

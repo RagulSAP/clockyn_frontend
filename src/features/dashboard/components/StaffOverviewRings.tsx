@@ -93,6 +93,10 @@ export function StaffOverviewRings({ figures, loading = false, onFigurePress }: 
       prevLabel="Previous figure"
       nextLabel="Next figure"
       hintKey="dashboard-summary-rings"
+      // A quick one-time peek (about 2 s in all, down from about 3.3 s): it only has to show there is more to the right.
+      hintDelay={600}
+      hintStep={350}
+      hintHold={500}
       itemStyle={({ index, scrollX, step }) => {
         const input = [(index - 1) * step, index * step, (index + 1) * step];
         return {

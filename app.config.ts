@@ -16,6 +16,12 @@ const GOOGLE_SERVICE_INFO_PLIST = process.env.GOOGLE_SERVICE_INFO_PLIST ?? './Go
 // signing; EAS Build sets signing itself, so it is only needed to silence the plugin's warning or to build in Xcode.
 const APPLE_TEAM_ID = process.env.APPLE_TEAM_ID?.trim() || undefined;
 
+// Meta (Facebook / Instagram) app-install and app-event measurement. Both values come from the Meta developer dashboard (Settings > Basic;
+// the client token is under Advanced). Without them the SDK is not built in at all and the app behaves as before.
+const META_APP_ID = process.env.META_APP_ID?.trim() ?? '';
+const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN?.trim() ?? '';
+const metaAdsConfigured = Boolean(META_APP_ID && META_CLIENT_TOKEN);
+
 // The app has no default backend address (src/config/env.ts). On EAS build servers (EAS_BUILD=true) a build without one would ship an app that
 // cannot reach any backend, so stop it here with a clear message. Create the variable for the profile's environment:
 //   eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://your-backend-address --environment preview --visibility plaintext
@@ -27,6 +33,26 @@ if (process.env.EAS_BUILD === 'true' && !(process.env.EXPO_PUBLIC_API_BASE_URL ?
 // they exist so the app still prebuilds/runs (without push) in environments that don't have them.
 const hasAndroidFirebase = fs.existsSync(GOOGLE_SERVICES_JSON);
 const hasIosFirebase = fs.existsSync(GOOGLE_SERVICE_INFO_PLIST);
+
+// `isAutoInitEnabled: false`: the SDK collects nothing until `initMetaAds()` (src/lib/platform/metaAds.native.ts) starts it, with iPhone
+// tracking switched off. There is deliberately no iPhone tracking prompt (no NSUserTrackingUsageDescription): iPhone installs are counted
+// through Apple's aggregated ad measurement. `autoLogAppEventsEnabled` is what reports the install and app opens that app-promotion
+// campaigns are measured on.
+const metaAdsPlugins: NonNullable<ExpoConfig['plugins']> = metaAdsConfigured
+  ? [
+      [
+        'react-native-fbsdk-next',
+        {
+          appID: META_APP_ID,
+          clientToken: META_CLIENT_TOKEN,
+          displayName: 'Clockyn',
+          isAutoInitEnabled: false,
+          autoLogAppEventsEnabled: true,
+          advertiserIDCollectionEnabled: true,
+        },
+      ],
+    ]
+  : [];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -75,6 +101,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.VIBRATE',
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.CAMERA',
+      // Lets the Meta SDK read the Android advertising id (Android 13+ returns zeros without it). Only declared when the build has Meta.
+      ...(metaAdsConfigured ? ['com.google.android.gms.permission.AD_ID'] : []),
       // No READ_MEDIA_IMAGES: photos are picked with the system photo picker, which needs no permission (expo-image-picker asks for none on
       // Android 13+, and uses READ_EXTERNAL_STORAGE up to Android 12 that the library declares itself). Declaring it would also trigger
       // Google Play's photo and video permissions declaration form.
@@ -122,6 +150,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // iPhone Notification Service Extension (targets/notification-service): downloads the picture of a push so a long-press
     // shows the preview. EAS registers its app id `<bundle id>.notification-service` on the first iOS build.
     '@bacons/apple-targets',
+    ...metaAdsPlugins,
   ],
   experiments: { typedRoutes: true },
   extra: {
@@ -129,6 +158,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // `android.config` (where the key lives) is stripped from the runtime manifest; the map component needs to know
     // whether a key was baked into this build (Android without one would crash natively when a map view is created).
     googleMapsKeyConfigured: Boolean(GOOGLE_MAPS_API_KEY),
+    // The runtime check for `initMetaAds()`: builds without the Meta values must not start the SDK.
+    metaAdsConfigured,
     eas: { projectId: EAS_PROJECT_ID },
   },
 });

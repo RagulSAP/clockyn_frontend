@@ -78,6 +78,7 @@
       <button class="tab" role="tab" id="btn-eas" data-tab="eas" aria-controls="tab-eas" aria-selected="false">Expo build</button>
       <button class="tab" role="tab" id="btn-fcm" data-tab="fcm" aria-controls="tab-fcm" aria-selected="false">Push (FCM)</button>
       <button class="tab" role="tab" id="btn-maps" data-tab="maps" aria-controls="tab-maps" aria-selected="false">Maps key</button>
+      <button class="tab" role="tab" id="btn-meta" data-tab="meta" aria-controls="tab-meta" aria-selected="false">Meta ads</button>
       <button class="tab" role="tab" id="btn-env" data-tab="env" aria-controls="tab-env" aria-selected="false">Environment variables</button>
       <button class="tab" role="tab" id="btn-trouble" data-tab="trouble" aria-controls="tab-trouble" aria-selected="false">Troubleshooting</button>
     </div>
@@ -710,7 +711,9 @@ eas init</pre><button class="copy">Copy</button></div>
 eas env:create --name EAS_PROJECT_ID --value your-project-id --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_SUPPORT_EMAIL --value support@your-domain.com --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_ANDROID_STORE_URL --value your-play-store-link --environment production --visibility plaintext
-eas env:create --name EXPO_PUBLIC_IOS_STORE_URL --value your-app-store-link --environment production --visibility plaintext</pre><button class="copy">Copy</button></div>
+eas env:create --name EXPO_PUBLIC_IOS_STORE_URL --value your-app-store-link --environment production --visibility plaintext
+eas env:create --name META_APP_ID --value your-meta-app-id --environment production --visibility plaintext
+eas env:create --name META_CLIENT_TOKEN --value your-meta-client-token --environment production --visibility plaintext</pre><button class="copy">Copy</button></div>
     <p>Repeat with <code>--environment preview</code> and <code>--environment development</code> if you build those profiles. Older EAS versions use <code>eas secret:create</code> instead of <code>eas env:create</code>. You can also add them on expo.dev under your project, Environment variables.</p>
     <p>For push, upload the Firebase files as <b>file</b> variables (they are not in git):</p>
     <div class="cmd"><pre>eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment production --visibility secret
@@ -953,6 +956,146 @@ eas env:create --name GOOGLE_MAPS_API_KEY --value PASTE_THE_KEY --environment pr
     </ul>
   </section>
   </div>
+  <div class="panel" role="tabpanel" id="tab-meta" aria-labelledby="btn-meta" hidden>
+  <section id="meta">
+    <h2>Meta ads (Facebook and Instagram) <span class="tag">Meta Business + developer dashboard + EAS + one app build</span></h2>
+    <p>To run <b>App promotion</b> and <b>Engagement</b> campaigns for Clockyn you create a Meta account setup, one Meta app, and give two values from it to the builds (and, for the server-side paid-plan event, two more values to the backend, Step 12). The app code is already in place: it switches the Meta SDK on only when <code>META_APP_ID</code> and <code>META_CLIENT_TOKEN</code> are set for that build. The app never shows the iPhone tracking prompt: on iPhone the SDK runs with tracking switched off, and Meta counts installs through Apple’s aggregated ad measurement (less detail than with the prompt). Android uses its advertising ID, which has no prompt.</p>
+    <div class="box warn"><strong>Menus move.</strong> Meta renames and moves dashboard pages often. The step names below are a guide; if a menu is not where it says, search the dashboard for the name in bold. Steps marked <b>Less certain</b> could not be checked from here.</div>
+
+    <h3>Step 1. Business portfolio, Page and ad account</h3>
+    <ol>
+      <li>Open <a href="https://business.facebook.com" target="_blank" rel="noopener">business.facebook.com</a> and create the <b>Business portfolio</b> for Clockyn (or use the existing one). Note its <b>Business ID</b>.</li>
+      <li><b>Business settings</b>, <b>Accounts</b>, <b>Pages</b>: add or create the Clockyn <b>Facebook Page</b>. Ads run as this Page, and Engagement campaigns need it.</li>
+      <li><b>Accounts</b>, <b>Ad accounts</b>: create the <b>ad account</b> and add a <b>payment method</b>. Note the <b>Ad account ID</b>.</li>
+      <li>Optional: <b>Accounts</b>, <b>Instagram accounts</b>: add the Clockyn Instagram profile so ads can run under it.</li>
+      <li>Recommended: start <b>Business verification</b> (Security Center). Meta may ask for it for app access and higher limits.</li>
+    </ol>
+
+    <h3>Step 2. Create the Meta app</h3>
+    <ol>
+      <li>Open <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a>, <b>My Apps</b>, <b>Create App</b>.</li>
+      <li>Choose the use case for <b>promoting an app / advertising</b>, name it <code>Clockyn</code>, and link it to the Business portfolio from Step 1.</li>
+    </ol>
+
+    <h3>Step 3. Copy the two values the app needs</h3>
+    <ol>
+      <li>In the new app open <b>App settings</b>, <b>Basic</b>. Copy the <b>App ID</b>.</li>
+      <li>Open <b>App settings</b>, <b>Advanced</b>. Copy the <b>Client token</b>.</li>
+      <li>Keep both ready for Step 7. The client token is packed into the app, so it is not a secret in the way a password is, but do not post it in chat or in screenshots.</li>
+    </ol>
+
+    <h3>Step 4. Add the Android platform</h3>
+    <p>In <b>App settings</b>, <b>Basic</b>, choose <b>Add platform</b>, <b>Android</b>, and fill in:</p>
+    <table>
+      <tr><th>Field</th><th>Value</th></tr>
+      <tr><td>Package name</td><td><code>com.clockyn.app</code></td></tr>
+      <tr><td>Default activity class name</td><td>Normally <code>com.clockyn.app.MainActivity</code>. Confirm it in the generated <code>AndroidManifest.xml</code> after a build.</td></tr>
+      <tr><td>Google Play link</td><td><code>https://play.google.com/store/apps/details?id=com.clockyn.app</code></td></tr>
+      <tr><td>Key hashes</td><td>One for the EAS upload key and one for the Play App Signing key (below).</td></tr>
+    </table>
+    <p><b>Key hashes.</b> Meta wants the SHA-1 of the signing certificate converted to base64. Get the SHA-1 of the EAS key (the same step as in the Maps key tab, Step 4):</p>
+    <div class="cmd"><pre>cd C:\POC\clockyn_frontend
+eas credentials --platform android</pre><button class="copy">Copy</button></div>
+    <p>Get the Play one in Play Console: your app, <b>Test and release</b>, <b>App integrity</b>, <b>App signing</b>, copy the SHA-1 of the <b>app signing key certificate</b>. Convert each SHA-1 (replace the example) and paste the result into Meta:</p>
+    <div class="cmd"><pre>node -e "console.log(Buffer.from('AB:CD:EF:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12'.replace(/:/g,''),'hex').toString('base64'))"</pre><button class="copy">Copy</button></div>
+    <p><b>Less certain:</b> Meta may not insist on key hashes for install ads, but adding both is harmless.</p>
+
+    <h3>Step 5. Add the iOS platform</h3>
+    <p>Same page, <b>Add platform</b>, <b>iOS</b>:</p>
+    <table>
+      <tr><th>Field</th><th>Value</th></tr>
+      <tr><td>Bundle ID</td><td><code>com.clockyn.app</code></td></tr>
+      <tr><td>iPhone Store ID</td><td><code>6840534744</code></td></tr>
+      <tr><td>App Store link</td><td><code>https://apps.apple.com/in/app/clockyn-attendance-payroll/id6840534744</code></td></tr>
+    </table>
+    <p>Leave Facebook Login and Single Sign-On off: Clockyn does not use Facebook login.</p>
+
+    <h3>Step 6. Settings Meta needs before the app can go Live</h3>
+    <ol>
+      <li><b>App settings</b>, <b>Basic</b>: set the <b>Privacy policy URL</b> to the public address of <code>privacy_policy.html</code> and the <b>User data deletion</b> URL to the public address of <code>delete-account.html</code>.</li>
+      <li>Add the <b>App icon</b> (1024 x 1024) and choose a <b>Category</b>.</li>
+      <li>When the first campaign is ready, switch the app from <b>Development</b> to <b>Live</b> (toggle at the top of the dashboard).</li>
+    </ol>
+
+    <h3>Step 7. Give the two values to the builds</h3>
+    <p>Create them in every EAS environment you build (replace the two placeholders). They are read during the build, so they must exist before you build. Without both, the build has no Meta SDK.</p>
+    <div class="cmd"><pre>cd C:\POC\clockyn_frontend
+eas env:create --name META_APP_ID --value PASTE_APP_ID --environment production --visibility plaintext
+eas env:create --name META_CLIENT_TOKEN --value PASTE_CLIENT_TOKEN --environment production --visibility plaintext
+eas env:create --name META_APP_ID --value PASTE_APP_ID --environment preview --visibility plaintext
+eas env:create --name META_CLIENT_TOKEN --value PASTE_CLIENT_TOKEN --environment preview --visibility plaintext</pre><button class="copy">Copy</button></div>
+    <p>Check that they are there:</p>
+    <div class="cmd"><pre>eas env:list --environment production</pre><button class="copy">Copy</button></div>
+    <p>For builds on your own PC (<code>npx expo run:android</code> or <code>run:ios</code>), put them in the app's <code>.env</code> file and prebuild again:</p>
+    <div class="cmd"><pre>META_APP_ID=PASTE_APP_ID
+META_CLIENT_TOKEN=PASTE_CLIENT_TOKEN</pre><button class="copy">Copy</button></div>
+
+    <h3>Step 8. Fill in the store privacy forms</h3>
+    <ol>
+      <li><b>Google Play Console</b>, <b>App content</b>, <b>Data safety</b>: declare <b>Device or other IDs</b> (advertising ID) and <b>App activity</b> as shared for advertising or marketing.</li>
+      <li><b>App Store Connect</b>, <b>App Privacy</b>: declare the data the Meta SDK collects (<b>Identifiers</b> and <b>Usage Data</b>, used for third-party advertising). Answer <b>no</b> to tracking only because the app never asks for tracking permission. <b>Less certain:</b> check Meta’s current guidance for App Store privacy labels and ask your legal owner before you submit.</li>
+      <li>The privacy policy page was updated for this. Have whoever owns the legal wording read it before you publish.</li>
+    </ol>
+
+    <h3>Step 9. Build, release and test</h3>
+    <p>The values are baked in at build time, so an update alone is not enough; make new store builds (see the Expo build tab):</p>
+    <div class="cmd"><pre>eas build --profile preview --platform android --clear-cache
+eas build --profile production --platform all --clear-cache</pre><button class="copy">Copy</button></div>
+    <ol>
+      <li>The Meta SDK is a native module. Expo Go cannot run it, so test with the preview or a development build. This is the first time the SDK runs on this React Native version: if a build fails, send the build log.</li>
+      <li>On an iPhone, install the new build and open it: there is no tracking prompt, the app opens normally.</li>
+    </ol>
+
+    <h3>Step 10. Check the events in Events Manager</h3>
+    <ol>
+      <li>Open <b>Events Manager</b> in Business settings and select the Clockyn app as the data source. It appears after the first install or open of a build that has the values.</li>
+      <li>Use <b>Test events</b> (app tab): enter the advertising ID of your test phone, then open the app and register a company.</li>
+      <li>Check these arrive: app install / app open (automatic), <code>fb_mobile_complete_registration</code>, and, after a paid plan, <code>Purchase</code> with the amount in INR (excluding GST). The paid-plan Purchase comes from the backend server, not the phone, so it needs the backend Meta settings (dataset ID and access token).</li>
+      <li><b>iPhone measurement</b> (Aggregated Event Measurement): choose which events count, highest value first. Suggested order: purchase, then registration. <b>Less certain:</b> the exact page name differs between Meta versions.</li>
+    </ol>
+
+    <h3>Step 11. Connect the app to the ad account and create the campaign</h3>
+    <ol>
+      <li><b>Business settings</b>, <b>Accounts</b>, <b>Apps</b>, <b>Add</b>: add the Clockyn app, then assign the <b>ad account</b> to it. App-promotion campaigns can only pick apps that belong to the Business.</li>
+      <li>In <b>Ads Manager</b> create a campaign with the objective <b>App promotion</b> (or <b>Engagement</b> for the engagement campaign), choose the Clockyn app and the store (Google Play, App Store).</li>
+      <li>Early on, optimise for <b>app installs</b> or <b>registration</b>. Paid plans are too rare at the start for Meta to learn from; move to purchase once they come in regularly.</li>
+    </ol>
+
+    <h3>If something does not work</h3>
+    <table>
+      <tr><th>What you see</th><th>Meaning and fix</th></tr>
+      <tr><td>No events in Events Manager</td><td>The build has no values (check <code>eas env:list</code> for that profile, then build again), it runs in Expo Go, Events can take a few minutes to show on Android; iPhone reports later (see the next row).</td></tr>
+      <tr><td>iPhone installs show late or with little detail</td><td>Expected without the tracking prompt: Apple’s aggregated measurement reports in batches, often a day or more later, and without detail per person. Look again the next day.</td></tr>
+      <tr><td>The app cannot be picked in the campaign</td><td>The app is not <b>Live</b> (Step 6), not added to the Business (Step 11), or the store link of that platform is missing (Steps 4 and 5).</td></tr>
+      <tr><td>Registration shows but not the paid plan</td><td>The Purchase is sent by the backend, not the phone. Check Step 12: the backend has <code>META_PIXEL_ID</code> and <code>META_ACCESS_TOKEN</code>, migration 046 ran, and the buyer was signed in on a build with the Meta values (that is how the backend learns the install id). Then look at <code>SELECT status, last_error FROM meta_event_log ORDER BY id DESC</code>: <b>skipped</b> shows the reason, <b>failed</b> shows Meta’s error. Orders paid before the token was set are not sent later.</td></tr>
+    </table>
+
+    <h3>Step 12. Server-side paid-plan event (backend)</h3>
+    <p>The backend sends the <b>Purchase</b> to Meta once a plan payment is verified, with the amount <b>without GST</b>, so it is counted even when the phone blocks tracking. The phone sends only the registration. This needs the two values below, set in the <b>backend only</b>, and a database migration.</p>
+    <table>
+      <tr><th>Backend variable</th><th>Where to get it</th><th>Secret?</th></tr>
+      <tr><td><code>META_PIXEL_ID</code></td><td>Events Manager, your app dataset, Settings: the <b>Dataset ID</b> (not the app ID). The app must be linked to this dataset.</td><td>No</td></tr>
+      <tr><td><code>META_ACCESS_TOKEN</code></td><td>Same page, <b>Conversions API</b>, <b>Generate access token</b> (a system-user token for that dataset)</td><td><b>Yes.</b> Never put it in the app, in the app’s <code>.env</code> or in git.</td></tr>
+    </table>
+    <p>Optional backend variables (leave unset to use the default):</p>
+    <table>
+      <tr><th>Variable</th><th>Default</th><th>When to use it</th></tr>
+      <tr><td><code>META_CAPI_TEST_EVENT_CODE</code></td><td>unset</td><td>Testing: the code from Events Manager, <b>Test events</b>. <b>Remove it for production</b>: test events still count as real events.</td></tr>
+      <tr><td><code>META_CAPI_SEND_PII</code></td><td><code>0</code> (off)</td><td>Also sends the hashed e-mail and phone of the buyer for better matching. Turn on only after your legal owner confirms consent and the privacy policy says so.</td></tr>
+      <tr><td><code>META_GRAPH_VERSION</code></td><td><code>v27.0</code></td><td>Meta retires that API version.</td></tr>
+      <tr><td><code>META_CAPI_SCHEDULER</code></td><td>on</td><td>Set to <code>0</code> to switch off the background retry job on one server.</td></tr>
+      <tr><td><code>META_CAPI_RETRY_INTERVAL</code></td><td>60 seconds</td><td>Seconds between retry runs.</td></tr>
+    </table>
+    <ol>
+      <li><b>Run migration 046 together with the new backend code</b> (it adds the tables <code>meta_identity</code> and <code>meta_event_log</code>; account deletion needs them). Use the same way you ran earlier migrations (<code>python migrate.py --all</code>, or <code>RUN_MIGRATIONS</code>).</li>
+      <li>Add <code>META_PIXEL_ID</code> and <code>META_ACCESS_TOKEN</code> to the backend settings and secrets (Express tab, Step 4), plus <code>META_CAPI_TEST_EVENT_CODE</code> while testing. Release the backend again.</li>
+      <li>Install the build from Step 9, sign in, and make one test plan payment.</li>
+      <li>In Events Manager, <b>Test events</b>, a <b>Purchase</b> appears with the event ID <code>purchase:&lt;order id&gt;</code>. In the database, <code>SELECT status, fbtrace_id, last_error FROM meta_event_log ORDER BY id DESC</code> shows <b>sent</b>. In Console, <b>Growth</b> shows the same counts in the Meta events card.</li>
+      <li>Remove <code>META_CAPI_TEST_EVENT_CODE</code> and release again.</li>
+    </ol>
+    <p><b>Not verified from here:</b> nothing has been sent to Meta yet, and a few details of Meta’s current rules (for example, matching when the server has no client IP) could not be confirmed. Test events is the first real check.</p>
+  </section>
+  </div>
   <div class="panel" role="tabpanel" id="tab-env" aria-labelledby="btn-env" hidden>
   <section id="env">
     <h2>Environment variables <span class="tag">app + backend, placeholders only</span></h2>
@@ -987,6 +1130,8 @@ eas env:create --name GOOGLE_MAPS_API_KEY --value PASTE_THE_KEY --environment pr
 <tr><td><code>EAS_PROJECT_ID</code></td><td><code>YOUR-EAS-PROJECT-ID</code></td><td>Required</td><td>Setting</td><td>Printed by eas init. Set it in every EAS environment.</td></tr>
 <tr><td><code>GOOGLE_MAPS_API_KEY</code></td><td><code>YOUR_ANDROID_MAPS_KEY</code></td><td>Required</td><td>Secret</td><td>Android Google Maps key, restricted to com.clockyn.app + the signing SHA-1 (Maps key tab). Without it the map shows Map unavailable.</td></tr>
 <tr><td><code>GOOGLE_SERVICES_JSON</code></td><td><code>./google-services.json</code></td><td>Recommended</td><td>Setting</td><td>Firebase Android file (push). On EAS create it as a file variable. Already committed in the repo.</td></tr>
+<tr><td><code>META_APP_ID</code></td><td><code>YOUR_META_APP_ID</code></td><td>For Meta ads</td><td>Setting</td><td>Meta app id of the Clockyn app (developers.facebook.com, Settings, Basic). With the client token it switches the Meta SDK on; without both, the app is built without it.</td></tr>
+<tr><td><code>META_CLIENT_TOKEN</code></td><td><code>YOUR_META_CLIENT_TOKEN</code></td><td>For Meta ads</td><td>Setting</td><td>Meta client token (Settings, Advanced). It is packed into the app, so it is not a secret like the Conversions API token.</td></tr>
 <tr><td><code>GOOGLE_SERVICE_INFO_PLIST</code></td><td><code>./GoogleService-Info.plist</code></td><td>Optional</td><td>Setting</td><td>Firebase iOS file (push). Needed only for iOS builds. On EAS create it as a file variable.</td></tr>
 </table>
     <h4>Copy into the app <code>.env</code></h4>
@@ -1153,14 +1298,17 @@ eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services
 <tr><td><code>IOS_STORE_URL</code></td><td><code>https://apps.apple.com/app/idYOUR_APP_ID</code></td><td>Recommended</td><td>Setting</td><td>Same for iPhone. (APP_APP_STORE_LINK is the old name.)</td></tr>
 <tr><td><code>DEFAULT_ODOMETER_RATE</code></td><td><code>3</code></td><td>Optional</td><td>Setting</td><td>Rupees per km used by payroll when no rate is set. Default 3.</td></tr>
 </table>
-    <h4>Meta (only if you use it)</h4>
-    <p>Skip these unless you really send events to Meta. If used, declare it in the store privacy forms.</p>
+    <h4>Meta (needed for Meta ads)</h4>
+    <p>The paid-plan Purchase is sent by the backend (Meta tab, Step 12). Without the first two rows nothing is sent and each payment is recorded as skipped. If used, declare it in the store privacy forms. The app values <code>META_APP_ID</code> and <code>META_CLIENT_TOKEN</code> belong to the app build only, not the backend.</p>
 <table>
 <tr><th>Variable</th><th>Placeholder value</th><th>Needed?</th><th>Where it goes</th><th>What it does</th></tr>
-<tr><td><code>META_APP_ID</code></td><td><code>YOUR_META_APP_ID</code></td><td>Optional</td><td>Setting</td><td>Meta app id.</td></tr>
-<tr><td><code>META_CLIENT_TOKEN</code></td><td><code>YOUR_META_CLIENT_TOKEN</code></td><td>Optional</td><td>Secret</td><td>Meta client token.</td></tr>
-<tr><td><code>META_ACCESS_TOKEN</code></td><td><code>YOUR_SYSTEM_USER_TOKEN</code></td><td>Optional</td><td>Secret</td><td>Conversions API token.</td></tr>
-<tr><td><code>META_PIXEL_ID</code></td><td><code>YOUR_PIXEL_ID</code></td><td>Optional</td><td>Setting</td><td>Conversions API pixel.</td></tr>
+<tr><td><code>META_PIXEL_ID</code></td><td><code>YOUR_DATASET_ID</code></td><td>For Meta ads</td><td>Setting</td><td>Dataset ID from Events Manager. Needed with the token to send the Purchase.</td></tr>
+<tr><td><code>META_ACCESS_TOKEN</code></td><td><code>YOUR_SYSTEM_USER_TOKEN</code></td><td>For Meta ads</td><td>Secret</td><td>System-user token of that dataset (Conversions API).</td></tr>
+<tr><td><code>META_CAPI_TEST_EVENT_CODE</code></td><td><code>TEST12345</code></td><td>Testing only</td><td>Setting</td><td>Shows events in Test events. Remove for production.</td></tr>
+<tr><td><code>META_CAPI_SEND_PII</code></td><td><code>0</code></td><td>Optional</td><td>Setting</td><td>1 also sends hashed e-mail and phone. Default 0 (off).</td></tr>
+<tr><td><code>META_GRAPH_VERSION</code></td><td><code>v27.0</code></td><td>Optional</td><td>Setting</td><td>Graph API version. Default v27.0.</td></tr>
+<tr><td><code>META_CAPI_SCHEDULER</code></td><td><code>1</code></td><td>Optional</td><td>Setting</td><td>0 switches off the retry job on this server. Default on.</td></tr>
+<tr><td><code>META_CAPI_RETRY_INTERVAL</code></td><td><code>60</code></td><td>Optional</td><td>Setting</td><td>Seconds between retry runs. Default 60.</td></tr>
 </table>
     <h4>Copy into the backend <code>.env</code> (your PC)</h4>
     <p>Values in <code>#</code> lines are left unset on purpose (they have a safe default or are for development only). Local testing normally leaves <code>REQUIRE_AUTH</code>, <code>OPERATOR_ENFORCE</code> and <code>OPERATOR_LEGACY_ADMIN_ID</code> unset.</p>
@@ -1250,10 +1398,8 @@ BRAND_LOGO_FILE=brand_logo.png
 ANDROID_STORE_URL=https://play.google.com/store/apps/details?id=com.clockyn.app
 IOS_STORE_URL=https://apps.apple.com/app/idYOUR_APP_ID
 DEFAULT_ODOMETER_RATE=3
-META_APP_ID=YOUR_META_APP_ID
-META_CLIENT_TOKEN=YOUR_META_CLIENT_TOKEN
-META_ACCESS_TOKEN=YOUR_SYSTEM_USER_TOKEN
-META_PIXEL_ID=YOUR_PIXEL_ID</pre><button class="copy">Copy</button></div>
+META_PIXEL_ID=YOUR_DATASET_ID
+META_ACCESS_TOKEN=YOUR_SYSTEM_USER_TOKEN</pre><button class="copy">Copy</button></div>
     <div class="box danger"><strong>Keep out of git.</strong> The backend <code>.env</code> and <code>primary.json</code> hold secrets. <code>.env</code> is already ignored; add <code>primary.json</code> to the backend <code>.gitignore</code>. Never set <code>OTP_BYPASS</code> or an AWS access key on the server.</div>
     <h4>Server secrets in one place</h4>
     <p>These are the rows to keep in the Secrets Manager secret <code>clockyn/backend</code> and in the <code>"secrets"</code> list of <code>primary.json</code>:</p>
@@ -1268,9 +1414,8 @@ FCM_CLIENT_EMAIL
 FCM_PRIVATE_KEY_ID
 FCM_CLIENT_ID
 FCM_PRIVATE_KEY
-META_CLIENT_TOKEN
 META_ACCESS_TOKEN</pre><button class="copy">Copy</button></div>
-    <p>The Meta rows are only needed if you use Meta. After you change the secret or <code>primary.json</code>, release again with the complete file (Express tab, Releasing a new version later).</p>
+    <p>The Meta row is only needed if you run Meta ads. After you change the secret or <code>primary.json</code>, release again with the complete file (Express tab, Releasing a new version later).</p>
   </section>
   </div>
   <div class="panel" role="tabpanel" id="tab-trouble" aria-labelledby="btn-trouble" hidden>
@@ -1321,7 +1466,7 @@ META_ACCESS_TOKEN</pre><button class="copy">Copy</button></div>
 </main>
 <script>
 (function () {
-  var TABS = ['run', 'rekognition', 'ecs', 'videos', 'eas', 'fcm', 'maps', 'env', 'trouble'].map(function (x) { return x; });
+  var TABS = ['run', 'rekognition', 'ecs', 'videos', 'eas', 'fcm', 'maps', 'meta', 'env', 'trouble'].map(function (x) { return x; });
   var root = document.documentElement;
 
   /* ---------- tabs ---------- */

@@ -21,9 +21,16 @@
     .card { margin-bottom: 16px; }
     .card-body { padding: 16px 20px 20px; }
     .card-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
-    #kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 16px; }
-    #kpis .stat-val { white-space: nowrap; font-size: 26px; }
-    @media (max-width: 1280px) { #kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    #kpis, #src-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+    #kpis .stat-val, #src-kpis .stat-val { white-space: nowrap; font-size: 26px; }
+    .kpi-group { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+    @media (max-width: 1100px) { #kpis, #src-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .segmented button { min-height: 34px; }
+    .mode-note { font-size: 12.5px; color: var(--text-muted); margin: -4px 0 16px; line-height: 1.5; }
+    .coverage { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 16px; }
+    .coverage b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .cov-bar { height: 6px; max-width: 360px; margin-top: 8px; background: var(--surface-muted); border-radius: var(--radius-pill); overflow: hidden; }
+    .cov-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
     .stat-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .stat-delta.up { color: var(--success); } .stat-delta.down { color: var(--danger); } .stat-delta.flat { color: var(--text-muted); }
     .g-note { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--text-secondary); background: var(--info-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin: 0 0 16px; }
@@ -35,7 +42,7 @@
     .gchart .grid { stroke: var(--border); stroke-width: 1; }
     .gchart .axis { fill: var(--text-muted); font-size: 11px; font-family: inherit; }
     .gchart .hit { fill: transparent; }
-    .gchart .bar-col.hot .hit { fill: var(--surface-muted); opacity: .55; }
+    .gchart .bar-col.hot .hit, .gchart .rev-col.hot .hit { fill: var(--surface-muted); opacity: .55; }
     .s-meta { fill: var(--info); } .s-google { fill: var(--warning); } .s-other { fill: var(--purple); } .s-organic { fill: var(--accent); } .s-unknown { fill: var(--border-strong); }
     .tip { position: absolute; pointer-events: none; transform: translate(-50%, -100%); background: var(--primary); color: var(--on-primary); border-radius: var(--radius-md); padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: nowrap; box-shadow: var(--shadow-md); opacity: 0; transition: opacity .12s; z-index: 5; }
     .tip.on { opacity: 1; }
@@ -49,6 +56,10 @@
     .table-scroll { max-height: 520px; overflow: auto; }
     .table-scroll thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
     .rtable td.num, .rtable th.num { text-align: right; }
+    .rtable th[title] { cursor: help; }
+    .rtable .foot-label { font-weight: 600; }
+    .rtable tfoot tr.sub td { font-weight: 600; color: var(--text-secondary); background: var(--surface); border-top: 1px solid var(--border); }
+    .rtable td.mix { white-space: nowrap; font-size: 12.5px; color: var(--text-secondary); }
     .rtable td.when { white-space: nowrap; }
     .rtable tfoot td { font-weight: 700; color: var(--text); border-top: 2px solid var(--border-strong); background: var(--surface-muted); }
     .cell-main { font-weight: 600; color: var(--text); font-size: 13.5px; min-width: 0; }
@@ -68,15 +79,32 @@
     .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
     .empty .btn { margin-top: 12px; }
     .sk-row td { padding: 14px 16px; }
+    .mini-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .mini-stat { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; background: var(--surface); }
+    .mini-stat .l { font-size: 11px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; color: var(--text-muted); }
+    .mini-stat .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .mini-stat .v.bad { color: var(--danger); } .mini-stat .v.good { color: var(--success); }
+    .mini-stat .s { font-size: 12px; color: var(--text-muted); }
+    .ev-line { font-size: 13px; color: var(--text-secondary); margin: 4px 0; line-height: 1.5; }
+    .ev-line b { color: var(--text); }
+    .ev-err { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; color: var(--danger); }
+    .soon { border-style: dashed; background: var(--surface-muted); box-shadow: none; }
+    .soon .mini-stat { background: transparent; border-style: dashed; }
+    .soon .mini-stat .v { color: var(--text-muted); }
+    .howto summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 16px 20px; color: var(--text); }
+    .howto ul { margin: 0; padding: 0 20px 18px 38px; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+    .howto li { margin-bottom: 4px; }
 
     @media (max-width: 760px) {
-      #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-      #kpis .stat-tile { padding: 14px 16px; } #kpis .stat-val { font-size: 24px; }
+      #kpis, #src-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      #kpis .stat-tile, #src-kpis .stat-tile { padding: 14px 16px; } #kpis .stat-val, #src-kpis .stat-val { font-size: 24px; }
       .page-header-actions { width: 100%; }
       .filter-select { max-width: none; flex: 1 1 calc(50% - 8px); min-width: calc(50% - 8px); }
       .page-header-actions .export-wrap { width: 100%; }
       .page-header-actions .export-wrap > .btn { width: 100%; justify-content: center; }
       .toolbar .filter-select { flex: 1 1 100%; }
+      .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .page-header-actions .segmented { width: 100%; } .page-header-actions .segmented > button { flex: 1 1 50%; }
       .card-body { padding: 14px 14px 16px; }
     }
   </style>
@@ -113,9 +141,13 @@
       <div class="page-header">
         <div>
           <h1>Growth</h1>
-          <p>Companies that registered each day and where they came from</p>
+          <p>Companies that registered, where they came from, and what they have paid</p>
         </div>
         <div class="page-header-actions">
+          <div class="segmented" role="group" aria-label="Count by" id="f-mode">
+            <button type="button" id="mode-registration" class="active" aria-pressed="true" onclick="setMode('registration')">By registration date</button>
+            <button type="button" id="mode-payment" aria-pressed="false" onclick="setMode('payment')">By payment date</button>
+          </div>
           <select class="filter-select" id="f-days" aria-label="Period" onchange="load()">
             <option value="7">Last 7 days</option>
             <option value="30" selected>Last 30 days</option>
@@ -136,6 +168,8 @@
         </div>
       </div>
 
+      <p class="mode-note" id="mode-note"></p>
+
       <p class="g-note" id="growth-note">
         <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
         <span>This counts companies that registered, not raw installs. Raw installs are in Google Play Console, App Store Connect and the ad dashboards. iPhone installs and older app versions send no ad source, so they appear as Not tracked.</span>
@@ -143,7 +177,11 @@
 
       <div id="banner"></div>
 
+      <h2 class="kpi-group">Results</h2>
       <div class="stat-grid" id="kpis" aria-live="polite"></div>
+      <h2 class="kpi-group">Where the companies came from</h2>
+      <div class="stat-grid" id="src-kpis"></div>
+      <div class="coverage" id="coverage" aria-live="polite"></div>
 
       <div class="card">
         <div class="card-header"><div><h3>Registrations per day</h3><div class="card-sub" id="chart-sub">Companies that registered each day, by where they came from (India time)</div></div></div>
@@ -160,10 +198,24 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><div><h3>Day by day</h3><div class="card-sub">Newest day first. Paying means the company has paid for a plan since it registered.</div></div></div>
+        <div class="card-header"><div><h3>Revenue per day</h3><div class="card-sub" id="rev-sub"></div></div></div>
+        <div class="card-body">
+          <ul class="legend" aria-label="Legend of the revenue chart">
+            <li><i class="k-meta"></i>Meta</li>
+            <li><i class="k-google"></i>Google</li>
+            <li><i class="k-other"></i>Other ads</li>
+            <li><i class="k-organic"></i>Organic (no ad)</li>
+            <li><i class="k-unknown"></i>Not tracked</li>
+          </ul>
+          <div class="chart-wrap" id="rev-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h3>Day by day</h3><div class="card-sub" id="daily-sub">Newest day first. Paying means the company has paid for a plan since it registered.</div></div></div>
         <div class="table-wrap table-scroll">
           <table class="rtable" id="daily-table">
-            <thead><tr><th>Date</th><th class="num">Registered</th><th class="num">Meta</th><th class="num">Google</th><th class="num">Other</th><th class="num">Organic</th><th class="num">Not tracked</th><th class="num">Paying</th></tr></thead>
+            <thead><tr><th>Date</th><th class="num">Registered</th><th class="num">Meta</th><th class="num">Google</th><th class="num">Other</th><th class="num">Organic</th><th class="num">Not tracked</th><th class="num">Paying</th><th class="num" id="rev-col-head" title="Net of GST">Revenue</th></tr></thead>
             <tbody id="daily-body"></tbody>
             <tfoot id="daily-foot"></tfoot>
           </table>
@@ -171,7 +223,7 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><div><h3>Campaigns and ads</h3><div class="card-sub">Which campaigns, ad sets (Meta) or ad groups (Google) and ads brought companies in this period</div></div></div>
+        <div class="card-header"><div><h3>Campaigns and ads</h3><div class="card-sub" id="camp-sub">Which campaigns, ad sets (Meta) or ad groups (Google) and ads brought companies in this period, and what they paid</div></div></div>
         <div class="toolbar">
           <label for="f-platform">Platform</label>
           <select class="filter-select" id="f-platform" onchange="loadCampaigns()">
@@ -194,9 +246,39 @@
           <table class="rtable" id="camp-table">
             <thead id="camp-head"></thead>
             <tbody id="camp-body"></tbody>
+            <tfoot id="camp-foot"></tfoot>
           </table>
         </div>
+        <p class="card-sub" id="camp-note" style="padding: 10px 20px 16px"></p>
       </div>
+
+      <div class="card" id="meta-card">
+        <div class="card-header"><div><h3>Meta events</h3><div class="card-sub">Purchase events our server sends to Meta, created in this period. This shows whether the sending works.</div></div></div>
+        <div class="card-body" id="meta-body"></div>
+      </div>
+
+      <div class="card soon" id="meta-spend-card">
+        <div class="card-header"><div><h3>Meta ad spend and reach</h3><div class="card-sub">Coming with the Meta Marketing API. Spend, impressions and reach will appear here next to the numbers above. Until then, read them in Meta Ads Manager.</div></div></div>
+        <div class="card-body">
+          <div class="mini-stats" style="margin-bottom:0" aria-label="Not available yet">
+            <div class="mini-stat"><div class="l">Spend</div><div class="v">&ndash;</div></div>
+            <div class="mini-stat"><div class="l">Impressions</div><div class="v">&ndash;</div></div>
+            <div class="mini-stat"><div class="l">Reach</div><div class="v">&ndash;</div></div>
+            <div class="mini-stat"><div class="l">Cost per paying company</div><div class="v">&ndash;</div></div>
+          </div>
+        </div>
+      </div>
+
+      <details class="card howto" id="howto">
+        <summary>How to read these numbers</summary>
+        <ul>
+          <li><b>Revenue</b> is money from paid invoices of companies whose owner registered through that source, <b>net of GST</b>. <b>Collected</b> includes GST. Renewals and upgrades count for the same campaign. Refunds are not tracked.</li>
+          <li><b>By registration date</b> counts everything a company ever paid, for companies that registered in the period. <b>By payment date</b> counts payments received in the period, whenever the company registered.</li>
+          <li><b>Not tracked</b> companies (iPhone, older app versions, links without the ad values) have no source. Their revenue is shown on its own line under the table and is never added to a campaign.</li>
+          <li>Meta App Promotion campaigns usually do not hand their campaign and ad ids to the app, so most Meta companies show as <b>meta, not recorded</b>. For one campaign or ad, use Meta Ads Manager.</li>
+          <li><b>Active at 7 or 30 days</b> counts companies whose users opened the app at least that many days after registering, out of the companies that are old enough.</li>
+        </ul>
+      </details>
 
     </div>
   </div>
@@ -209,6 +291,11 @@
     var adminEmail = localStorage.getItem('admin_email') || '';
     var DAILY = null;       /* current period: { from, to, days[], totals } */
     var PREV = null;        /* previous equal period (null when it could not be loaded) */
+    var PERF = null;        /* ad-attribution answer of the campaign card: summary, unattributed, coverage (they do not depend on its filters) */
+    var PERF_STATE = 'loading';
+    var CAMP = null;        /* the rows on screen in the campaign card */
+    var REV = null;         /* revenue per day */
+    var MODE = 'registration';   /* registration | payment: which date the period applies to */
     var RANGE = null;
     var loadSeq = 0;
     var campSeq = 0;
@@ -217,9 +304,21 @@
     var PLATFORM_LABEL = { meta: 'Meta', google: 'Google', other: 'Other', organic: 'Organic' };
     var SERIES = [['meta', 'Meta'], ['google', 'Google'], ['other', 'Other ads'], ['organic', 'Organic (no ad)'], ['unknown', 'Not tracked']];
     var DASH = '\u2013';
+    var MODE_NOTE = {
+      registration: 'By registration date: companies whose owner registered in this period, with everything they have ever paid.',
+      payment: 'By payment date: payments received in this period, whenever the company registered. Figures that only make sense for a group of new companies (trial, conversion, revenue per company, days to pay, active) are not shown.'
+    };
 
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function num(n) { return Number(n || 0).toLocaleString('en-IN'); }
+    function inr(n) {
+      if (n == null || isNaN(n)) return DASH;
+      n = Number(n);
+      return '\u20B9' + n.toLocaleString('en-IN', { minimumFractionDigits: Math.round(n * 100) % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+    }
+    function inrAxis(v) { return v >= 1e7 ? '\u20B9' + +(v / 1e7).toFixed(1) + 'Cr' : v >= 1e5 ? '\u20B9' + +(v / 1e5).toFixed(1) + 'L' : v >= 1e3 ? '\u20B9' + +(v / 1e3).toFixed(1) + 'k' : '\u20B9' + Math.round(v); }
+    function pct(n) { return n == null ? DASH : (Math.round(n * 10) / 10) + '%'; }
+    function dec(n) { return n == null ? DASH : String(Math.round(n * 10) / 10); }
     function share(a, b) { return b > 0 ? Math.round(100 * a / b) + '% of registered' : DASH; }
     function empty(title, text) { return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text || '') + '</div>'; }
     function skeletonRows(cols, rows) {
@@ -260,31 +359,68 @@
       return data;
     }
 
+    /* ───────────────────────── mode ───────────────────────── */
+    function setMode(mode) {
+      if (mode === MODE) return;
+      MODE = mode;
+      load();
+    }
+    function showMode() {
+      ['registration', 'payment'].forEach(function (m) {
+        var b = document.getElementById('mode-' + m);
+        b.classList.toggle('active', m === MODE);
+        b.setAttribute('aria-pressed', m === MODE ? 'true' : 'false');
+      });
+      document.getElementById('mode-note').textContent = MODE_NOTE[MODE];
+      document.getElementById('rev-sub').textContent = MODE === 'registration'
+        ? 'Everything the companies that registered each day have paid so far, net of GST, by where they came from (India time). A recent day can still grow.'
+        : 'Payments received each day, net of GST, by where the paying company came from (India time).';
+      document.getElementById('rev-col-head').title = MODE === 'registration' ? 'Net of GST: all that the companies registered that day have paid' : 'Net of GST: payments received that day';
+      document.getElementById('daily-sub').textContent = 'Newest day first. Paying means the company has paid for a plan since it registered. ' +
+        (MODE === 'registration' ? 'Revenue is what the companies registered that day have paid so far, net of GST.' : 'Revenue is the payments received that day, net of GST.');
+      document.getElementById('camp-sub').textContent = MODE === 'registration'
+        ? 'Which campaigns, ad sets (Meta) or ad groups (Google) and ads brought companies in this period, and what they have paid'
+        : 'Which campaigns, ad sets (Meta) or ad groups (Google) and ads the companies that paid in this period came from';
+    }
+
     /* ───────────────────────── load ───────────────────────── */
-    function showLoading() {
+    function tileSkeleton(n) {
       var tiles = '';
-      for (var i = 0; i < 6; i++) tiles += '<div class="stat-tile"><div class="skeleton skeleton-line" style="width:60%"></div><div class="skeleton skeleton-line" style="height:28px;width:45%"></div><div class="skeleton skeleton-line" style="width:75%"></div></div>';
-      document.getElementById('kpis').innerHTML = tiles;
+      for (var i = 0; i < n; i++) tiles += '<div class="stat-tile"><div class="skeleton skeleton-line" style="width:60%"></div><div class="skeleton skeleton-line" style="height:28px;width:45%"></div><div class="skeleton skeleton-line" style="width:75%"></div></div>';
+      return tiles;
+    }
+    function showLoading() {
+      document.getElementById('kpis').innerHTML = tileSkeleton(8);
+      document.getElementById('src-kpis').innerHTML = tileSkeleton(4);
+      document.getElementById('coverage').innerHTML = '';
       document.getElementById('chart-wrap').innerHTML = '<div class="skeleton" style="height:220px"></div>';
-      document.getElementById('daily-body').innerHTML = skeletonRows(8, 4);
+      document.getElementById('rev-wrap').innerHTML = '<div class="skeleton" style="height:220px"></div>';
+      document.getElementById('daily-body').innerHTML = skeletonRows(9, 4);
       document.getElementById('daily-foot').innerHTML = '';
+      document.getElementById('meta-body').innerHTML = '<div class="skeleton skeleton-line" style="height:60px"></div>';
     }
 
     async function load() {
       var seq = ++loadSeq;
       RANGE = currentRange();
+      showMode();
       document.getElementById('banner').innerHTML = '';
+      DAILY = null; PREV = null; PERF = null; PERF_STATE = 'loading'; REV = null;
       showLoading();
       loadCampaigns();
+      loadMetaEvents(seq);
       var cur = call('/attribution/reports/daily?from=' + RANGE.from + '&to=' + RANGE.to);
       var prev = call('/attribution/reports/daily?from=' + RANGE.pfrom + '&to=' + RANGE.pto).catch(function () { return null; });
+      var rev = call('/attribution/reports/revenue-daily?from=' + RANGE.from + '&to=' + RANGE.to + '&date_mode=' + MODE).catch(function () { return null; });
       var data;
       try { data = await cur; } catch (e) {
         if (seq !== loadSeq) return;
         DAILY = null; PREV = null;
         document.getElementById('kpis').innerHTML = '';
+        document.getElementById('src-kpis').innerHTML = '';
         document.getElementById('chart-wrap').innerHTML = empty('No numbers to show');
-        document.getElementById('daily-body').innerHTML = '<tr><td colspan="8">' + empty('No numbers to show') + '</td></tr>';
+        document.getElementById('rev-wrap').innerHTML = empty('No numbers to show');
+        document.getElementById('daily-body').innerHTML = '<tr><td colspan="9">' + empty('No numbers to show') + '</td></tr>';
         document.getElementById('banner').innerHTML = '<div class="card">' + empty('Could not load the growth numbers', e.message) +
           '<div style="text-align:center;padding-bottom:20px"><button type="button" class="btn btn-ghost" id="retry-btn" onclick="load()">Try again</button></div></div>';
         return;
@@ -293,47 +429,76 @@
       if (seq !== loadSeq) return;
       DAILY = data; PREV = p;
       renderKpis(); renderChart(); renderTable();
+      var r = await rev;
+      if (seq !== loadSeq) return;
+      REV = r;
+      renderRevenue(); renderTable();
     }
 
     /* ───────────────────────── KPIs ───────────────────────── */
+    function tile(id, label, value, sub, color, title) {
+      var subHtml = /^<span/.test(sub) ? sub : esc(sub);
+      return '<div class="stat-tile" id="kpi-' + id + '"' + (title ? ' title="' + esc(title) + '"' : '') + '><div class="stat-label">' + esc(label) + '</div><div class="stat-val num"' + (color ? ' style="color:' + color + '"' : '') + '>' + value + '</div><div class="stat-sub">' + subHtml + '</div></div>';
+    }
     function renderKpis() {
+      if (!DAILY) return;
       var t = DAILY.totals || {}, pt = PREV && PREV.totals ? PREV.totals : null, reg = t.registered || 0;
-      var tiles = [
-        ['registered', 'Companies registered', num(reg), delta(reg, pt ? pt.registered || 0 : null), ''],
-        ['meta', 'From Meta ads', num(t.meta), share(t.meta, reg), 'var(--info)'],
-        ['google', 'From Google ads', num(t.google), share(t.google, reg), 'var(--warning)'],
-        ['organic', 'Organic (no ad)', num(t.organic), share(t.organic, reg), 'var(--success)'],
-        ['unknown', 'Not tracked', num(t.unknown), 'iPhone and older app versions', ''],
-        ['paying', 'Now paying', num(t.paying), reg ? 'of the ' + num(reg) + ' registered' : DASH, 'var(--purple)']
+      var s = PERF && PERF.summary ? PERF.summary : null, reg_mode = MODE === 'registration';
+      var wait = PERF_STATE === 'loading' ? '<span class="skeleton skeleton-line" style="display:block;height:26px;width:60%"></span>' : DASH;
+      function v(fn) { return s ? fn(s) : wait; }
+      var perf = [
+        tile('registered', 'Companies registered', num(reg), delta(reg, pt ? pt.registered || 0 : null), ''),
+        tile('paying', 'Paying companies', v(function (x) { return num(x.paying_companies); }),
+          s ? (reg_mode ? 'of the ' + num(s.companies) + ' registered' : 'paid in this period') : '', 'var(--purple)'),
+        tile('conversion', 'Trial to paid', v(function (x) { return pct(x.trial_to_paid_pct); }),
+          s ? (reg_mode ? ((s.trial_companies || 0) ? 'of ' + num((s.trial_companies || 0)) + ' companies that had a trial' : DASH) : 'only when counting by registration date') : '', ''),
+        tile('days', 'Days to first payment', v(function (x) { return dec(x.avg_days_to_first_payment); }), s ? (reg_mode ? 'average, registration to first payment' : 'only when counting by registration date') : '', ''),
+        tile('revenue', 'Revenue', v(function (x) { return inr(x.revenue); }), 'net of GST', 'var(--success)', 'Sum of invoice base amounts (without GST)'),
+        tile('first', 'First-order revenue', v(function (x) { return inr(x.first_order_revenue); }), 'from the first plan a company bought', '', 'Revenue of first orders (new plans), not renewals or upgrades'),
+        tile('collected', 'Collected', v(function (x) { return inr(x.collected); }), 'with GST', '', 'Sum of invoice totals (with GST)'),
+        tile('arpu', 'Revenue per registered company', v(function (x) { return inr(x.revenue_per_registered); }), s ? (reg_mode ? 'net of GST, all registered companies' : 'only when counting by registration date') : '', '')
       ];
-      document.getElementById('kpis').innerHTML = tiles.map(function (k) {
-        var sub = /^<span/.test(k[3]) ? k[3] : esc(k[3]);
-        return '<div class="stat-tile" id="kpi-' + k[0] + '"><div class="stat-label">' + esc(k[1]) + '</div><div class="stat-val num"' + (k[4] ? ' style="color:' + k[4] + '"' : '') + '>' + k[2] + '</div><div class="stat-sub">' + sub + '</div></div>';
-      }).join('');
+      document.getElementById('kpis').innerHTML = perf.join('');
+      document.getElementById('src-kpis').innerHTML = [
+        tile('meta', 'From Meta ads', num(t.meta), share(t.meta, reg), 'var(--info)'),
+        tile('google', 'From Google ads', num(t.google), share(t.google, reg), 'var(--warning)'),
+        tile('organic', 'Organic (no ad)', num(t.organic), share(t.organic, reg), 'var(--success)'),
+        tile('unknown', 'Not tracked', num(t.unknown), 'iPhone and older app versions', '')
+      ].join('');
+      renderCoverage();
+    }
+    function renderCoverage() {
+      var el = document.getElementById('coverage'), c = PERF && PERF.coverage ? PERF.coverage : null;
+      if (!c) { el.innerHTML = PERF_STATE === 'error' ? 'Source coverage is not available because the campaign numbers could not be loaded.' : ''; return; }
+      if (!c.companies) { el.innerHTML = MODE === 'registration' ? 'No companies registered in this period.' : 'No payments were received in this period.'; return; }
+      var what = MODE === 'registration' ? 'companies that registered' : 'companies that paid';
+      el.innerHTML = 'A source is recorded for <b id="cov-pct">' + pct(c.tracked_pct) + '</b> of the <b>' + num(c.companies) + '</b> ' + what + ' (' + num(c.tracked) + '). ' +
+        '<b id="cov-lost">' + num(c.not_tracked) + '</b> have no recorded source (iPhone, older app versions, links without the ad values)' +
+        (c.revenue ? ' and account for <b id="cov-rev">' + inr(c.revenue_not_tracked) + '</b> of the <b>' + inr(c.revenue) + '</b> revenue (' + pct(100 - (c.revenue_tracked_pct == null ? 100 : c.revenue_tracked_pct)) + ')' : '') + '.' +
+        '<div class="cov-bar" role="img" aria-label="' + esc(pct(c.tracked_pct) + ' of the companies have a recorded source') + '"><span style="width:' + Math.max(0, Math.min(100, c.tracked_pct || 0)) + '%"></span></div>';
     }
 
-    /* ───────────────────────── chart ───────────────────────── */
+    /* ───────────────────────── charts ───────────────────────── */
     function niceMax(v) { var p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))); var f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
-    function colText(r) {
-      return dayLabel(r.day, true) + ': ' + num(r.registered) + ' registered (' + SERIES.map(function (s) { return s[1] + ' ' + num(r[s[0]]); }).join(', ') + ')';
-    }
-    function renderChart() {
-      var rows = DAILY.days || [], wrap = document.getElementById('chart-wrap');
-      if (!rows.length || !(DAILY.totals && DAILY.totals.registered)) { wrap.innerHTML = empty('No companies registered in this period', 'Try a longer period.'); return; }
-      var W = Math.max(300, Math.round(wrap.clientWidth)) || 800, H = 230, L = 40, R = 12, T = 12, B = 26, n = rows.length;   /* one viewBox unit = one screen pixel, so the text stays readable on a phone */
-      var max = rows.reduce(function (m, r) { return Math.max(m, r.registered || 0); }, 1), top = niceMax(max);
+    var lastChartWidth = 0;
+
+    /* one stacked bar per day. o: wrap, svg, tip, col (class of the day group), rows, total(r), val(r, key), axis(v), aria, title(r), tipHtml(r) */
+    function drawStack(o) {
+      var rows = o.rows, wrap = document.getElementById(o.wrap);
+      var W = Math.max(300, Math.round(wrap.clientWidth)) || 800, H = 230, L = o.left || 40, R = 12, T = 12, B = 26, n = rows.length;   /* one viewBox unit = one screen pixel, so the text stays readable on a phone */
+      var max = rows.reduce(function (m, r) { return Math.max(m, o.total(r) || 0); }, 0), top = niceMax(max);
       var slot = (W - L - R) / n, bw = Math.max(1.5, slot * 0.68);
       var Y = function (v) { return T + (H - T - B) * (1 - v / top); };
-      var svg = '<svg class="gchart" id="gchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Companies registered per day, stacked by source. The same numbers are in the table below.">';
+      var svg = '<svg class="gchart" id="' + o.svg + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria) + '">';
       for (var g = 0; g <= 4; g++) {
         var v = top * g / 4, y = Y(v);
-        svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="axis" x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+        svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="axis" x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(o.axis(v)) + '</text>';
       }
       rows.forEach(function (r, i) {
         var x0 = L + i * slot, bx = x0 + (slot - bw) / 2, acc = 0;
-        svg += '<g class="bar-col" data-day="' + esc(r.day) + '" data-i="' + i + '"><title>' + esc(colText(r)) + '</title><rect class="hit" x="' + x0 + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '"/>';
+        svg += '<g class="' + o.col + '" data-day="' + esc(r.day) + '" data-i="' + i + '"><title>' + esc(o.title(r)) + '</title><rect class="hit" x="' + x0 + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '"/>';
         SERIES.forEach(function (s) {
-          var val = r[s[0]] || 0;
+          var val = o.val(r, s[0]) || 0;
           if (!val) return;
           var y1 = Y(acc + val), y2 = Y(acc);
           svg += '<rect class="seg s-' + s[0] + '" x="' + bx + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0.5, y2 - y1 - (acc ? 0.6 : 0)) + '" rx="1"/>';
@@ -345,53 +510,100 @@
       for (var li = n - 1; li >= 0; li -= every) {
         svg += '<text class="axis" x="' + (L + li * slot + slot / 2) + '" y="' + (H - 6) + '" text-anchor="' + (li === 0 ? 'start' : li >= n - 1 ? 'end' : 'middle') + '">' + esc(dayLabel(rows[li].day)) + '</text>';
       }
-      svg += '</svg><div class="tip" id="gchart-tip"></div>';
+      svg += '</svg><div class="tip" id="' + o.tip + '"></div>';
       wrap.innerHTML = svg;
       lastChartWidth = Math.round(wrap.clientWidth);
-      attachHover(rows, L, slot, W);
+      attachHover(o, L, slot, W);
     }
-    function attachHover(rows, L, slot, W) {
-      var wrap = document.getElementById('chart-wrap'), svg = document.getElementById('gchart'), tip = document.getElementById('gchart-tip');
+    function attachHover(o, L, slot, W) {
+      var rows = o.rows, wrap = document.getElementById(o.wrap), svg = document.getElementById(o.svg), tip = document.getElementById(o.tip);
       function move(ev) {
         var box = svg.getBoundingClientRect(), x = (ev.clientX - box.left) * W / box.width;
         var i = Math.max(0, Math.min(rows.length - 1, Math.floor((x - L) / slot)));
-        wrap.querySelectorAll('.bar-col.hot').forEach(function (c) { c.classList.remove('hot'); });
-        var col = wrap.querySelector('.bar-col[data-i="' + i + '"]'); if (col) col.classList.add('hot');
-        var r = rows[i];
-        tip.innerHTML = '<b>' + esc(dayLabel(r.day, true)) + '</b><br>Registered: <b>' + num(r.registered) + '</b><br>' +
-          SERIES.map(function (s) { return esc(s[1]) + ': ' + num(r[s[0]]); }).join('<br>') + '<br>Paying: ' + num(r.paying);
+        wrap.querySelectorAll('.' + o.col + '.hot').forEach(function (c) { c.classList.remove('hot'); });
+        var col = wrap.querySelector('.' + o.col + '[data-i="' + i + '"]'); if (col) col.classList.add('hot');
+        tip.innerHTML = o.tipHtml(rows[i]);
         var cx = (L + i * slot + slot / 2) * box.width / W;
         tip.style.left = Math.max(70, Math.min(box.width - 70, cx)) + 'px'; tip.style.top = '8px'; tip.classList.add('on');
       }
-      function leave() { tip.classList.remove('on'); wrap.querySelectorAll('.bar-col.hot').forEach(function (c) { c.classList.remove('hot'); }); }
+      function leave() { tip.classList.remove('on'); wrap.querySelectorAll('.' + o.col + '.hot').forEach(function (c) { c.classList.remove('hot'); }); }
       svg.addEventListener('mousemove', move); svg.addEventListener('mouseleave', leave);
       svg.addEventListener('touchstart', function (e) { move(e.touches[0]); }, { passive: true });
     }
 
-    var resizeTimer = null, lastChartWidth = 0;
+    function colText(r) {
+      return dayLabel(r.day, true) + ': ' + num(r.registered) + ' registered (' + SERIES.map(function (s) { return s[1] + ' ' + num(r[s[0]]); }).join(', ') + ')';
+    }
+    function renderChart() {
+      var rows = DAILY.days || [], wrap = document.getElementById('chart-wrap');
+      if (!rows.length || !(DAILY.totals && DAILY.totals.registered)) { wrap.innerHTML = empty('No companies registered in this period', 'Try a longer period.'); return; }
+      drawStack({
+        wrap: 'chart-wrap', svg: 'gchart', tip: 'gchart-tip', col: 'bar-col', rows: rows,
+        total: function (r) { return r.registered; }, val: function (r, k) { return r[k]; }, axis: function (v) { return String(Math.round(v)); },
+        aria: 'Companies registered per day, stacked by source. The same numbers are in the table below.',
+        title: colText,
+        tipHtml: function (r) {
+          return '<b>' + esc(dayLabel(r.day, true)) + '</b><br>Registered: <b>' + num(r.registered) + '</b><br>' +
+            SERIES.map(function (s) { return esc(s[1]) + ': ' + num(r[s[0]]); }).join('<br>') + '<br>Paying: ' + num(r.paying);
+        }
+      });
+    }
+
+    function revText(r) {
+      return dayLabel(r.day, true) + ': ' + inr(r.revenue) + ' revenue (' + SERIES.map(function (s) { return s[1] + ' ' + inr((r.by_platform || {})[s[0]]); }).join(', ') + ')';
+    }
+    function renderRevenue() {
+      var wrap = document.getElementById('rev-wrap');
+      if (!REV) { wrap.innerHTML = empty('Could not load the revenue numbers', 'Press Refresh to try again.'); return; }
+      var rows = REV.days || [];
+      if (!rows.length || !(REV.totals && REV.totals.revenue)) {
+        wrap.innerHTML = empty(MODE === 'registration' ? 'No payments from the companies registered in this period' : 'No payments received in this period', 'Try a longer period.');
+        return;
+      }
+      drawStack({
+        wrap: 'rev-wrap', svg: 'rchart', tip: 'rchart-tip', col: 'rev-col', rows: rows, left: 52,
+        total: function (r) { return r.revenue; }, val: function (r, k) { return (r.by_platform || {})[k]; }, axis: inrAxis,
+        aria: 'Revenue per day, net of GST, stacked by source. The same numbers are in the Revenue column of the table below.',
+        title: revText,
+        tipHtml: function (r) {
+          return '<b>' + esc(dayLabel(r.day, true)) + '</b><br>Revenue: <b>' + inr(r.revenue) + '</b><br>' +
+            SERIES.map(function (s) { return esc(s[1]) + ': ' + inr((r.by_platform || {})[s[0]]); }).join('<br>') +
+            '<br>Collected: ' + inr(r.collected) + '<br>Payments: ' + num(r.payments);
+        }
+      });
+    }
+
+    var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         var w = Math.round(document.getElementById('chart-wrap').clientWidth);
-        if (DAILY && w && Math.abs(w - lastChartWidth) > 8) renderChart();
+        if (DAILY && w && Math.abs(w - lastChartWidth) > 8) { renderChart(); if (REV) renderRevenue(); }
       }, 150);
     });
 
     /* ───────────────────────── per-day table ───────────────────────── */
+    function revByDay() {
+      var m = {};
+      if (REV && REV.days) REV.days.forEach(function (d) { m[d.day] = d.revenue; });
+      return m;
+    }
     function renderTable() {
-      var rows = (DAILY.days || []).slice().reverse(), t = DAILY.totals || {};
+      if (!DAILY) return;
+      var rows = (DAILY.days || []).slice().reverse(), t = DAILY.totals || {}, rv = revByDay();
       var body = document.getElementById('daily-body'), foot = document.getElementById('daily-foot');
+      var revCell = function (v) { return REV ? inr(v || 0) : DASH; };
       if (!rows.length || !t.registered) {
-        body.innerHTML = '<tr><td colspan="8">' + empty('No companies registered in this period', 'Try a longer period.') + '</td></tr>';
+        body.innerHTML = '<tr><td colspan="9">' + empty('No companies registered in this period', 'Try a longer period.') + '</td></tr>';
         foot.innerHTML = '';
         return;
       }
       body.innerHTML = rows.map(function (r) {
         return '<tr data-day="' + esc(r.day) + '"><td class="when">' + esc(dayLong(r.day)) + '</td><td class="num"><b>' + num(r.registered) + '</b></td><td class="num">' + num(r.meta) + '</td><td class="num">' + num(r.google) +
-          '</td><td class="num">' + num(r.other) + '</td><td class="num">' + num(r.organic) + '</td><td class="num">' + num(r.unknown) + '</td><td class="num">' + num(r.paying) + '</td></tr>';
+          '</td><td class="num">' + num(r.other) + '</td><td class="num">' + num(r.organic) + '</td><td class="num">' + num(r.unknown) + '</td><td class="num">' + num(r.paying) + '</td><td class="num">' + revCell(rv[r.day]) + '</td></tr>';
       }).join('');
       foot.innerHTML = '<tr id="daily-total"><td>Total</td><td class="num">' + num(t.registered) + '</td><td class="num">' + num(t.meta) + '</td><td class="num">' + num(t.google) + '</td><td class="num">' + num(t.other) +
-        '</td><td class="num">' + num(t.organic) + '</td><td class="num">' + num(t.unknown) + '</td><td class="num">' + num(t.paying) + '</td></tr>';
+        '</td><td class="num">' + num(t.organic) + '</td><td class="num">' + num(t.unknown) + '</td><td class="num">' + num(t.paying) + '</td><td class="num">' + (REV ? inr(REV.totals && REV.totals.revenue) : DASH) + '</td></tr>';
     }
 
     /* ───────────────────────── campaigns and ads ───────────────────────── */
@@ -401,54 +613,184 @@
       adset: [['platform', 'Platform'], ['campaign_id', 'Campaign id'], ['adset_id', 'Ad set or ad group id']],
       ad: [['platform', 'Platform'], ['campaign_id', 'Campaign id'], ['adset_id', 'Ad set or ad group id'], ['ad_id', 'Ad id']]
     };
+    /* key, header, kind, help. The first one carries the bar. Cohort figures exist only when counting by registration date. */
+    var STAT_COLS = {
+      registration: [
+        ['companies', 'Companies', 'n', 'Companies whose owner registered in the period'],
+        ['trial_companies', 'Trial', 'n', 'Companies that started a free trial'],
+        ['paying_companies', 'Paying', 'n', 'Companies with at least one paid invoice'],
+        ['trial_to_paid_pct', 'Trial to paid', 'pct', 'Paying companies, as a share of the companies that had a trial'],
+        ['revenue', 'Revenue', 'inr', 'Net of GST: all that these companies have paid'],
+        ['collected', 'Collected', 'inr', 'With GST'],
+        ['first_order_revenue', 'First-order revenue', 'inr', 'Revenue of the first plan each company bought'],
+        ['revenue_per_registered', 'Per company', 'inr', 'Revenue divided by the registered companies'],
+        ['avg_days_to_first_payment', 'Days to first payment', 'dec', 'Average, registration to first payment (paying companies)'],
+        ['active_7', 'Active at 7 days', 'ret7', 'Used the app 7 or more days after registering, out of the companies at least 7 days old'],
+        ['active_30', 'Active at 30 days', 'ret30', 'Used the app 30 or more days after registering, out of the companies at least 30 days old'],
+        ['plan_mix', 'Plan mix', 'mix', 'Paid invoices per plan'],
+        ['avg_staff', 'Avg staff', 'dec', 'Active staff and managers per company'],
+        ['active', 'Still active', 'n', 'Companies whose owner account is still active']
+      ],
+      payment: [
+        ['paying_companies', 'Paying companies', 'n', 'Companies that paid in the period'],
+        ['payments', 'Payments', 'n', 'Paid invoices in the period'],
+        ['revenue', 'Revenue', 'inr', 'Net of GST: payments received in the period'],
+        ['collected', 'Collected', 'inr', 'With GST'],
+        ['first_order_revenue', 'First-order revenue', 'inr', 'Revenue of first plans bought in the period'],
+        ['plan_mix', 'Plan mix', 'mix', 'Paid invoices per plan'],
+        ['avg_staff', 'Avg staff', 'dec', 'Active staff and managers per company'],
+        ['active', 'Still active', 'n', 'Companies whose owner account is still active']
+      ]
+    };
+    function statCols() { return STAT_COLS[MODE]; }
+    function mixText(m) {
+      var k = Object.keys(m || {});
+      return k.length ? k.map(function (p) { return p + ' ' + num(m[p]); }).join(', ') : DASH;
+    }
+    function statValue(kind, key, row) {
+      if (kind === 'n') return num(row[key]);
+      if (kind === 'inr') return inr(row[key]);
+      if (kind === 'pct') return pct(row[key]);
+      if (kind === 'dec') return dec(row[key]);
+      if (kind === 'mix') return esc(mixText(row.plan_mix));
+      var n = key === 'active_7' ? 7 : 30, of = row['active_' + n + '_of'];
+      return of ? num(row[key]) + ' of ' + num(of) : DASH;
+    }
+    function statCell(c, row, bar) {
+      var cls = c[2] === 'mix' ? 'num mix' : 'num', inner = statValue(c[2], c[0], row);
+      if (bar != null) inner = '<b>' + inner + '</b><div class="mini-bar"><span style="width:' + bar + '%"></span></div>';
+      return '<td class="' + cls + '">' + inner + '</td>';
+    }
     function campHead(group) {
-      return '<tr>' + COLS[group].map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th class="num">Companies</th><th class="num">Still active</th></tr>';
+      return '<tr>' + COLS[group].map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') +
+        statCols().map(function (c) { return '<th class="num" title="' + esc(c[3]) + '">' + esc(c[1]) + '</th>'; }).join('') + '</tr>';
     }
     function campCell(key, row) {
       if (key === 'platform') return '<td><span class="tag-plat ' + esc(row.platform) + '">' + esc(PLATFORM_LABEL[row.platform] || row.platform || 'Unknown') + '</span></td>';
       var v = row[key];
       return v == null || v === '' ? '<td><span class="muted">not recorded</span></td>' : '<td class="id-cell">' + esc(v) + '</td>';
     }
+    function campFoot(group, cols) {
+      if (!PERF || !PERF.summary) return '';
+      var span = COLS[group].length;
+      function line(id, label, row, sub) {
+        return '<tr id="' + id + '"' + (sub ? ' class="sub"' : '') + '><td colspan="' + span + '" class="foot-label">' + esc(label) + '</td>' + cols.map(function (c) { return statCell(c, row, null); }).join('') + '</tr>';
+      }
+      return line('camp-unknown', 'Not tracked (no source recorded)', PERF.unattributed, true) + line('camp-all', 'All companies in this period', PERF.summary, false);
+    }
     async function loadCampaigns() {
       var seq = ++campSeq;
       var r = RANGE || currentRange();
       var group = document.getElementById('f-group').value, platform = document.getElementById('f-platform').value;
-      var q = '?group_by=' + encodeURIComponent(group) + (platform ? '&platform=' + encodeURIComponent(platform) : '') + '&from=' + r.from + '&to=' + r.to;
-      var cols = COLS[group].length + 2;
+      var q = '?group_by=' + encodeURIComponent(group) + (platform ? '&platform=' + encodeURIComponent(platform) : '') + '&from=' + r.from + '&to=' + r.to + '&date_mode=' + MODE;
+      var cols = statCols(), nCols = COLS[group].length + cols.length;
       document.getElementById('camp-head').innerHTML = campHead(group);
-      document.getElementById('camp-body').innerHTML = skeletonRows(cols, 3);
+      document.getElementById('camp-body').innerHTML = skeletonRows(nCols, 3);
+      document.getElementById('camp-foot').innerHTML = '';
       document.getElementById('camp-totals').innerHTML = '';
+      document.getElementById('camp-note').textContent = '';
       var res;
       try { res = await call('/attribution/reports/ad-attribution' + q); } catch (e) {
         if (seq !== campSeq) return;
-        document.getElementById('camp-body').innerHTML = '<tr><td colspan="' + cols + '">' + empty('Could not load the campaign numbers', e.message) + '</td></tr>';
+        CAMP = null; PERF = null; PERF_STATE = 'error';
+        document.getElementById('camp-body').innerHTML = '<tr><td colspan="' + nCols + '">' + empty('Could not load the campaign numbers', e.message) + '</td></tr>';
+        renderKpis();
         return;
       }
       if (seq !== campSeq) return;
-      var rows = res.data || [], max = rows.reduce(function (m, x) { return Math.max(m, x.companies || 0); }, 1);
+      PERF = res; PERF_STATE = 'ok'; CAMP = { group: group, mode: MODE, rows: res.data || [] };
+      var rows = CAMP.rows, first = cols[0][0], max = rows.reduce(function (m, x) { return Math.max(m, x[first] || 0); }, 1);
       var tot = res.totals || {}, keys = Object.keys(tot);
       document.getElementById('camp-totals').innerHTML = keys.map(function (k) { return '<span>' + esc(PLATFORM_LABEL[k] || k) + ' <b>' + num(tot[k]) + '</b></span>'; }).join('');
       document.getElementById('camp-body').innerHTML = rows.length ? rows.map(function (x) {
         return '<tr>' + COLS[group].map(function (c) { return campCell(c[0], x); }).join('') +
-          '<td class="num"><b>' + num(x.companies) + '</b><div class="mini-bar"><span style="width:' + Math.max(2, Math.round(100 * (x.companies || 0) / max)) + '%"></span></div></td><td class="num">' + num(x.active) + '</td></tr>';
-      }).join('') : '<tr><td colspan="' + cols + '">' + empty('No companies in this selection', 'Change the platform or the period.') + '</td></tr>';
+          cols.map(function (c, i) { return statCell(c, x, i === 0 ? Math.max(2, Math.round(100 * (x[first] || 0) / max)) : null); }).join('') + '</tr>';
+      }).join('') : '<tr><td colspan="' + nCols + '">' + empty('No companies in this selection', 'Change the platform or the period.') + '</td></tr>';
+      document.getElementById('camp-foot').innerHTML = campFoot(group, cols);
+      document.getElementById('camp-note').textContent = MODE === 'registration' && res.retention_available === false
+        ? 'Active at 7 and 30 days needs the app clickstream, which is not set up yet, so those two columns are empty.' : '';
+      renderKpis();
+    }
+
+    /* ───────────────────────── Meta events (health of the server-side sending) ───────────────────────── */
+    async function loadMetaEvents(seq) {
+      var body = document.getElementById('meta-body'), res;
+      try { res = await call('/attribution/reports/meta-events?from=' + RANGE.from + '&to=' + RANGE.to); } catch (e) {
+        if (seq !== loadSeq) return;
+        body.innerHTML = empty('Could not load the Meta event numbers', e.message);
+        return;
+      }
+      if (seq !== loadSeq) return;
+      if (res.available === false) { body.innerHTML = empty('Meta events are not set up yet', res.note || ''); return; }
+      var c = res.counts || {};
+      var html = '<div class="mini-stats" id="meta-counts">' +
+        '<div class="mini-stat" id="ev-sent"><div class="l">Sent</div><div class="v good">' + num(c.sent) + '</div><div class="s">' + (res.sent_value ? inr(res.sent_value) + ' reported' : 'accepted by Meta') + '</div></div>' +
+        '<div class="mini-stat" id="ev-pending"><div class="l">Waiting</div><div class="v">' + num(c.pending) + '</div><div class="s">to be sent or retried</div></div>' +
+        '<div class="mini-stat" id="ev-failed"><div class="l">Failed</div><div class="v' + (c.failed ? ' bad' : '') + '">' + num(c.failed) + '</div><div class="s">gave up after retries</div></div>' +
+        '<div class="mini-stat" id="ev-skipped"><div class="l">Skipped</div><div class="v">' + num(c.skipped) + '</div><div class="s">not sent on purpose</div></div></div>';
+      html += '<p class="ev-line" id="ev-last-sent">Last event sent: <b>' + (res.last_sent_at ? esc(new Date(res.last_sent_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + ' IST' : 'none yet') + '</b></p>';
+      if (res.last_error) html += '<p class="ev-line" id="ev-last-error">Last failure (' + esc(res.last_error.event_name) + ', ' + num(res.last_error.attempts) + ' tries): <span class="ev-err">' + esc(res.last_error.message) + '</span></p>';
+      else html += '<p class="ev-line" id="ev-last-error">No failures in this period.</p>';
+      if (!res.total) html += '<p class="ev-line">No events were created in this period.</p>';
+      body.innerHTML = html;
     }
 
     /* ───────────────────────── export, shell ───────────────────────── */
     var EXPORT_COLS = [{ key: 'day', label: 'Date' }, { key: 'registered', label: 'Registered' }, { key: 'meta', label: 'Meta' }, { key: 'google', label: 'Google' }, { key: 'other', label: 'Other' },
-      { key: 'organic', label: 'Organic' }, { key: 'unknown', label: 'Not tracked' }, { key: 'paying', label: 'Paying' }];
-    function exportRows() {
+      { key: 'organic', label: 'Organic' }, { key: 'unknown', label: 'Not tracked' }, { key: 'paying', label: 'Paying' }, { key: 'revenue', label: 'Revenue (net of GST)' }];
+    function exportRows(forPdf) {
       if (!DAILY) return null;
-      var rows = (DAILY.days || []).slice().reverse().map(function (r) { return { day: r.day, registered: r.registered, meta: r.meta, google: r.google, other: r.other, organic: r.organic, unknown: r.unknown, paying: r.paying }; });
+      var rv = revByDay(), money = function (v) { return REV ? (forPdf ? inr(v || 0) : Math.round((v || 0) * 100) / 100) : DASH; };
+      var rows = (DAILY.days || []).slice().reverse().map(function (r) { return { day: r.day, registered: r.registered, meta: r.meta, google: r.google, other: r.other, organic: r.organic, unknown: r.unknown, paying: r.paying, revenue: money(rv[r.day]) }; });
       var t = DAILY.totals || {};
-      rows.push({ day: 'Total', registered: t.registered || 0, meta: t.meta || 0, google: t.google || 0, other: t.other || 0, organic: t.organic || 0, unknown: t.unknown || 0, paying: t.paying || 0 });
+      rows.push({ day: 'Total', registered: t.registered || 0, meta: t.meta || 0, google: t.google || 0, other: t.other || 0, organic: t.organic || 0, unknown: t.unknown || 0, paying: t.paying || 0, revenue: money(REV && REV.totals ? REV.totals.revenue : 0) });
       return rows;
+    }
+    /* the campaign table as it is on screen (same grouping, same filters), with the not-tracked and all-companies lines */
+    function campExport(forPdf) {
+      if (!CAMP || !PERF || CAMP.mode !== MODE) return null;
+      var group = CAMP.group, cols = STAT_COLS[CAMP.mode];
+      var gcols = COLS[group].map(function (c) { return { key: c[0], label: c[1] }; });
+      var columns = gcols.concat(cols.map(function (c) { return { key: c[0], label: c[1] }; }));
+      function cell(c, row) {
+        var kind = c[2], v = row[c[0]];
+        if (!forPdf) {
+          if (kind === 'mix') return mixText(row.plan_mix);
+          if (kind === 'ret7' || kind === 'ret30') { var n = kind === 'ret7' ? 7 : 30, of = row['active_' + n + '_of']; return of ? row[c[0]] + ' of ' + of : DASH; }
+          return v == null ? DASH : v;
+        }
+        return kind === 'mix' ? mixText(row.plan_mix) : statValue(kind, c[0], row);
+      }
+      function make(row, label) {
+        var out = {};
+        gcols.forEach(function (g, i) {
+          if (label) { out[g.key] = i === 0 ? label : ''; return; }
+          out[g.key] = g.key === 'platform' ? (PLATFORM_LABEL[row.platform] || row.platform || '') : (row[g.key] == null || row[g.key] === '' ? 'not recorded' : row[g.key]);
+        });
+        cols.forEach(function (c) { out[c[0]] = cell(c, row); });
+        return out;
+      }
+      var rows = CAMP.rows.map(function (r) { return make(r, null); });
+      rows.push(make(PERF.unattributed, 'Not tracked (no source recorded)'));
+      rows.push(make(PERF.summary, 'All companies'));
+      return { rows: rows, columns: columns };
     }
     function exportFrom() { return DAILY.from || RANGE.from; }
     function exportTo() { return DAILY.to || RANGE.to; }
-    function exportName() { return 'Clockyn_Growth_' + exportFrom() + '_to_' + exportTo(); }
-    function doExportExcel() { var r = exportRows(); if (r) exportExcel(r, EXPORT_COLS, exportName()); }
-    function doExportPDF() { var r = exportRows(); if (r) exportPDF(r, EXPORT_COLS, exportName(), 'Clockyn - Growth: companies registered per day (' + exportFrom() + ' to ' + exportTo() + ')'); }
+    function exportName() { return 'Clockyn_Growth_' + exportFrom() + '_to_' + exportTo() + (MODE === 'payment' ? '_by_payment_date' : ''); }
+    function exportTitle() { return 'Clockyn - Growth: ' + (MODE === 'payment' ? 'payments received' : 'companies registered') + ' (' + exportFrom() + ' to ' + exportTo() + ')'; }
+    function doExportExcel() {
+      var days = exportRows(false); if (!days) return;
+      var camp = campExport(false), sheets = [{ name: 'Day by day', rows: days, columns: EXPORT_COLS }];
+      if (camp) sheets.push({ name: 'Campaigns and ads', rows: camp.rows, columns: camp.columns });
+      exportExcelSheets(sheets, exportName());
+    }
+    function doExportPDF() {
+      var days = exportRows(true); if (!days) return;
+      var camp = campExport(true), tables = [{ title: 'Day by day', rows: days, columns: EXPORT_COLS }];
+      if (camp) tables.push({ title: 'Campaigns and ads', rows: camp.rows, columns: camp.columns });
+      exportPDFTables(tables, exportName(), exportTitle());
+    }
 
     function handleLogout() { showLogoutModal(); }
     function toggleSidebar() {

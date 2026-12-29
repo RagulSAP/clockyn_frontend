@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-24",
-  "count": 37,
+  "generated": "2026-12-28",
+  "count": 38,
   "categories": [
     "Getting started",
     "Operations",
@@ -217,7 +217,7 @@
         "authorization"
       ],
       "page": "settings.html",
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "related": [
         "signing-in",
         "settings-page",
@@ -279,7 +279,7 @@
           "id": "is-a-company-admin-able-to-sign-in-here"
         }
       ],
-      "words": 1076,
+      "words": 1080,
       "order": 3
     },
     {
@@ -310,7 +310,7 @@
         "mobile"
       ],
       "page": "",
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "related": [
         "welcome",
         "daily-checklist",
@@ -376,7 +376,7 @@
           "id": "where-is-the-knowledge-base"
         }
       ],
-      "words": 1130,
+      "words": 1133,
       "order": 4
     },
     {
@@ -400,7 +400,7 @@
         "handover"
       ],
       "page": "",
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "related": [
         "welcome",
         "console-tour",
@@ -463,7 +463,7 @@
           "id": "i-am-new-where-do-i-start"
         }
       ],
-      "words": 1031,
+      "words": 1040,
       "order": 5
     },
     {
@@ -1914,8 +1914,8 @@
     },
     {
       "id": "growth",
-      "title": "Growth: registrations per day and where they came from",
-      "summary": "What the Growth page shows: companies registered per day by source (Meta, Google, other ads, organic, not tracked), the campaign table, what it does not count, and how to write the Android ad link.",
+      "title": "Growth: registrations, revenue and ad results",
+      "summary": "What the Growth page shows: companies registered per day by source, what they paid (revenue, collected, plan mix), the campaign table, the date switch, Meta event health, and how to read the numbers.",
       "category": "Billing & growth",
       "audience": "operator",
       "tags": [
@@ -1935,23 +1935,33 @@
         "organic",
         "not tracked",
         "attribution",
-        "install referrer",
-        "utm",
-        "gclid",
-        "play store",
-        "app store",
-        "android",
-        "iphone",
+        "revenue",
+        "collected",
+        "gst",
+        "conversion",
+        "trial",
+        "paying",
+        "arpu",
+        "plan mix",
+        "retention",
+        "active",
+        "payment date",
+        "registration date",
+        "meta events",
+        "conversions api",
+        "spend",
         "export"
       ],
       "page": "growth.html",
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "related": [
+        "growth-ad-sources",
         "clickstream",
         "broadcasts",
         "referrals-b2c",
         "coupons",
-        "payments"
+        "payments",
+        "subscriptions-and-plans"
       ],
       "path": "billing/growth.md",
       "headings": [
@@ -1962,18 +1972,18 @@
         },
         {
           "level": 2,
-          "text": "The period",
-          "id": "the-period"
+          "text": "The period and the date switch",
+          "id": "the-period-and-the-date-switch"
         },
         {
           "level": 2,
-          "text": "The six cards",
-          "id": "the-six-cards"
+          "text": "The tiles",
+          "id": "the-tiles"
         },
         {
           "level": 2,
-          "text": "The chart and the day table",
-          "id": "the-chart-and-the-day-table"
+          "text": "The charts and the day table",
+          "id": "the-charts-and-the-day-table"
         },
         {
           "level": 2,
@@ -1982,18 +1992,18 @@
         },
         {
           "level": 2,
+          "text": "How to read these numbers",
+          "id": "how-to-read-these-numbers"
+        },
+        {
+          "level": 2,
+          "text": "Meta events and spend",
+          "id": "meta-events-and-spend"
+        },
+        {
+          "level": 2,
           "text": "Export",
           "id": "export"
-        },
-        {
-          "level": 2,
-          "text": "How the ad source reaches this page",
-          "id": "how-the-ad-source-reaches-this-page"
-        },
-        {
-          "level": 2,
-          "text": "How to read it",
-          "id": "how-to-read-it"
         },
         {
           "level": 2,
@@ -2012,8 +2022,8 @@
         },
         {
           "level": 3,
-          "text": "Why is the Not tracked share so high?",
-          "id": "why-is-the-not-tracked-share-so-high"
+          "text": "Why do the registration and payment views show different revenue?",
+          "id": "why-do-the-registration-and-payment-views-show-different-revenue"
         },
         {
           "level": 3,
@@ -2024,14 +2034,9 @@
           "level": 3,
           "text": "Can I see the names of the companies from one campaign?",
           "id": "can-i-see-the-names-of-the-companies-from-one-campaign"
-        },
-        {
-          "level": 3,
-          "text": "What does Now paying mean?",
-          "id": "what-does-now-paying-mean"
         }
       ],
-      "words": 1129,
+      "words": 1126,
       "order": 20
     },
     {
@@ -2131,6 +2136,89 @@
       "order": 21
     },
     {
+      "id": "growth-ad-sources",
+      "title": "How ad sources reach Growth, and what is not attributed",
+      "summary": "How a company gets its ad source on the Growth page, how to write the Android ad link, what iPhone and Meta App Promotion campaigns do not send, and why Meta Ads Manager is still needed.",
+      "category": "Billing & growth",
+      "audience": "operator",
+      "tags": [
+        "attribution",
+        "install referrer",
+        "utm",
+        "gclid",
+        "play store",
+        "app store",
+        "android",
+        "iphone",
+        "meta app promotion",
+        "engagement campaign",
+        "campaign id",
+        "not tracked",
+        "unknown",
+        "apps.facebook.com",
+        "fb4a",
+        "ad link",
+        "ads manager"
+      ],
+      "page": "",
+      "updated": "2026-12-28",
+      "related": [
+        "growth",
+        "clickstream",
+        "daily-checklist"
+      ],
+      "path": "billing/growth-ad-sources.md",
+      "headings": [
+        {
+          "level": 2,
+          "text": "How the source reaches the page",
+          "id": "how-the-source-reaches-the-page"
+        },
+        {
+          "level": 2,
+          "text": "What is not attributed",
+          "id": "what-is-not-attributed"
+        },
+        {
+          "level": 2,
+          "text": "What this means for you",
+          "id": "what-this-means-for-you"
+        },
+        {
+          "level": 2,
+          "text": "What can go wrong",
+          "id": "what-can-go-wrong"
+        },
+        {
+          "level": 2,
+          "text": "Common questions",
+          "id": "common-questions"
+        },
+        {
+          "level": 3,
+          "text": "Why is the Not tracked share so high?",
+          "id": "why-is-the-not-tracked-share-so-high"
+        },
+        {
+          "level": 3,
+          "text": "Can Clockyn show the cost of a campaign?",
+          "id": "can-clockyn-show-the-cost-of-a-campaign"
+        },
+        {
+          "level": 3,
+          "text": "Can I fix the source of a company afterwards?",
+          "id": "can-i-fix-the-source-of-a-company-afterwards"
+        },
+        {
+          "level": 3,
+          "text": "Which is the better number for a campaign, installs or companies?",
+          "id": "which-is-the-better-number-for-a-campaign-installs-or-companies"
+        }
+      ],
+      "words": 667,
+      "order": 22
+    },
+    {
       "id": "suggestions",
       "title": "Suggestions (feature requests from companies)",
       "summary": "How feature ideas reach the Suggestions page, how to read, search and reply to them, and what the suggestion counter really counts.",
@@ -2221,7 +2309,7 @@
         }
       ],
       "words": 913,
-      "order": 22
+      "order": 23
     },
     {
       "id": "live-chat",
@@ -2334,7 +2422,7 @@
         }
       ],
       "words": 1190,
-      "order": 23
+      "order": 24
     },
     {
       "id": "video-hub",
@@ -2428,7 +2516,7 @@
         }
       ],
       "words": 999,
-      "order": 24
+      "order": 25
     },
     {
       "id": "video-views",
@@ -2528,7 +2616,7 @@
         }
       ],
       "words": 783,
-      "order": 25
+      "order": 26
     },
     {
       "id": "faq-hub",
@@ -2634,7 +2722,7 @@
         }
       ],
       "words": 1152,
-      "order": 26
+      "order": 27
     },
     {
       "id": "clickstream",
@@ -2746,7 +2834,7 @@
         }
       ],
       "words": 1129,
-      "order": 27
+      "order": 28
     },
     {
       "id": "start-a-chat-with-a-company",
@@ -2850,7 +2938,7 @@
         }
       ],
       "words": 879,
-      "order": 28
+      "order": 29
     },
     {
       "id": "glossary",
@@ -3167,7 +3255,7 @@
         }
       ],
       "words": 1199,
-      "order": 29
+      "order": 30
     },
     {
       "id": "troubleshooting",
@@ -3285,7 +3373,7 @@
         }
       ],
       "words": 1112,
-      "order": 30
+      "order": 31
     },
     {
       "id": "settings-page",
@@ -3385,7 +3473,7 @@
         }
       ],
       "words": 927,
-      "order": 31
+      "order": 32
     },
     {
       "id": "how-the-console-works",
@@ -3473,7 +3561,7 @@
         }
       ],
       "words": 1015,
-      "order": 32
+      "order": 33
     },
     {
       "id": "running-and-testing-locally",
@@ -3557,7 +3645,7 @@
         }
       ],
       "words": 880,
-      "order": 33
+      "order": 34
     },
     {
       "id": "deploying-the-console",
@@ -3644,7 +3732,7 @@
         }
       ],
       "words": 788,
-      "order": 34
+      "order": 35
     },
     {
       "id": "adding-a-page",
@@ -3716,7 +3804,7 @@
         }
       ],
       "words": 712,
-      "order": 35
+      "order": 36
     },
     {
       "id": "api-map",
@@ -3737,7 +3825,7 @@
         "reference"
       ],
       "page": "",
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "related": [
         "how-the-console-works",
         "security-settings",
@@ -3796,8 +3884,8 @@
           "id": "where-is-the-operator-guard-decided"
         }
       ],
-      "words": 1180,
-      "order": 36
+      "words": 1199,
+      "order": 37
     },
     {
       "id": "security-settings",
@@ -3892,7 +3980,7 @@
         }
       ],
       "words": 967,
-      "order": 37
+      "order": 38
     }
   ]
 }
