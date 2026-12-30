@@ -1,9 +1,10 @@
-SELECT count(*) FROM information_schema.columns
- WHERE table_schema = current_schema() AND table_name = 'meta_event_log'
-   AND column_name IN ('payload_json','http_status','meta_response_json','test_event','updated_at');
+Fix Apple rejection ITMS-91064 (Invalid tracking information) for Clockyn iOS v1.0.8 build 12, and prepare a corrected build. Apple's message: a PrivacyInfo.xcprivacy file contains invalid tracking information; NSPrivacyTracking must be true if NSPrivacyTrackingDomains isn't empty.
 
-SELECT count(*) FROM information_schema.columns
- WHERE table_schema = current_schema() AND table_name = 'meta_identity'
-   AND column_name IN ('timezone_abbr','carrier','screen_width','screen_height','screen_density','cpu_cores','storage_total','storage_free','madid');
+Tasks:
+1. Find every privacy manifest source in this Expo managed project: app.config.ts ios.privacyManifests, any config plugins that write PrivacyInfo.xcprivacy, and manifests shipped by pods (Facebook SDK, Expo modules). Identify exactly which manifest ends up in the app bundle root as PrivacyInfo.xcprivacy and what values it contains for NSPrivacyTracking, NSPrivacyTrackingDomains, NSPrivacyCollectedDataTypes, NSPrivacyAccessedAPITypes. Explain why tracking domains are non-empty while NSPrivacyTracking is not true (merge order, plugin defaults, template values).
+2. Fix at the source (app.config.ts / plugin config, not generated ios/ files): NSPrivacyTracking must be true (we do track via Meta SDK + ATT, consistent with App Store privacy labels: Device ID, Third-Party Advertising + Developer's Advertising + Analytics, linked Yes, tracking Yes). NSPrivacyTrackingDomains: list only the domains Meta/Facebook SDK actually contacts for tracking, per Meta's current documentation; if no domains need declaring, set an empty array. Keep the Device ID collected-data entry. Ensure no other manifest in the bundle contradicts this (SDK pod manifests may declare their own tracking; verify they are internally consistent too).
+3. Verify locally as far as possible without App Store upload: run expo prebuild for iOS (or inspect the generated project) and show me the final PrivacyInfo.xcprivacy content that will ship in the app bundle. Validate the plist parses and the tracking keys are consistent. If a Mac/Xcode is unavailable in this environment, say so and give me the exact check to run.
+4. Bump the iOS build number (and version only if required), update META_ADS_SETUP.md and PRIVACY_DECLARATIONS.md with the fix, and give me the exact commands: eas build --platform ios --profile production, then eas submit --platform ios. Do not submit without my confirmation.
+5. Also double-check related rejection risks in the same area: NSUserTrackingUsageDescription present in Info.plist, ATT prompt flow intact, privacy manifest required-reason APIs declared for any accessed APIs the app/SDKs use.
 
-SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'meta_event_log_status_check';
+Report: root cause, files changed, final manifest content, build/submit commands, remaining risks. Never print secret values.

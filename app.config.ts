@@ -78,7 +78,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Clockyn',
   slug: 'clockyn',
   scheme: 'clockyn',
-  version: '1.0.7',
+  version: '1.0.8',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
