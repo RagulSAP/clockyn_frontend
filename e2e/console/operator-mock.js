@@ -146,6 +146,7 @@ function createOperatorMock() {
         if (out) return done(out[0], out[1]);
       }
       if (path === '/gen-dashboard/__growth/state' && req.method === 'POST') { const gs = growth.control(await readBody(req)); return done(gs[0], gs[1]); }   /* growth-mock.js */
+      if (/^\/gen-dashboard\/(__orgdel\/|organizations(\/|$))/.test(path)) { const od = require('./org-delete-mock'); if (od.active() || /__orgdel\/state$/.test(path)) { const o = od.handle(req.method, path, url.searchParams, ['POST', 'DELETE'].includes(req.method) ? await readBody(req) : {}); if (o) return done(o[0], o[1]); } }   /* org-delete-mock.js: soft / hard delete, the Deleted tab and Restore (org-delete.spec.js). The body is read ONLY while it is on. */
       if (/^\/(attribution\/reports\/|gen-dashboard\/__growth\/)/.test(path)) { const gm = growth.handle(req.method, path, url.searchParams); if (gm) return done(gm[0], gm[1]); }
       if (/^\/gen-dashboard\/(support-videos(\/|$)|__videos\/)/.test(path)) {                                         /* videos-mock.js */
         const vBody = ['POST', 'PUT'].includes(req.method) ? await readBody(req) : {};

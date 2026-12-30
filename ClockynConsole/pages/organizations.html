@@ -78,6 +78,19 @@
     .modal-body .form-group { margin-bottom: 0; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .section-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.1px; color: var(--text-muted); margin: 4px 0 -4px; }
+    .tabs-row { margin-bottom: 16px; }
+    .tab .tab-n { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .tab.active .tab-n { background: var(--primary-soft); color: var(--text-secondary); }
+    .del-options { display: grid; gap: 10px; margin-top: 14px; }
+    .del-option { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+    .del-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+    .del-option.danger:has(input:checked) { border-color: var(--danger); background: var(--danger-soft); }
+    .del-option input { margin-top: 3px; flex: none; }
+    .del-option strong { display: block; font-size: 14px; color: var(--text); }
+    .del-option .del-desc { display: block; font-size: 13px; color: var(--text-secondary); line-height: 1.45; margin-top: 2px; }
+    .deleted-note { padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .act-btn.restore:hover:not(:disabled) { background: var(--success-soft); border-color: transparent; color: var(--success); }
+    .nowrap-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .modal-lead { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
     .modal-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--danger-soft); color: var(--danger); margin-bottom: 14px; }
     .modal-icon .ico { width: 20px; height: 20px; }
@@ -210,8 +223,13 @@
         </div>
       </div>
 
+      <div class="tabs tabs-row" role="tablist" aria-label="Organizations">
+        <button type="button" class="tab active" id="tab-active" role="tab" aria-selected="true" aria-controls="pane-active" onclick="switchTab('active')">Organizations</button>
+        <button type="button" class="tab" id="tab-deleted" role="tab" aria-selected="false" aria-controls="pane-deleted" tabindex="-1" onclick="switchTab('deleted')">Deleted<span class="tab-n" id="tab-deleted-n">0</span></button>
+      </div>
+
       <!-- Organizations Table -->
-      <div class="card">
+      <div class="card" id="pane-active" role="tabpanel" aria-labelledby="tab-active">
         <div class="card-header">
           <div class="card-title">
             <h3>All organizations</h3>
@@ -264,6 +282,36 @@
             </thead>
             <tbody id="orgs-tbody">
               <tr class="state-row"><td colspan="8"><div class="sk-stack"><div class="skeleton skeleton-line" style="width:100%"></div><div class="skeleton skeleton-line" style="width:92%"></div><div class="skeleton skeleton-line" style="width:96%"></div><div class="skeleton skeleton-line" style="width:88%"></div><div class="skeleton skeleton-line" style="width:94%"></div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Deleted organizations (soft deleted: org_info.status = 2) -->
+      <div class="card" id="pane-deleted" role="tabpanel" aria-labelledby="tab-deleted" style="display:none;">
+        <div class="card-header">
+          <div class="card-title">
+            <h3>Deleted organizations</h3>
+            <span class="badge" id="deleted-count">0 orgs</span>
+          </div>
+        </div>
+        <div class="deleted-note">Soft-deleted organizations are hidden from the app and from the main list, and everyone in them is signed out. Nothing was removed: restore one to bring it back, or delete it permanently.</div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:23%">Organization</th>
+                <th style="width:19%">Contact</th>
+                <th style="width:13%">Location</th>
+                <th style="width:12%">Plan</th>
+                <th class="num" style="width:7%">Staff</th>
+                <th class="num" style="width:10%">Paid</th>
+                <th style="width:13%">Deleted</th>
+                <th class="num" style="width:150px">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="deleted-tbody">
+              <tr class="state-row"><td colspan="8"><div class="sk-stack"><div class="skeleton skeleton-line" style="width:100%"></div></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -427,7 +475,7 @@
     </div>
   </div>
 
-  <!-- Delete modal: the operator types the organization's name -->
+  <!-- Delete modal: pick Soft delete (reversible) or Hard delete (permanent), then type the organization's name -->
   <div class="modal-overlay" id="delete-org-modal">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-org-title">
       <div class="modal-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
@@ -435,7 +483,17 @@
         <h2 id="delete-org-title">Delete organization</h2>
         <button type="button" class="modal-close" onclick="closeDeleteModal()" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <p class="modal-lead">This permanently deletes <strong class="confirm-name" id="del-org-name">this organization</strong> and all its data: its staff, attendance, payroll and requests. Everyone in it is signed out and cannot sign in again. This cannot be undone. To only stop access for now, use Deactivate instead.</p>
+      <p class="modal-lead" id="del-lead"></p>
+      <div class="del-options" role="radiogroup" aria-label="How to delete" id="del-options">
+        <label class="del-option">
+          <input type="radio" name="del-mode" value="soft" checked onchange="syncDeleteMode()">
+          <span><strong>Soft delete</strong><span class="del-desc">Hides the organization and signs everyone out. Nothing is removed: you can restore it from the Deleted tab.</span></span>
+        </label>
+        <label class="del-option danger">
+          <input type="radio" name="del-mode" value="hard" onchange="syncDeleteMode()">
+          <span><strong>Hard delete</strong><span class="del-desc">Permanently removes the organization and everything of it: staff, attendance, payroll, payments, invoices and milestones. This cannot be undone.</span></span>
+        </label>
+      </div>
       <div class="form-group" style="margin-top:16px;">
         <label for="del-confirm-input" id="del-confirm-label">Type the organization name to confirm</label>
         <input type="text" id="del-confirm-input" placeholder="Organization name" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="syncDeleteConfirm()" onkeydown="if (event.key === 'Enter') confirmDelete()" />
@@ -443,7 +501,7 @@
       <div class="field-error" id="del-confirm-error"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
-        <button type="button" class="btn btn-danger" id="btn-confirm-delete" onclick="confirmDelete()" disabled>Delete</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-delete" onclick="confirmDelete()" disabled>Soft delete</button>
       </div>
     </div>
   </div>
@@ -472,11 +530,14 @@
   <script src="../js/export.js"></script>
   <script>
     let allOrgs = [];
+    let deletedOrgs = [];
+    let deletedLoaded = false;     // the Deleted tab shows its loading row until the first answer
     let filteredOrgs = [];
     let currentSort = '';
 
     /* Lucide icon paths (same icon set as the Clockyn app) for markup built in JS */
     const ICONS = {
+      restore: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
       power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
       check: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
       trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -866,6 +927,7 @@
       setTimeout(function () { window.location.href = 'login.html'; }, 1200);
     }
 
+    function deletedById(id) { return deletedOrgs.find(function (o) { return o.org_id === id; }) || null; }
     function orgById(id) { return allOrgs.find(function (o) { return o.org_id === id; }) || null; }
     function sameText(a, b) { return String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' '); }
 
@@ -895,6 +957,26 @@
       setTimeout(function () { btn.focus(); }, 0);
     }
 
+    /* Restore a soft-deleted organization: the same confirmation dialog */
+    function restoreOrg(e, orgId) {
+      e.stopPropagation();
+      if (!localStorage.getItem('admin_email')) { sessionOver(); return; }
+      var org = deletedById(orgId);
+      var name = org && org.org_name ? org.org_name : 'this organization';
+      pendingStatus = { orgId: orgId, restore: true };
+      document.getElementById('status-title').textContent = 'Restore organization';
+      var lead = document.getElementById('status-lead');
+      lead.textContent = '';
+      var strong = document.createElement('strong'); strong.textContent = name;
+      lead.appendChild(strong);
+      lead.appendChild(document.createTextNode(' comes back to the Organizations list, and its owner and staff can sign in and use Clockyn again.'));
+      document.getElementById('status-error').textContent = '';
+      var btn = document.getElementById('btn-confirm-status');
+      btn.disabled = false; btn.textContent = 'Restore'; btn.className = 'btn btn-primary';
+      document.getElementById('status-modal').classList.add('open');
+      setTimeout(function () { btn.focus(); }, 0);
+    }
+
     function closeStatusModal() {
       document.getElementById('status-modal').classList.remove('open');
       pendingStatus = null;
@@ -907,17 +989,23 @@
       var errEl = document.getElementById('status-error');
       errEl.textContent = '';
       var btn = document.getElementById('btn-confirm-status');
-      var orgId = pendingStatus.orgId, activate = pendingStatus.activate;
+      var orgId = pendingStatus.orgId, activate = pendingStatus.activate, restore = !!pendingStatus.restore;
       var label = btn.textContent;
-      btn.disabled = true; btn.textContent = activate ? 'Activating...' : 'Deactivating...';
+      btn.disabled = true; btn.textContent = restore ? 'Restoring...' : (activate ? 'Activating...' : 'Deactivating...');
       try {
-        var res = await fetch(API_BASE + '/gen-dashboard/organizations/' + encodeURIComponent(orgId) + '/' + (activate ? 'activate' : 'deactivate'), {
+        var res = await fetch(API_BASE + '/gen-dashboard/organizations/' + encodeURIComponent(orgId) + '/' + (restore ? 'restore' : (activate ? 'activate' : 'deactivate')), {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ changed_by: changedBy })
         });
         var data = await res.json();
-        if (data.success) {
+        if (data.success && restore) {
+          closeStatusModal();
+          showToast('Organization restored', 'success');
+          deletedOrgs = deletedOrgs.filter(function (o) { return o.org_id !== orgId; });
+          renderDeleted();
+          loadOrgs();                                  // it is back in the main list: reload it with all its details
+        } else if (data.success) {
           var org = orgById(orgId);
           if (org) org.org_status = activate ? 1 : 0;
           closeStatusModal();
@@ -933,25 +1021,58 @@
       }
     }
 
-    /* ── Delete: type the organization's name (no OTP). The backend now removes the organization completely. ── */
+    /* ── Delete: choose Soft delete (reversible, the default) or Hard delete (permanent), then type the organization's name (no OTP) ── */
     var pendingDeleteOrgId = null;
     var deleteExpected = '';
     var deleteHasName = false;
+    var deleteLocked = false;          // opened from the Deleted tab: only the permanent delete makes sense
 
-    function deleteOrg(e, orgId) {
+    function deleteModeNow() {
+      if (deleteLocked) return 'hard';
+      var r = document.querySelector('input[name="del-mode"]:checked');
+      return r && r.value === 'hard' ? 'hard' : 'soft';
+    }
+
+    function deleteBtnLabel() { return deleteModeNow() === 'hard' ? (deleteLocked ? 'Delete permanently' : 'Hard delete') : 'Soft delete'; }
+
+    function syncDeleteMode() {
+      var hard = deleteModeNow() === 'hard';
+      var name = pendingDeleteOrgId ? (deleteHasName ? deleteExpected : 'this organization') : 'this organization';
+      var lead = document.getElementById('del-lead');
+      lead.textContent = '';
+      var strong = document.createElement('strong'); strong.className = 'confirm-name'; strong.textContent = name;
+      if (deleteLocked) {
+        lead.appendChild(document.createTextNode('This permanently deletes '));
+        lead.appendChild(strong);
+        lead.appendChild(document.createTextNode(' and everything of it: staff, attendance, payroll, payments, invoices and milestones. This cannot be undone.'));
+      } else {
+        lead.appendChild(document.createTextNode('Choose how to delete '));
+        lead.appendChild(strong);
+        lead.appendChild(document.createTextNode('.'));
+      }
+      document.getElementById('del-options').style.display = deleteLocked ? 'none' : '';
+      var btn = document.getElementById('btn-confirm-delete');
+      btn.textContent = deleteBtnLabel();
+      btn.className = 'btn ' + (hard ? 'btn-danger' : 'btn-primary');
+      document.getElementById('del-confirm-error').textContent = '';
+    }
+
+    function deleteOrg(e, orgId, fromDeleted) {
       e.stopPropagation();
       if (!localStorage.getItem('admin_email')) { sessionOver(); return; }
-      var org = orgById(orgId);
+      var org = fromDeleted ? deletedById(orgId) : orgById(orgId);
       var name = org && org.org_name && org.org_name !== '—' ? String(org.org_name).trim() : '';
       pendingDeleteOrgId = orgId;
+      deleteLocked = !!fromDeleted;
       deleteHasName = !!name;
       deleteExpected = name || 'DELETE';
-      document.getElementById('del-org-name').textContent = name || 'this organization';
+      var soft = document.querySelector('input[name="del-mode"][value="soft"]');
+      if (soft) soft.checked = true;                                   // the safe option is always the starting point
       document.getElementById('del-confirm-label').textContent = name ? 'Type the organization name to confirm' : 'No name is on record. Type DELETE to confirm';
       var input = document.getElementById('del-confirm-input');
       input.placeholder = name ? 'Organization name' : 'DELETE';
       input.value = '';
-      document.getElementById('del-confirm-error').textContent = '';
+      syncDeleteMode();
       document.getElementById('btn-confirm-delete').disabled = true;
       document.getElementById('delete-org-modal').classList.add('open');
       setTimeout(function () { input.focus(); }, 0);
@@ -965,6 +1086,7 @@
     function closeDeleteModal() {
       document.getElementById('delete-org-modal').classList.remove('open');
       pendingDeleteOrgId = null;
+      deleteLocked = false;
     }
 
     async function confirmDelete() {
@@ -980,26 +1102,35 @@
       var btn = document.getElementById('btn-confirm-delete');
       if (btn.getAttribute('data-busy') === '1') return;
       var orgId = pendingDeleteOrgId;
-      btn.setAttribute('data-busy', '1'); btn.disabled = true; btn.textContent = 'Deleting...';
+      var mode = deleteModeNow();
+      btn.setAttribute('data-busy', '1'); btn.disabled = true; btn.textContent = mode === 'hard' ? 'Deleting...' : 'Moving...';
       try {
         var dRes = await fetch(API_BASE + '/gen-dashboard/organizations/' + encodeURIComponent(orgId), {
           method: 'DELETE',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ changed_by: changedBy })
+          body: JSON.stringify({ changed_by: changedBy, mode: mode })
         });
         var dData = await dRes.json();
         if (dData.success) {
           allOrgs = allOrgs.filter(function(o){ return o.org_id !== orgId; });
+          deletedOrgs = deletedOrgs.filter(function(o){ return o.org_id !== orgId; });
           closeDeleteModal();
+          updateStats(allOrgs);
           applyFilters();
-          showToast('Organization deleted', 'success');
+          renderDeleted();
+          if (mode === 'soft') {
+            loadDeleted();                      // it now shows under the Deleted tab, with who and when
+            showToast('Organization soft deleted. You can restore it from the Deleted tab.', 'success');
+          } else {
+            showToast('Organization permanently deleted', 'success');
+          }
         } else {
           errEl.textContent = dData.detail || dData.message || 'Delete failed.';
         }
       } catch(err) {
         errEl.textContent = 'Network error. Try again.';
       } finally {
-        btn.removeAttribute('data-busy'); btn.textContent = 'Delete';
+        btn.removeAttribute('data-busy'); btn.textContent = deleteBtnLabel();
         btn.disabled = !sameText(document.getElementById('del-confirm-input').value, deleteExpected);
       }
     }
@@ -1111,6 +1242,7 @@
       }
       renderTable(filteredOrgs);
       updateExpiryHint();
+      renderDeleted();
     }
 
     function populateStateFilter() {
@@ -1135,6 +1267,73 @@
       document.getElementById('district-filter').value = '';
       populateDistrictFilter(state);
       applyFilters();
+    }
+
+    /* ── Deleted tab ── */
+    function switchTab(which) {
+      var deleted = which === 'deleted';
+      document.getElementById('pane-active').style.display = deleted ? 'none' : '';
+      document.getElementById('pane-deleted').style.display = deleted ? '' : 'none';
+      [['tab-active', !deleted], ['tab-deleted', deleted]].forEach(function (t) {
+        var b = document.getElementById(t[0]);
+        b.classList.toggle('active', t[1]);
+        b.setAttribute('aria-selected', t[1] ? 'true' : 'false');
+        b.tabIndex = t[1] ? 0 : -1;
+      });
+    }
+
+    function money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+
+    function renderDeleted() {
+      if (!deletedLoaded) return;
+      var tbody = document.getElementById('deleted-tbody');
+      var n = deletedOrgs.length;
+      document.getElementById('tab-deleted-n').textContent = n;
+      var search = document.getElementById('search-input').value.toLowerCase();
+      var rows = deletedOrgs.filter(function (r) {
+        return !search || [r.org_name, r.email, r.mobile, r.state, r.district, r.pincode, r.org_address].some(function (v) { return String(v || '').toLowerCase().includes(search); });
+      });
+      document.getElementById('deleted-count').textContent = rows.length + ' org' + (rows.length !== 1 ? 's' : '');
+      if (!rows.length) {
+        tbody.innerHTML = n
+          ? emptyState('No deleted organizations match', 'Try a different search.', 'building')
+          : emptyState('Nothing deleted', 'Organizations you soft delete show up here, and can be restored.', 'building');
+        return;
+      }
+      tbody.innerHTML = rows.map(function (r) {
+        var id = esc(r.org_id);
+        var where = [r.state, r.pincode].filter(function (v) { return v && v !== '—'; }).map(esc).join(' · ');
+        var planEnd = r.plan_end && r.plan_end !== '—' ? '<span class="contact-phone nowrap">until ' + esc(r.plan_end) + '</span>' : '';
+        var paid = r.payments ? '<span class="nowrap-money">' + esc(money(r.total_paid)) + '</span><span class="contact-phone">' + esc(r.payments) + ' payment' + (r.payments !== 1 ? 's' : '') + '</span>' : '<span class="muted">—</span>';
+        var restoreBtn = '<button type="button" class="act-btn restore" title="Restore" aria-label="Restore organization" onclick="restoreOrg(event,\'' + id + '\')">' + ico('restore') + '<span class="act-label">Restore</span></button>';
+        var hardBtn = '<button type="button" class="act-btn del" title="Delete permanently" aria-label="Delete organization permanently" onclick="deleteOrg(event,\'' + id + '\',true)">' + ico('trash') + '<span class="act-label">Delete</span></button>';
+        return '<tr>'
+          + '<td data-label="" class="c-main"><div class="org-name-cell">'
+          +   '<div class="org-avatar">' + esc(initials(r.org_name)) + '</div>'
+          +   '<div style="min-width:0;"><div class="org-name-text trunc" title="' + esc(r.org_name) + '">' + esc(r.org_name) + '</div>'
+          +   '<div class="org-id-text trunc" title="' + esc(r.org_address) + '">' + (r.joined && r.joined !== '—' ? 'Joined ' + esc(r.joined) : esc(String(r.org_id).substring(0, 8)) + '…') + (r.gst_number ? ' · GST ' + esc(r.gst_number) : '') + '</div></div>'
+          + '</div></td>'
+          + '<td data-label="Contact"><div class="contact-cell"><span class="contact-email trunc" title="' + esc(r.email) + '">' + esc(r.email) + '</span><span class="contact-phone">' + esc(r.mobile) + '</span></div></td>'
+          + '<td data-label="Location"><div class="contact-cell"><span class="loc-main trunc" title="' + esc(r.district) + '">' + (esc(r.district) || '—') + '</span>' + (where ? '<span class="contact-phone trunc">' + where + '</span>' : '') + '</div></td>'
+          + '<td data-label="Plan"><div class="contact-cell">' + (r.plan_name ? '<span class="badge">' + esc(r.plan_name) + '</span>' : '<span class="muted">—</span>') + planEnd + '</div></td>'
+          + '<td data-label="Staff" class="num td-primary">' + esc(r.staff_count) + '</td>'
+          + '<td data-label="Paid" class="num"><div class="contact-cell">' + paid + '</div></td>'
+          + '<td data-label="Deleted"><div class="contact-cell"><span class="nowrap">' + esc(r.deleted_at) + '</span><span class="contact-phone trunc" title="by ' + esc(r.deleted_by) + '">by ' + esc(r.deleted_by) + '</span></div></td>'
+          + '<td data-label="" class="num c-actions"><div class="actions-cell">' + restoreBtn + hardBtn + '</div></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    async function loadDeleted() {
+      try {
+        var res = await fetch(API_BASE + '/gen-dashboard/organizations/deleted', { cache: 'no-store' });
+        if (!res.ok) throw new Error('status ' + res.status);
+        deletedOrgs = await res.json();
+        deletedLoaded = true;
+        renderDeleted();
+      } catch (e) {
+        document.getElementById('deleted-tbody').innerHTML = emptyState('Couldn’t load deleted organizations', 'Check your connection and press Refresh.', 'alert', true);
+      }
     }
 
     function updateStats(orgs) {
@@ -1169,6 +1368,7 @@
         populateStateFilter();
         populateDistrictFilter('');
         applyFilters();
+        loadDeleted();
       } catch(e) {
         tbody.innerHTML = emptyState('Couldn’t reach the server', 'Check your connection and try again.', 'alert', true);
       } finally {

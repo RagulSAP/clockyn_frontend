@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-29",
+  "generated": "2026-12-30",
   "count": 39,
   "categories": [
     "Getting started",
@@ -773,7 +773,7 @@
           "id": "how-do-i-message-a-company-s-admin"
         }
       ],
-      "words": 1047,
+      "words": 1103,
       "order": 8
     },
     {
@@ -1211,7 +1211,7 @@
     {
       "id": "organization-actions",
       "title": "Register, deactivate, activate and delete organizations",
-      "summary": "How to register a company on its owner's behalf and how to deactivate, reactivate or delete a company from the Organizations page, including what each action really does.",
+      "summary": "How to register a company on its owner's behalf and how to deactivate, reactivate, soft delete, restore or hard delete a company from the Organizations page, including what each action really does.",
       "category": "Operations",
       "audience": "operator",
       "tags": [
@@ -1220,6 +1220,10 @@
         "deactivate",
         "activate",
         "delete organization",
+        "soft delete",
+        "hard delete",
+        "restore",
+        "deleted tab",
         "switch off company",
         "reactivate",
         "edit company",
@@ -1229,7 +1233,7 @@
         "remove company"
       ],
       "page": "organizations.html",
-      "updated": "2026-11-15",
+      "updated": "2026-12-30",
       "related": [
         "organizations",
         "account-deletion-requests",
@@ -1252,6 +1256,11 @@
           "level": 2,
           "text": "Delete a company",
           "id": "delete-a-company"
+        },
+        {
+          "level": 2,
+          "text": "Deleted tab: see and restore soft-deleted companies",
+          "id": "deleted-tab-see-and-restore-soft-deleted-companies"
         },
         {
           "level": 2,
@@ -1285,6 +1294,11 @@
         },
         {
           "level": 3,
+          "text": "What is the difference between Deactivate and Soft delete?",
+          "id": "what-is-the-difference-between-deactivate-and-soft-delete"
+        },
+        {
+          "level": 3,
           "text": "Why can I not edit a company's name or address?",
           "id": "why-can-i-not-edit-a-company-s-name-or-address"
         },
@@ -1294,7 +1308,7 @@
           "id": "a-customer-cannot-register-in-the-app-what-can-i-do"
         }
       ],
-      "words": 762,
+      "words": 1127,
       "order": 13
     },
     {

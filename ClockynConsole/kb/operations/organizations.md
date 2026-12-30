@@ -62,7 +62,7 @@ Who can do this: any operator. Click the **Chat** icon in the row's **Actions** 
 
 ## Register, deactivate, activate or delete a company
 
-Every row has buttons to switch a company off or on and to delete it, and the page can register a new company for a customer. These actions, with their warnings, are explained in [Register, deactivate, activate and delete organizations](kb:organization-actions).
+Every row has buttons to switch a company off or on and to delete it (a reversible soft delete or a permanent hard delete), and the page can register a new company for a customer. Soft-deleted companies leave this list and appear in the **Deleted** tab above the table, where you can see their details and restore them. These actions, with their warnings, are explained in [Register, deactivate, activate and delete organizations](kb:organization-actions).
 
 ## Export
 
@@ -71,7 +71,8 @@ Use the export button above the table for Excel or PDF. The file contains the ro
 ## What can go wrong
 
 - **"Couldn't load organizations":** the backend answered with an error or could not be reached. Press Try again; see [Troubleshooting](kb:troubleshooting).
-- **A deleted company is still listed:** only companies deleted by older versions of the console, which switched them off instead of erasing them. See [Register, deactivate, activate and delete organizations](kb:organization-actions).
+- **A deleted company is still listed:** only companies "deleted" by older versions of the console, which switched them off instead of erasing them; they show as inactive. See [Register, deactivate, activate and delete organizations](kb:organization-actions).
+- **A company I deleted is missing:** a soft-deleted company is in the **Deleted** tab, not in this list.
 
 ## Common questions
 
