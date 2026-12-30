@@ -1,23 +1,15 @@
-Implement Meta identity capture so our server-side Conversions API milestone events can send successfully. Current state: milestone table and meta_event_log exist; events fail with 'no_meta_identity' because the server has no advertising ID / device info, and app_data.extinfo is 16 empty strings. Automatic SDK events already reach Meta; custom events must go server-side from milestones (CompleteRegistration, CompanyActivated at 3 staff, FirstPunchIn, plus StaffAdded/StartTrial/Purchase if tracked).
+Audit this codebase for iOS support and fix the Meta/Facebook SDK iOS 14.5+ warning. Context: our Meta Events Manager shows 'Update your apps to the latest Facebook SDK in order to deliver ads to people using iOS 14.5 or later devices' for the Clockyn app. Android is live and working; we now want iOS ready for Meta app promotion ads.
 
-APP SIDE (detect the actual stack first — React Native/Expo/Capacitor/web — and use the correct libraries):
-1. Capture on app start and after login:
-   - Advertising ID: GAID on Android; IDFA on iOS only after App Tracking Transparency consent. Respect opt-outs: if the user declines tracking or limits ad tracking, send advertiser_tracking_enabled = 0 and no IDFA.
-   - Platform ('a2' Android / 'i2' iOS marker), app package name/bundle ID, app short version, app long version, OS version, device model, locale, timezone abbreviation, carrier (if available), screen width/height/density, CPU cores, total storage, free storage, device timezone offset.
-2. Send this identity payload to the server: on login, on company creation, and whenever it changes (app update, OS update, tracking consent change). Use an authenticated endpoint; never block user flows if this call fails — retry silently on next app start.
-3. Do not collect or send names, emails or phone numbers for this purpose.
+Step 1 — Audit, report before changing:
+1. Detect the stack (React Native/Expo/Capacitor/native/web) and whether a real iOS project exists in this repo (ios/ folder, Podfile, Xcode project, bundle ID). If there is no iOS app in this codebase, say so clearly and stop — do not create a fake one.
+2. Report: current Facebook SDK version used on iOS (Podfile.lock / package.json), whether App Tracking Transparency (ATT) is implemented, Info.plist NSUserTrackingUsageDescription presence, bundle ID, minimum iOS deployment target, and how the Meta App ID/Client Token are configured for iOS.
+3. Check whether our Meta identity capture (advertising ID + extinfo device data sent to server for Conversions API milestone events) works on iOS, respecting ATT consent.
 
-SERVER SIDE:
-4. Create/extend storage for device identity: table `meta_device_identity` (id, user_id, org_id nullable, platform, madid, extinfo_json, advertiser_tracking_enabled, application_tracking_enabled, app_version, os_version, device_model, locale, timezone, created_at, updated_at). Upsert per user+device; keep the latest identity per user/company for milestone sending.
-5. Milestone sending: build the Conversions API payload using stored identity —
-   - app_data.extinfo populated with real values in Meta's documented order, no all-empty arrays
-   - user_data.madid when available and permitted; external_id hashed as today
-   - advertiser_tracking_enabled / application_tracking_enabled from stored consent, not hardcoded
-   - event_id = milestone-based unique ID, action_source 'app', test_event_code from env when set
-6. If identity is missing at milestone time, set meta_event_log status to 'pending_identity' (not failed, no attempt consumed). When identity is stored/updated, automatically attempt sending for that company/user's pending_identity rows.
-7. Store Meta's full response (message, error_user_msg, error_subcode, fbtrace_id, events_received) in meta_event_log. Success = HTTP 200 and events_received >= 1.
-8. Retry failed sends with backoff, respecting unique event_id deduplication. Sending must never break milestone/user flows.
+Step 2 — Implement fixes (only if iOS project exists):
+4. Update the Facebook SDK to the latest stable version compatible with our stack (react-native-fbsdk-next / FBSDKCoreKit pods as applicable), run pod install, and resolve any breaking changes. This must clear the iOS 14.5+ Events Manager warning.
+5. Implement ATT correctly: request tracking authorisation at an appropriate moment (not on first cold launch before value is shown, unless already designed), include a clear NSUserTrackingUsageDescription, set advertiser_tracking_enabled based on the user's choice, and never send IDFA when denied. SKAdNetwork/Aggregated Events requirements: ensure the app is configured per Meta's current iOS 14.5+ guidance.
+6. Verify iOS event flow: automatic SDK events (ActivateApp) fire; identity capture sends platform 'i2', bundle ID, versions, device model, locale, timezone and IDFA (only with consent) to our server meta_device_identity storage; milestone events remain server-side and unchanged.
+7. Privacy: flag App Store privacy label / privacy manifest (PrivacyInfo.xcprivacy) updates needed for Facebook SDK and advertising ID usage; update repo docs where present.
+8. Build verification: tell me the exact commands to build/run on a simulator or device and how to verify in Meta Events Manager > Test events from an iOS device. If you cannot build here (no macOS/Xcode), say so and give me the checklist instead of claiming success.
 
-VERIFY AND REPORT:
-9. End-to-end test instructions for me: install internal build, login, create company, add 3 staff, punch in, with META_TEST_EVENT_CODE set; expected meta_event_log rows (status sent, HTTP 200) and events visible in Meta Events Manager > Test events, then Overview > Custom events after removing the test code.
-10. Report what changed (app files, server files, migrations, new endpoint), privacy/Data Safety/App Privacy updates needed for advertising ID collection, and anything you need from me. Never print secret values or advertising IDs in logs/reports. Do not deploy or publish without my confirmation.
+Report: audit findings, SDK version before/after, files changed, ATT behaviour, what I must do in App Store Connect / Meta app settings (bundle ID check), and remaining risks. Never print secret values. Do not publish, submit, or release anything without my confirmation.
