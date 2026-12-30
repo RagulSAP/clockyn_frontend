@@ -94,7 +94,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(metaAdsConfigured
       ? {
           privacyManifests: {
+            // Apple ITMS-91064: NSPrivacyTracking MUST be true whenever any NSPrivacyTrackingDomains entry
+            // exists. We do track (Meta SDK + ATT), so it is true. The Facebook SDK manifests declare
+            // ep1.facebook.com; it is repeated here so this app-level manifest agrees with them.
             NSPrivacyTracking: true,
+            NSPrivacyTrackingDomains: ['ep1.facebook.com'],
             NSPrivacyCollectedDataTypes: [
               {
                 NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeDeviceID',
