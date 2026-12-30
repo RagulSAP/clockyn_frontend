@@ -71,7 +71,7 @@ Use the export button above the table for Excel or PDF. The file contains the ro
 ## What can go wrong
 
 - **"Couldn't load organizations":** the backend answered with an error or could not be reached. Press Try again; see [Troubleshooting](kb:troubleshooting).
-- **A deleted company is still listed:** expected; see [Register, deactivate, activate and delete organizations](kb:organization-actions).
+- **A deleted company is still listed:** only companies deleted by older versions of the console, which switched them off instead of erasing them. See [Register, deactivate, activate and delete organizations](kb:organization-actions).
 
 ## Common questions
 

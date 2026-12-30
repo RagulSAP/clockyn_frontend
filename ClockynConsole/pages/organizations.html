@@ -81,6 +81,7 @@
     .modal-lead { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
     .modal-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--danger-soft); color: var(--danger); margin-bottom: 14px; }
     .modal-icon .ico { width: 20px; height: 20px; }
+    .confirm-name { overflow-wrap: anywhere; }
     .otp-row { display: flex; gap: 8px; }
     .otp-row input { flex: 1; min-width: 0; }
     .otp-row .btn { flex-shrink: 0; }
@@ -426,26 +427,44 @@
     </div>
   </div>
 
-  <!-- Delete OTP Modal -->
-  <div class="modal-overlay" id="delete-otp-modal">
-    <div class="modal-box modal-sm">
+  <!-- Delete modal: the operator types the organization's name -->
+  <div class="modal-overlay" id="delete-org-modal">
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-org-title">
       <div class="modal-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
       <div class="modal-header">
-        <h2>Confirm delete</h2>
+        <h2 id="delete-org-title">Delete organization</h2>
         <button type="button" class="modal-close" onclick="closeDeleteModal()" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <p class="modal-lead">An OTP has been sent to your registered email address. Enter it below to confirm deletion. This cannot be undone.</p>
+      <p class="modal-lead">This permanently deletes <strong class="confirm-name" id="del-org-name">this organization</strong> and all its data: its staff, attendance, payroll and requests. Everyone in it is signed out and cannot sign in again. This cannot be undone. To only stop access for now, use Deactivate instead.</p>
       <div class="form-group" style="margin-top:16px;">
-        <label for="del-otp-input">Enter OTP</label>
-        <input type="text" id="del-otp-input" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')" />
+        <label for="del-confirm-input" id="del-confirm-label">Type the organization name to confirm</label>
+        <input type="text" id="del-confirm-input" placeholder="Organization name" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="syncDeleteConfirm()" onkeydown="if (event.key === 'Enter') confirmDelete()" />
       </div>
-      <div class="field-error" id="del-otp-error"></div>
+      <div class="field-error" id="del-confirm-error"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
-        <button type="button" class="btn btn-danger" id="btn-confirm-delete" onclick="confirmDelete()">Delete</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete" onclick="confirmDelete()" disabled>Delete</button>
       </div>
     </div>
   </div>
+
+  <!-- Activate / deactivate confirmation (replaces the browser's confirm and alert boxes) -->
+  <div class="modal-overlay" id="status-modal">
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="status-title">
+      <div class="modal-header">
+        <h2 id="status-title">Deactivate organization</h2>
+        <button type="button" class="modal-close" onclick="closeStatusModal()" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <p class="modal-lead" id="status-lead"></p>
+      <div class="field-error" id="status-error"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeStatusModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-status" onclick="confirmStatus()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="org-toast" role="status" aria-live="polite"></div>
 
   <script src="../js/config.js"></script>
   <script src="../js/operator-session.js"></script>
@@ -834,102 +853,162 @@
       finally { btn.disabled = false; btn.textContent = 'Save Changes'; }
     }
 
-    async function toggleOrgStatus(e, orgId, activate) {
+    function showToast(msg, kind) {
+      var t = document.getElementById('org-toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + (kind === 'success' ? 'success' : 'error');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { t.className = 'toast'; }, 3500);
+    }
+
+    function sessionOver() {
+      showToast('Your session has expired. Please sign in again.', 'error');
+      setTimeout(function () { window.location.href = 'login.html'; }, 1200);
+    }
+
+    function orgById(id) { return allOrgs.find(function (o) { return o.org_id === id; }) || null; }
+    function sameText(a, b) { return String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' '); }
+
+    /* ── Activate / deactivate: a confirmation dialog, not the browser's confirm() ── */
+    var pendingStatus = null;
+
+    function toggleOrgStatus(e, orgId, activate) {
       e.stopPropagation();
-      var action = activate ? 'activate' : 'deactivate';
-      if (!confirm('Are you sure you want to ' + action + ' this organization?')) return;
+      if (!localStorage.getItem('admin_email')) { sessionOver(); return; }
+      var org = orgById(orgId);
+      var name = org && org.org_name ? org.org_name : 'this organization';
+      pendingStatus = { orgId: orgId, activate: activate };
+      document.getElementById('status-title').textContent = activate ? 'Activate organization' : 'Deactivate organization';
+      var lead = document.getElementById('status-lead');
+      lead.textContent = '';
+      var strong = document.createElement('strong'); strong.textContent = name;
+      lead.appendChild(strong);
+      lead.appendChild(document.createTextNode(activate
+        ? ' and its staff will be able to sign in and use Clockyn again.'
+        : ' and all its staff will be signed out and cannot use Clockyn until you activate it again. Nothing is deleted.'));
+      document.getElementById('status-error').textContent = '';
+      var btn = document.getElementById('btn-confirm-status');
+      btn.disabled = false;
+      btn.textContent = activate ? 'Activate' : 'Deactivate';
+      btn.className = 'btn ' + (activate ? 'btn-primary' : 'btn-danger');
+      document.getElementById('status-modal').classList.add('open');
+      setTimeout(function () { btn.focus(); }, 0);
+    }
+
+    function closeStatusModal() {
+      document.getElementById('status-modal').classList.remove('open');
+      pendingStatus = null;
+    }
+
+    async function confirmStatus() {
+      if (!pendingStatus) return;
       var changedBy = localStorage.getItem('admin_email');
-      if (!changedBy) { alert('Session expired. Please login again.'); window.location.href = 'login.html'; return; }
-      var btn = e.currentTarget || e.target.closest('button'); // the click may land on the icon inside the button
-      btn.disabled = true;
+      if (!changedBy) { closeStatusModal(); sessionOver(); return; }
+      var errEl = document.getElementById('status-error');
+      errEl.textContent = '';
+      var btn = document.getElementById('btn-confirm-status');
+      var orgId = pendingStatus.orgId, activate = pendingStatus.activate;
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = activate ? 'Activating...' : 'Deactivating...';
       try {
-        var res = await fetch(API_BASE + '/gen-dashboard/organizations/' + orgId + '/' + action, {
+        var res = await fetch(API_BASE + '/gen-dashboard/organizations/' + encodeURIComponent(orgId) + '/' + (activate ? 'activate' : 'deactivate'), {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ changed_by: changedBy })
         });
         var data = await res.json();
         if (data.success) {
-          var org = allOrgs.find(function(o){ return o.org_id === orgId; });
+          var org = orgById(orgId);
           if (org) org.org_status = activate ? 1 : 0;
+          closeStatusModal();
           applyFilters();
+          showToast(activate ? 'Organization activated' : 'Organization deactivated', 'success');
         } else {
-          alert(data.message || 'Action failed');
-          btn.disabled = false;
+          errEl.textContent = data.message || data.detail || 'Action failed.';
+          btn.disabled = false; btn.textContent = label;
         }
-      } catch(err) { alert('Network error. Try again.'); btn.disabled = false; }
+      } catch(err) {
+        errEl.textContent = 'Network error. Try again.';
+        btn.disabled = false; btn.textContent = label;
+      }
     }
 
+    /* ── Delete: type the organization's name (no OTP). The backend now removes the organization completely. ── */
     var pendingDeleteOrgId = null;
+    var deleteExpected = '';
+    var deleteHasName = false;
 
-    async function deleteOrg(e, orgId) {
+    function deleteOrg(e, orgId) {
       e.stopPropagation();
-      var changedBy = localStorage.getItem('admin_email');
-      if (!changedBy) { alert('Session expired. Please login again.'); window.location.href = 'login.html'; return; }
-
-      // Step 1: send OTP to admin email via same login endpoint
-      try {
-        var res = await fetch(API_BASE + '/auth/admin-login', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ email: changedBy })
-        });
-        var data = await res.json();
-        if (!data.success) { alert(data.detail || 'Failed to send OTP'); return; }
-      } catch(err) { alert('Network error. Try again.'); return; }
-
-      // Step 2: show OTP modal
+      if (!localStorage.getItem('admin_email')) { sessionOver(); return; }
+      var org = orgById(orgId);
+      var name = org && org.org_name && org.org_name !== '—' ? String(org.org_name).trim() : '';
       pendingDeleteOrgId = orgId;
-      document.getElementById('del-otp-input').value = '';
-      document.getElementById('del-otp-error').textContent = '';
-      document.getElementById('delete-otp-modal').classList.add('open');
+      deleteHasName = !!name;
+      deleteExpected = name || 'DELETE';
+      document.getElementById('del-org-name').textContent = name || 'this organization';
+      document.getElementById('del-confirm-label').textContent = name ? 'Type the organization name to confirm' : 'No name is on record. Type DELETE to confirm';
+      var input = document.getElementById('del-confirm-input');
+      input.placeholder = name ? 'Organization name' : 'DELETE';
+      input.value = '';
+      document.getElementById('del-confirm-error').textContent = '';
+      document.getElementById('btn-confirm-delete').disabled = true;
+      document.getElementById('delete-org-modal').classList.add('open');
+      setTimeout(function () { input.focus(); }, 0);
+    }
+
+    function syncDeleteConfirm() {
+      document.getElementById('btn-confirm-delete').disabled = !sameText(document.getElementById('del-confirm-input').value, deleteExpected);
+      document.getElementById('del-confirm-error').textContent = '';
     }
 
     function closeDeleteModal() {
-      document.getElementById('delete-otp-modal').classList.remove('open');
+      document.getElementById('delete-org-modal').classList.remove('open');
       pendingDeleteOrgId = null;
     }
 
     async function confirmDelete() {
-      var otp = document.getElementById('del-otp-input').value.trim();
-      var errEl = document.getElementById('del-otp-error');
+      if (!pendingDeleteOrgId) return;
+      var errEl = document.getElementById('del-confirm-error');
       errEl.textContent = '';
-      if (otp.length !== 6) { errEl.textContent = 'Enter the 6-digit OTP.'; return; }
-
+      if (!sameText(document.getElementById('del-confirm-input').value, deleteExpected)) {
+        errEl.textContent = deleteHasName ? 'The name does not match. Type it exactly as shown above.' : 'Type DELETE to confirm.';
+        return;
+      }
       var changedBy = localStorage.getItem('admin_email');
+      if (!changedBy) { closeDeleteModal(); sessionOver(); return; }
       var btn = document.getElementById('btn-confirm-delete');
-      btn.disabled = true; btn.textContent = 'Verifying...';
-
+      if (btn.getAttribute('data-busy') === '1') return;
+      var orgId = pendingDeleteOrgId;
+      btn.setAttribute('data-busy', '1'); btn.disabled = true; btn.textContent = 'Deleting...';
       try {
-        // Verify OTP
-        var vRes = await fetch(API_BASE + '/auth/admin-login/verify-otp', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ email: changedBy, otp: otp })
-        });
-        var vData = await vRes.json();
-        if (!vData.success) { errEl.textContent = vData.detail || 'Invalid or expired OTP.'; return; }
-
-        // OTP valid — proceed with delete
-        var dRes = await fetch(API_BASE + '/gen-dashboard/organizations/' + pendingDeleteOrgId, {
+        var dRes = await fetch(API_BASE + '/gen-dashboard/organizations/' + encodeURIComponent(orgId), {
           method: 'DELETE',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ changed_by: changedBy })
         });
         var dData = await dRes.json();
         if (dData.success) {
-          allOrgs = allOrgs.filter(function(o){ return o.org_id !== pendingDeleteOrgId; });
+          allOrgs = allOrgs.filter(function(o){ return o.org_id !== orgId; });
           closeDeleteModal();
           applyFilters();
+          showToast('Organization deleted', 'success');
         } else {
-          errEl.textContent = dData.detail || 'Delete failed.';
+          errEl.textContent = dData.detail || dData.message || 'Delete failed.';
         }
       } catch(err) {
         errEl.textContent = 'Network error. Try again.';
       } finally {
-        btn.disabled = false; btn.textContent = 'Delete';
+        btn.removeAttribute('data-busy'); btn.textContent = 'Delete';
+        btn.disabled = !sameText(document.getElementById('del-confirm-input').value, deleteExpected);
       }
     }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('delete-org-modal').classList.contains('open')) closeDeleteModal();
+      if (document.getElementById('status-modal').classList.contains('open')) closeStatusModal();
+    });
 
     /* Orange "Plan Expires" date: today in India through the next 30 days (today included), the same window as the
        "Expiring in 30 days" filter, so a plan ending today is highlighted and the highlight never depends on the browser's time zone. */

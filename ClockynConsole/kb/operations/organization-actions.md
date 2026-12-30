@@ -3,7 +3,7 @@ title: Register, deactivate, activate and delete organizations
 summary: How to register a company on its owner's behalf and how to deactivate, reactivate or delete a company from the Organizations page, including what each action really does.
 category: Operations
 audience: operator
-tags: register company, add organization, deactivate, activate, delete organization, switch off company, reactivate, edit company, otp, soft delete, remove company
+tags: register company, add organization, deactivate, activate, delete organization, switch off company, reactivate, edit company, otp, delete permanently, type the organization name, remove company
 page: organizations.html
 updated: 2026-11-15
 related: organizations, account-deletion-requests, roles-and-permissions, users
@@ -26,10 +26,10 @@ The company name is also used as the owner's name on the new account.
 
 ## Deactivate or activate a company
 
-Who can do this: any operator. You are asked to confirm, and the button uses your signed-in email as the "changed by" name.
+Who can do this: any operator. You are asked to confirm in a dialog, and the button uses your signed-in email as the "changed by" name.
 
 1. Find the row and click **Deactivate** (or **Activate**).
-2. Confirm in the browser prompt.
+2. Read the dialog and click **Deactivate** (or **Activate**) to confirm. Errors show in the dialog, and a green message confirms the change.
 
 Deactivate marks the company and all of its users inactive. Managers and employees who are signed in are signed out. Each change is recorded with the operator's email.
 
@@ -37,12 +37,13 @@ Deactivate marks the company and all of its users inactive. Managers and employe
 
 ## Delete a company
 
-Who can do this: any operator. Deleting needs a one-time code sent to your own login email.
+Who can do this: any operator. Deleting asks you to type the company's name.
 
-1. Click **Delete** on the row. An OTP is sent to your email.
-2. Enter the 6-digit code in "Confirm delete" and click **Delete**.
+1. Click **Delete** on the row.
+2. In the "Delete organization" dialog, type the organization name exactly as shown. The **Delete** button stays off until it matches. If a company has no name on record, you type DELETE instead.
+3. Click **Delete** (or press Enter). The company disappears from the list.
 
-> **Warning** The confirmation says it cannot be undone. In practice the console marks the company inactive and every user of it as deleted (status 2); it does not erase rows. After you refresh, the company can reappear in the list as inactive. Permanent removal of an owner's data is done through [account deletion requests](kb:account-deletion-requests).
+> **Warning** Delete is permanent and removes the company completely: its staff and managers, attendance, payroll, requests, leads, shifts and the company record itself. Everyone in it is signed out and cannot sign in again. If the owner has no other company, the owner's own login is deleted as well. If the owner has several companies, only this one is deleted and the owner and the others stay. Billing records (orders, payments, invoices) are kept. To only stop access for now, use **Deactivate**.
 
 ## Edit company details
 
@@ -50,8 +51,9 @@ The backend can update a company's name, address, GST, state, district, pincode 
 
 ## What can go wrong
 
-- **Get OTP says failed:** the mobile must be 10 digits and the email must contain "@"; otherwise the backend message is shown.
-- **Deleted company still listed:** expected, see the Delete warning above.
+- **Get OTP says failed:** the mobile must be 10 digits and the email must contain "@"; otherwise the backend message is shown. This is for registering a company, not for deleting.
+- **"The name does not match":** type the organization name exactly as it appears in the dialog.
+- **A company deleted before 2026-12-29 is still listed as deleted:** older versions only switched the company off. It has no buttons. Ask a maintainer to remove it for good.
 - **A reactivated company has staff back that you removed:** Activate switches on every user; see the Activate warning above.
 
 ## Common questions
@@ -63,7 +65,7 @@ No. It only changes user and company status. The subscription is untouched.
 Each change is stored with the operator's email (first 20 characters). It is not shown in the console.
 
 ### Can I undo a delete?
-Not from the console. The company and its users are marked inactive or deleted, but no rows are erased, so ask a developer if a company was deleted by mistake.
+No. Delete erases the company's rows. Only a database backup can bring it back, and that needs a maintainer. Deactivate is the reversible choice.
 
 ### Why can I not edit a company's name or address?
 The Edit dialog exists but no button opens it yet. Ask a maintainer to make the correction.

@@ -35,7 +35,7 @@ Use this map to find which backend code and tables a console page depends on. Ro
 | --- | --- | --- | --- |
 | Dashboard | `GET /gen-dashboard/stats`, `recent-orgs`, `plan-breakdown`, `monthly-revenue`, `active-orgs` | op | `get_super_admin_stats`, `get_recent_orgs`, `get_plan_breakdown`, `get_monthly_revenue`, `get_active_orgs_today`: `org_info`, `users`, `subscription`, `gen_payments`, `gen_plans`, `attendance` |
 | Organizations | `GET /gen-dashboard/organizations` | op | `get_all_organizations`: `org_info`, `users`, `subscription`, `free_trial`, `gen_plans` |
-| Organizations | `PUT /gen-dashboard/organizations/{id}`, `POST .../activate`, `POST .../deactivate`, `DELETE .../{id}` | op | `update_org_details`, `update_org_status`: `org_info`, `users` |
+| Organizations | `PUT /gen-dashboard/organizations/{id}`, `POST .../activate`, `POST .../deactivate`, `DELETE .../{id}` | op | `update_org_details`, `update_org_status`; DELETE = `delete_organization` (complete removal): `org_info`, `users` |
 | Organizations (add) | `POST /auth/generate-otp`, `validate-otp`, `register-company`, `upload-org-logo/{id}` | public, public, public, app (admin role) | registration functions in `auth_function.py` |
 | Org analytics | `GET /gen-dashboard/org-analytics/{id}`, `org/{id}/info`, `org/{id}/employees`, `org/{id}/attendance/{date}` | op | `get_org_analytics`, `get_org_info`, `get_org_employees`, `get_org_attendance_by_date`: `users`, `attendance`, `org_info`, `subscription` |
 | Users | `GET /gen-dashboard/users`, `users/{id}/attendance-range` | op | `get_all_users`, `get_user_attendance_range`: `users`, `org_info`, `attendance` |

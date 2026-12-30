@@ -773,7 +773,7 @@
           "id": "how-do-i-message-a-company-s-admin"
         }
       ],
-      "words": 1031,
+      "words": 1047,
       "order": 8
     },
     {
@@ -1224,7 +1224,8 @@
         "reactivate",
         "edit company",
         "otp",
-        "soft delete",
+        "delete permanently",
+        "type the organization name",
         "remove company"
       ],
       "page": "organizations.html",
@@ -1293,7 +1294,7 @@
           "id": "a-customer-cannot-register-in-the-app-what-can-i-do"
         }
       ],
-      "words": 653,
+      "words": 762,
       "order": 13
     },
     {
@@ -3969,7 +3970,7 @@
           "id": "where-is-the-operator-guard-decided"
         }
       ],
-      "words": 1193,
+      "words": 1199,
       "order": 38
     },
     {
