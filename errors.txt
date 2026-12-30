@@ -1,1 +1,9 @@
-HTTP 400 code 100 subcode 2804043: Invalid parameter
+Our meta_event_log shows all 3 test events failed: HTTP 400, code 100, subcode 2804043 (Invalid parameter). Payloads had app_data.extinfo as 16 empty strings, advertiser_tracking_enabled 0, and user_data with only a hashed external_id (no madid).
+
+Fix the Meta Conversions API app-event payload:
+1. Populate app_data.extinfo properly per Meta's app events spec: index 0 = 'a2' (Android) or 'i2' (iOS), then app package name, short version, long version, OS version, device model, locale, timezone abbreviation, carrier, screen width/height/density, CPU cores, storage, free space, device timezone — using real values passed from the mobile app with each milestone-triggering API call. Where a value is genuinely unavailable, follow Meta's documented placeholder rules instead of empty strings everywhere.
+2. Capture the device advertising ID (madid) in the app and send it in user_data when available and permitted; keep external_id hashed.
+3. Set advertiser_tracking_enabled / application_tracking_enabled based on actual user consent/ATT status, not hardcoded 0.
+4. Store Meta's full error response (message, error_user_msg, error_subcode, fbtrace_id) in meta_event_log — currently only a summary is saved, which hides which parameter Meta rejected.
+5. After fixing, retry the 3 failed rows using the retry path (same event_ids) with META_TEST_EVENT_CODE set, and report the new http_status/meta_response for each. Success = HTTP 200 with events_received >= 1, visible in Events Manager > Test events.
+6. Never print secret values. Do not deploy without my confirmation.
