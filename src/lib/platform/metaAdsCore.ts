@@ -1,11 +1,13 @@
 /**
  * What the app tells Meta, and what it tells our server about Meta. Pure, so it is tested without the native SDK.
  *
- * From the phone these go to Meta, each only after the server confirmed it: the registration (what an app-promotion campaign
- * optimises on first), the free trial that starts with it, every staff addition (with the staff count), and the two once-per-company
- * milestones (activation, first punch-in). The paid-plan Purchase is sent by OUR SERVER once the payment is verified (Conversions
- * API), so it is never double counted and never lost to a killed app. `LoginSuccess`, `AttendanceMarked` and `Subscribe` stay in
- * the Clickstream page: they say nothing about whether an ad worked.
+ * From the phone these go to Meta, each only after the server confirmed it: the free trial that starts with registration and every
+ * staff addition (with the staff count). The registration (CompleteRegistration), the two once-per-company milestones (CompanyActivated,
+ * FirstPunchIn) and the paid-plan Purchase are sent by OUR SERVER (Conversions API, services/meta_capi.py) and NOT from the phone:
+ * react-native-fbsdk-next has no event_id / de-duplication parameter (checked in v13.4.3: no such name anywhere in its source), so an
+ * SDK copy could not be matched to the server copy and Meta would count each milestone twice. The server path is also not lost to a
+ * killed app or a declined tracking prompt. `LoginSuccess`, `AttendanceMarked` and `Subscribe` stay in the Clickstream page: they
+ * say nothing about whether an ad worked.
  *
  * Event parameters are numbers only (`staff_count`): never a name, email, phone number or company name.
  */
@@ -15,13 +17,10 @@ export type MetaCall = { kind: 'event'; name: string; params?: MetaParams };
 
 type EventParams = Record<string, string | number | boolean> | undefined;
 
-/** Meta's own standard event names where one exists (`fb_mobile_complete_registration`, `StartTrial`), our own names otherwise. */
+/** Only events the server does NOT send to Meta. CompleteRegistration / CompanyActivated / FirstPunchIn / Purchase are server-side only. */
 const FORWARDED: Record<string, string> = {
-  CompleteRegistration: 'fb_mobile_complete_registration',
   StartTrial: 'StartTrial',
   StaffAdded: 'StaffAdded',
-  CompanyActivated: 'CompanyActivated',
-  FirstPunchIn: 'FirstPunchIn',
 };
 
 export function toMetaCalls(name: string, params?: EventParams): MetaCall[] {
@@ -45,8 +44,10 @@ export interface MetaIdentity {
   locale: string;
   timezone: string;
   timezoneAbbr?: string;     // extinfo[7]: "IST", "GMT+5:30"
-  /** iPhone: always false (no tracking prompt). Android: the advertising id is in use. */
+  /** iPhone: the App Tracking Transparency answer. Android: true only when an advertising id could be read (ad personalisation allowed). */
   trackingEnabled: boolean;
+  /** Android advertising id / iOS IDFA. Only set when tracking is allowed; never stored on the phone, never logged. */
+  madid?: string;
   screenWidth?: string;      // extinfo[9]: screen pixels
   screenHeight?: string;     // extinfo[10]: screen pixels
   screenDensity?: string;    // extinfo[11]: logical density (PixelRatio)
@@ -55,6 +56,12 @@ export interface MetaIdentity {
 }
 
 const cap = (v: string, max: number): string => v.trim().slice(0, max);
+
+/** An advertising id as the OS returns it, or undefined when absent or all zeros (what a user who opted out gets). */
+export function cleanAdvertisingId(raw: string | null | undefined): string | undefined {
+  const id = (raw ?? '').trim();
+  return id && id.replace(/[-0]/g, '') ? id : undefined;
+}
 
 /** The `POST /attribution/meta-identity` body. Null when there is no usable anonymous id. */
 export function toMetaIdentityBody(i: MetaIdentity): Record<string, string | boolean> | null {
@@ -76,5 +83,8 @@ export function toMetaIdentityBody(i: MetaIdentity): Record<string, string | boo
   if (i.screenDensity) body.screen_density = cap(i.screenDensity, 10);
   if (i.storageTotalGb) body.storage_total = cap(i.storageTotalGb, 10);
   if (i.storageFreeGb)  body.storage_free  = cap(i.storageFreeGb, 10);
+  // The advertising id leaves the phone only with the user's permission.
+  const madid = i.trackingEnabled ? cleanAdvertisingId(i.madid) : undefined;
+  if (madid) body.madid = cap(madid, 64);
   return body;
 }

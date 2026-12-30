@@ -1,11 +1,11 @@
-import { toMetaCalls, toMetaIdentityBody } from '../metaAdsCore';
+import { cleanAdvertisingId, toMetaCalls, toMetaIdentityBody } from '../metaAdsCore';
 
 describe('toMetaCalls', () => {
-  it('sends registration as the Meta standard event', () => {
-    expect(toMetaCalls('CompleteRegistration')).toEqual([{ kind: 'event', name: 'fb_mobile_complete_registration' }]);
+  it('leaves registration to the server (an SDK copy could not be de-duplicated, so Meta would count it twice)', () => {
+    expect(toMetaCalls('CompleteRegistration')).toEqual([]);
   });
 
-  it('sends the free trial that starts with registration as the Meta standard event', () => {
+  it('sends the free trial that starts with registration', () => {
     expect(toMetaCalls('StartTrial')).toEqual([{ kind: 'event', name: 'StartTrial' }]);
   });
 
@@ -18,10 +18,10 @@ describe('toMetaCalls', () => {
     expect(toMetaCalls('StaffAdded', { staff_count: 2, name: 'Asha Verma', phone: '9876543210' })).toEqual([{ kind: 'event', name: 'StaffAdded', params: { staff_count: 2 } }]);
   });
 
-  it('sends the two once-per-company milestones with no parameters', () => {
-    expect(toMetaCalls('CompanyActivated')).toEqual([{ kind: 'event', name: 'CompanyActivated' }]);
-    expect(toMetaCalls('FirstPunchIn')).toEqual([{ kind: 'event', name: 'FirstPunchIn' }]);
-    expect(toMetaCalls('FirstPunchIn', { company: 'Acme Traders' })).toEqual([{ kind: 'event', name: 'FirstPunchIn' }]);
+  it('leaves the two once-per-company milestones to the server', () => {
+    expect(toMetaCalls('CompanyActivated')).toEqual([]);
+    expect(toMetaCalls('FirstPunchIn')).toEqual([]);
+    expect(toMetaCalls('FirstPunchIn', { company: 'Acme Traders' })).toEqual([]);
   });
 
   it('leaves the paid-plan purchase to the server', () => {
@@ -48,5 +48,23 @@ describe('toMetaIdentityBody', () => {
   it('sends nothing without an anonymous id, and caps long values', () => {
     expect(toMetaIdentityBody({ ...base, anonId: '  ' })).toBeNull();
     expect(toMetaIdentityBody({ ...base, anonId: 'x'.repeat(100) })?.anon_id).toHaveLength(64);
+  });
+});
+
+describe('advertising id', () => {
+  const base = { anonId: 'abc-123', platform: 'ios' as const, appVersion: '1.2.3', osVersion: '17.2', locale: 'en-IN', timezone: 'Asia/Kolkata' };
+  const id = 'E9228286-4C4E-4789-9D95-15827DCB291B';
+
+  it('drops absent and all-zero ids', () => {
+    expect(cleanAdvertisingId(null)).toBeUndefined();
+    expect(cleanAdvertisingId('')).toBeUndefined();
+    expect(cleanAdvertisingId('00000000-0000-0000-0000-000000000000')).toBeUndefined();
+    expect(cleanAdvertisingId(id)).toBe(id);
+  });
+
+  it('sends madid only when tracking is allowed', () => {
+    expect(toMetaIdentityBody({ ...base, trackingEnabled: true, madid: id })?.madid).toBe(id);
+    expect(toMetaIdentityBody({ ...base, trackingEnabled: false, madid: id })).not.toHaveProperty('madid');
+    expect(toMetaIdentityBody({ ...base, trackingEnabled: true, madid: '00000000-0000-0000-0000-000000000000' })).not.toHaveProperty('madid');
   });
 });

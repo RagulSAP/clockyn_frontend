@@ -22,6 +22,22 @@ const META_APP_ID = process.env.META_APP_ID?.trim() ?? '';
 const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN?.trim() ?? '';
 const metaAdsConfigured = Boolean(META_APP_ID && META_CLIENT_TOKEN);
 
+// A build without the Meta values ships WITHOUT the Meta SDK: no installs or app events reach Meta, and nothing in the app says so.
+// So on EAS Build: a half-set pair always fails; a missing pair fails the `production` profile and warns loudly on the others.
+// Intentional escape hatch for a production build that must not have the SDK: set ALLOW_BUILD_WITHOUT_META=1 for that build.
+// Names only are printed here, never the values. Required EAS env vars: see META_ADS_SETUP.md, section 4.
+if (process.env.EAS_BUILD === 'true') {
+  const profile = process.env.EAS_BUILD_PROFILE ?? 'unknown';
+  const missing = [!META_APP_ID && 'META_APP_ID', !META_CLIENT_TOKEN && 'META_CLIENT_TOKEN'].filter(Boolean) as string[];
+  const half = missing.length === 1;
+  const blocked = process.env.ALLOW_BUILD_WITHOUT_META !== '1' && (half || (missing.length === 2 && profile === 'production'));
+  const message = `EAS build profile "${profile}" has no ${missing.join(' and ')}. The app would ship WITHOUT the Meta SDK (no install or app-event tracking for Meta ads). ` +
+    'Add the variable(s) to this profile\'s EAS environment (`eas env:create --name META_APP_ID --environment ' + (profile === 'unknown' ? 'production' : profile) + ' --visibility plaintext`; ' +
+    'META_CLIENT_TOKEN the same way), or set ALLOW_BUILD_WITHOUT_META=1 if this build must not include the SDK.';
+  if (missing.length && blocked) throw new Error(message);
+  if (missing.length && missing.length === 2) console.warn(`[meta] WARNING: ${message}`);
+}
+
 // The app has no default backend address (src/config/env.ts). On EAS build servers (EAS_BUILD=true) a build without one would ship an app that
 // cannot reach any backend, so stop it here with a clear message. Create the variable for the profile's environment:
 //   eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://your-backend-address --environment preview --visibility plaintext
@@ -72,6 +88,28 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: APP_ID,
     ...(APPLE_TEAM_ID ? { appleTeamId: APPLE_TEAM_ID } : {}),
     ...(hasIosFirebase ? { googleServicesFile: GOOGLE_SERVICE_INFO_PLIST } : {}),
+    // Apple privacy manifest (PrivacyInfo.xcprivacy): the Facebook SDK pod ships its own; this adds what the APP itself does with the
+    // advertising id (read after ATT consent, sent to Meta and to our server). Only when the build has Meta. The tracking domains are
+    // declared by the Facebook SDK's own manifest.
+    ...(metaAdsConfigured
+      ? {
+          privacyManifests: {
+            NSPrivacyTracking: true,
+            NSPrivacyCollectedDataTypes: [
+              {
+                NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeDeviceID',
+                NSPrivacyCollectedDataTypeLinked: true,
+                NSPrivacyCollectedDataTypeTracking: true,
+                NSPrivacyCollectedDataTypePurposes: [
+                  'NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising',
+                  'NSPrivacyCollectedDataTypePurposeDeveloperAdvertising',
+                  'NSPrivacyCollectedDataTypePurposeAnalytics',
+                ],
+              },
+            ],
+          },
+        }
+      : {}),
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       // No `location` (background tracking is Android-only) and no `fetch` (no background-fetch task is used).

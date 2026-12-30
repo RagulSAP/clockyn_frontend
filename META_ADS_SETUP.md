@@ -1,198 +1,158 @@
 # Clockyn: Meta Ads and Tracking Setup
 
-Last updated: 2026-12-30. Built from the two repos (`clockyn_frontend`, `clockyn_backend`) and our work in this session.
-Rules for this file: no secret values, no real users' advertising IDs. Anything that lives outside the code is marked **TO CONFIRM** with what to check.
+Last updated: 2026-12-30 (after the "fix all open issues" pass). Built from the two repos (`clockyn_frontend`, `clockyn_backend`).
+No secret values and no real advertising IDs in this file.
 
-Status legend: **DONE** = in code (not necessarily deployed), **DEPLOYED?** = I cannot see your environments, **TO CONFIRM** = check outside the code.
+Status words: **DONE (in code)** = implemented and tested in the repo but **not deployed or built yet** (nothing has been deployed or published without your confirmation). **TO CONFIRM** = lives outside the code; see the short list in section 11.
+
+Related files: `META_E2E_VERIFICATION.md` (repeatable test), `PRIVACY_DECLARATIONS.md` (privacy answers), `clockyn_backend/scripts/meta_verify.py` (checks the log).
 
 ---
 
 ## 1. App stack
 
-| Item | Value | Source |
-|---|---|---|
-| Framework | React Native 0.88.2 on Expo SDK 58 (`expo ^58.1.5`), expo-router, managed workflow (no `ios/` or `android/` folder in the repo; EAS Build generates them) | `package.json`, `app.config.ts` |
-| Backend | FastAPI + psycopg2 + httpx, PostgreSQL | `clockyn_backend` |
-| App version | 1.0.7 | `app.config.ts` |
-| Android package | `com.clockyn.app` (default; overridable with env `APP_ID`) | `app.config.ts` |
-| iOS bundle ID | `com.clockyn.app` (same `APP_ID`) | `app.config.ts` |
-| Android store status | Live on Google Play per owner. **TO CONFIRM:** live version number and rollout % in Play Console. | |
-| iOS store status | Not live. A build was being prepared on 2026-12-30. **TO CONFIRM:** App Store Connect build/review state. | |
-
----
+| Item | Value |
+|---|---|
+| Framework | React Native 0.88.2 on Expo SDK 58 (`expo ^58.1.5`), expo-router, managed workflow (no `ios/` or `android/` folder; EAS Build generates them) |
+| Backend | FastAPI + psycopg2 + httpx, PostgreSQL |
+| App version | 1.0.7 (`app.config.ts`) |
+| Android package / iOS bundle ID | `com.clockyn.app` (default; env `APP_ID` overrides) |
+| Android store | Live on Google Play per owner (rollout details: TO CONFIRM) |
+| iOS store | Not live; first build with the Meta changes not yet made (review state: TO CONFIRM) |
 
 ## 2. Meta app
 
 | Item | Value |
 |---|---|
-| Meta app name | **TO CONFIRM** (developers.facebook.com > My Apps) |
-| Meta App ID | **TO CONFIRM** (Settings > Basic). It is the value of `META_APP_ID`; not stored in the repo. |
-| Business portfolio | ID `1200817579087501` (seen in Meta's own assistant message on 2026-12-30). **TO CONFIRM:** the portfolio name (Business Settings > Business info). |
-| Where the app reads the values | `app.config.ts` reads env `META_APP_ID` and `META_CLIENT_TOKEN` at **build time** and passes them to the `react-native-fbsdk-next` config plugin. Names are listed in `.env.example`. |
-| Where they are set for builds | EAS environment variables per build profile (`eas.json` has none inline). **TO CONFIRM:** both exist for the `production` profile (and any profile you test with). |
-| Behaviour if missing | `metaAdsConfigured` is false and the Meta SDK is **not built into the app at all**. A build made before the variables existed has no SDK. |
-| Client token | A semi-public app identifier, still kept out of git (env only). **Never** put `META_ACCESS_TOKEN` (the server token) in the app or in git. |
+| App name / App ID | TO CONFIRM (App ID is the build variable `META_APP_ID`, not stored in the repo) |
+| Business portfolio | ID `1200817579087501` (from Meta's message); name TO CONFIRM |
+| Where the app reads Meta values | `app.config.ts` reads env `META_APP_ID` and `META_CLIENT_TOKEN` at **build time** (EAS environment variables) and hands them to the `react-native-fbsdk-next` plugin. Listed in `.env.example`. |
+| Missing values | **DONE (in code):** an EAS build now fails loudly instead of silently shipping without the SDK (see 2.1). |
 
----
+### 2.1 Build-time guard (`app.config.ts`) and EAS variables per profile
+
+On EAS Build (`EAS_BUILD=true`):
+- `production` profile with **neither** Meta variable: **build fails** with a message naming the missing variables (names only, never values).
+- Any profile with **only one** of the two: **build fails**.
+- `development`, `development-simulator`, `preview` with neither: a loud `[meta] WARNING` in the build log, build continues (no SDK).
+- Escape hatch for a build that must not contain the SDK: set `ALLOW_BUILD_WITHOUT_META=1` for that build.
+
+Variables each profile needs (set with `eas env:create --name <NAME> --environment <profile-environment> --visibility plaintext|secret`; values are not recorded here):
+
+| Variable | development / development-simulator | preview | production |
+|---|---|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | required (existing check) | required | required |
+| `META_APP_ID` | optional (warn) | recommended (warn) | **required (fails)** |
+| `META_CLIENT_TOKEN` | optional (warn) | recommended (warn) | **required (fails)** |
+| `APP_ID` | optional (defaults to `com.clockyn.app`) | same | same |
+| `EXPO_PUBLIC_PRIVACY_POLICY_URL` | optional | optional | **set it** (the privacy link) |
+| `APPLE_TEAM_ID` | optional (the build log warns when it is missing for the iOS extension) | same | recommended for iOS |
+
+The profile's `environment` in `eas.json` decides which EAS environment's variables are used (`development`, `preview`, `production`). **TO CONFIRM:** all of the above exist in each environment you build from. `META_ACCESS_TOKEN` is **never** an app or EAS variable: it lives on the backend only.
 
 ## 3. Dataset / Events Manager
 
 | Item | Value |
 |---|---|
-| Dataset name | "Clockyn" (as named in Meta's message on 2026-12-30) |
-| Dataset (pixel) ID | `1255378567163160`. This is the `META_PIXEL_ID` the server posts to (`/{version}/{dataset_id}/events`). It is **not** the Meta App ID. |
-| Status reported by Meta | 2026-12-30: "pixel inactive, never received any events". Expected, because no server event had been accepted by then (see section 7). |
-| Is the Meta app linked to the dataset? | **TO CONFIRM:** Events Manager > the dataset > Data sources > Apps: the Clockyn app is listed, with Android and iOS platforms registered. |
-| Access token env var | `META_ACCESS_TOKEN` (backend). System-user token with access to the dataset. Never printed or logged: `meta_capi.py` scrubs it from errors. |
-| Where it is stored | **TO CONFIRM:** ECS Secrets Manager / SSM secret (recommended) vs plain ECS env var. |
-| Meta's "Enable CAPIG" suggestion | Ignore. That is the hosted web gateway; this is an app campaign sending server events directly. |
-
----
+| Dataset name / ID | "Clockyn" / `1255378567163160` (the backend `META_PIXEL_ID`; not the Meta App ID) |
+| Reported by Meta on 2026-12-30 | "pixel inactive, never received any events": consistent with section 7 (no event had been accepted yet) |
+| App linked to the dataset | TO CONFIRM (Events Manager > dataset > Data sources > Apps; Android and iOS platforms registered) |
+| Access token | env var `META_ACCESS_TOKEN` on the backend; storage location (ECS Secrets Manager vs plain env) TO CONFIRM |
+| Meta's "Enable CAPIG" prompt | Ignore (web gateway; we send app events from the server) |
 
 ## 4. SDK integration
 
-| Item | Value |
+| Item | Status |
 |---|---|
-| Package | `react-native-fbsdk-next` `^13.4.3` (installed 13.4.3, the latest on npm on 2026-12-30). Same package for Android and iOS. |
-| iOS native SDK | FBSDKCoreKit `~> 18.0`, pinned in the package's podspec |
-| Android native SDK | Resolved by Gradle at build time. **TO CONFIRM** from the EAS Android build log. |
-| iOS deployment target | Set by Expo SDK 58 / EAS (not pinned in the repo). **TO CONFIRM** in the iOS build log. |
-| iOS 14.5+ warning ("update to latest Facebook SDK") | SDK was already current. The cause found was the missing ATT setup (Info.plist key absent and tracking hard-coded off). Fix is in code (below) but **not yet built or shipped**. **TO CONFIRM:** the warning clears in Events Manager after the iOS build is installed and opened. |
-| ATT package | `expo-tracking-transparency ~58.1.0` |
-| ATT behaviour | `initMetaAds()` reads the stored ATT status (no hard-coded false). After login, `getDeviceIdentity()` shows the iOS prompt once if undetermined, then calls `Settings.setAdvertiserTrackingEnabled(<answer>)`. The answer is sent to the server as `tracking_enabled` (becomes `advertiser_tracking_enabled`). Android always true. |
-| `NSUserTrackingUsageDescription` | "Allow Clockyn to use your advertising identifier to show you relevant ads on Facebook and Instagram." (`iosUserTrackingPermission` in `app.config.ts`) |
-| SKAdNetwork | The plugin injects 2 Meta IDs (`v9wttpbfk9.skadnetwork`, `n38lu8286q.skadnetwork`). Meta publishes a longer list. **TO CONFIRM:** whether to add the full list from Meta's SKAdNetwork page. |
-| Android permission | `com.google.android.gms.permission.AD_ID` is added only when the build has Meta configured. |
-| SDK init | `isAutoInitEnabled: false`; `initMetaAds()` (called from `useMetaAds` in `Bootstrap.tsx`) starts it. `autoLogAppEventsEnabled: true` reports install/app-open. |
-| Android key hashes | Guidance is in `clockyn_run_commands.html` (EAS key, plus the Google Play App Signing key once live). **TO CONFIRM:** which hashes are added in the Meta app's Android settings. Values are not recorded here. |
-
----
+| Package | `react-native-fbsdk-next` 13.4.3 (latest on npm), Android and iOS. iOS native SDK FBSDKCoreKit `~> 18.0`. Android native SDK version: TO CONFIRM from the build log. |
+| ATT | **DONE (in code)**, `expo-tracking-transparency ~58.1.0`: `initMetaAds()` sets `Settings.setAdvertiserTrackingEnabled` from the stored answer; after login `getDeviceIdentity()` shows the prompt only if still undetermined (the OS shows it once), then re-applies the answer to the SDK. The answer goes to the server as `tracking_enabled` and becomes `advertiser_tracking_enabled`. The IDFA is read only after "granted". |
+| `NSUserTrackingUsageDescription` | **DONE (in code)**: "Allow Clockyn to use your advertising identifier to show you relevant ads on Facebook and Instagram." (`iosUserTrackingPermission`) |
+| iOS 14.5 warning cause | SDK was current; the cause was the missing ATT setup and tracking hard-coded off. Fixed in code; whether the warning clears: TO CONFIRM after the iOS build is installed. |
+| SKAdNetwork | The plugin injects `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork`. Meta's official page (developers.facebook.com/docs/SKAdNetwork, read 2026-12-30) lists exactly these two and is written for Audience Network publishers; it publishes no longer list and says nothing about advertiser apps. **Nothing to add.** My earlier remark that Meta needs "~50+ IDs" had no source and was wrong. |
+| Privacy manifest | **DONE (in code):** the Facebook SDK pod ships its own `PrivacyInfo.xcprivacy`; `app.config.ts` adds `NSPrivacyTracking = true` and a Device ID entry via `ios.privacyManifests` (builds with Meta only). Expo modules ship their own. Required-reason APIs: the app does not read iOS disk space for Meta (no allowed Apple reason covers sending it to an ad network), so no extra declaration is needed. Verify with Xcode's privacy report on the first iOS build: TO CONFIRM. |
+| Android | `com.google.android.gms.permission.AD_ID` is declared when the build has Meta (needed to read the GAID on Android 13+). Key hashes: guidance in `clockyn_run_commands.html`; which are added: TO CONFIRM. |
+| SDK init | `isAutoInitEnabled: false`; `initMetaAds()` (from `useMetaAds` in `Bootstrap.tsx`) starts it; `autoLogAppEventsEnabled: true` reports install and app open. |
 
 ## 5. Events
 
-Two senders exist today. After our last change was **reverted by the owner on 2026-12-30**, the app SDK still forwards the three milestone events.
+**Single source rule: Meta counts each milestone once.** **DONE (in code).** Route taken: **server only for the three milestones**. Why: `react-native-fbsdk-next` 13.4.3 has **no `event_id` / de-duplication parameter** (the name does not appear anywhere in its source, Android, iOS or typings; `logEvent` takes only a value and free-form parameters), so an SDK copy could not be matched to the server copy, and the SDK registration name (`fb_mobile_complete_registration`) differs from the server's (`CompleteRegistration`). The SDK copies were removed in `metaAdsCore.ts`; the app still calls `logEvent` for them; `toMetaCalls` just returns nothing for them, so they are not forwarded to Meta (the Clickstream feature uses its own module, `src/lib/analytics/clickstream.ts`, and is not touched).
 
-| Event | App SDK (`metaAdsCore.ts`) | Server Conversions API | Trigger | Once-only guard | Parameters |
-|---|---|---|---|---|---|
-| CompleteRegistration | Yes, as `fb_mobile_complete_registration`, after registration succeeds | Yes, `CompleteRegistration`, milestone `company_created` | Company registered | Server: `company_milestone` PK `(org_id, milestone)` + `meta_event_log.event_key` unique. SDK: none | Server: none. SDK: none |
-| StartTrial | Yes | No | Registration (the server starts the trial in the same call) | None (fires with registration) | None |
-| StaffAdded | Yes | No | Each staff add confirmed by the server | None (fires on every add by design) | `staff_count` (integer only) |
-| CompanyActivated | Yes, only when the server answers `company_activated: true` | Yes, milestone `company_activated` | Active staff count reaches 3 (`ACTIVATION_STAFF_THRESHOLD`, env-overridable, default 3) | Server: `INSERT ... ON CONFLICT DO NOTHING` in `company_milestone`; only the inserting call gets True | None |
-| FirstPunchIn | Yes, only when the server answers `first_punch_in: true` | Yes, milestone `first_punch_in` | The company's first face punch-in | Same `claim` guard | None |
-| Purchase | No | Yes, after a paid order is activated (client verify call or Razorpay webhook) | Paid plan activation | `event_key = purchase:<gen_orders.id>`, unique | `value` (amount without GST, rupees), `currency` INR, `plan`, `purchase_mode`, `order_id` (Razorpay order id) |
-| Subscribe, LoginSuccess, AttendanceMarked | No (Clickstream page only) | No | | | |
+| Event | Sent by | Trigger | Once-only guard | Parameters |
+|---|---|---|---|---|
+| CompleteRegistration | **Server** (Conversions API) | Company registered (`company_created`) | `company_milestone` PK `(org_id, milestone)` + unique `meta_event_log.event_key`; Meta `event_id` = `company_created:<org_id>` | none |
+| StartTrial | App SDK only | Registration (trial starts in the same call) | none needed (once per registration) | none |
+| StaffAdded | App SDK only | Each staff add the server confirmed | by design every add | `staff_count` (integer only) |
+| CompanyActivated | **Server** | Active staff count reaches 3 (`ACTIVATION_STAFF_THRESHOLD`, default 3) | same guard; `event_id` `company_activated:<org_id>` | none |
+| FirstPunchIn | **Server** | Company's first face punch-in | same guard; `event_id` `first_punch_in:<org_id>` | none |
+| Purchase | **Server** | Paid plan activated (verify call or Razorpay webhook) | `event_id` `purchase:<gen_orders.id>`, unique | `value` (rupees, without GST), `currency` INR, `plan`, `purchase_mode`, `order_id` |
+| Subscribe, LoginSuccess, AttendanceMarked | neither (Clickstream only) | | | |
 
-**Server event IDs:** `company_created:<org_id>`, `company_activated:<org_id>`, `first_punch_in:<org_id>`, `purchase:<order id>`. Used as Meta `event_id`.
-
-**Duplicate counting risk (open):** the SDK copy of CompleteRegistration / CompanyActivated / FirstPunchIn carries no `event_id`, and the SDK name for registration differs (`fb_mobile_complete_registration` vs `CompleteRegistration`). Meta cannot de-duplicate them, so expect two of each once both paths work. **TO CONFIRM:** whether you want to keep both (decision on 2026-12-30: reverted, i.e. keep).
-
-**Not implemented server-side:** StaffAdded and StartTrial are SDK only.
-
-**Personal data:** none in event parameters or `custom_data` (counts, plan, rupee value, order id only). `user_data` carries a SHA-256 hash of the company/user id as `external_id`, plus `anon_id` (install id) on Purchase. Names, emails, phone numbers and company names are never sent. Hashed email/phone are sent **only** if `META_CAPI_SEND_PII=1` (default off, leave unset).
-
----
+**Personal data:** none in parameters. `user_data` has a SHA-256 hash of the company/user id (`external_id`), the install id (`anon_id`, Purchase) and, **only with the user's permission**, the advertising id (`madid`). Names, emails, phone numbers and company names are never sent. Hashed email/phone only if `META_CAPI_SEND_PII=1` (off; keep it off).
 
 ## 6. Milestone and identity system
 
-Tables (schema in `clockyn_ddl_latest.sql` / `clockyn_ddl_fresh.sql`; migrations in `clockyn_backend/migrations/`):
+Tables (`clockyn_ddl_latest.sql` / `clockyn_ddl_fresh.sql`; migrations 046 to 052; the task called the identity table `meta_device_identity`, **the real name is `meta_identity`**):
+- `company_milestone` (048-050): `org_id`, `milestone`, `reached_at`; PK `(org_id, milestone)`; no foreign key.
+- `meta_identity` (046, 051): one row per **user** (`user_id`): `anon_id`, `platform`, `app_version`, `os_version`, `device_model`, `locale`, `timezone`, `tracking_enabled`, `timezone_abbr`, `carrier`, `screen_*`, `cpu_cores`, `storage_total`, `storage_free`, `madid`.
+- `meta_event_log` (046, 050, 052): `event_key` (unique, = `event_id`), `event_name`, ids, `value`, `currency`, `status` (`pending` | `sent` | `failed` | `skipped` | `pending_identity`), `attempts`, `next_attempt_at`, `last_error`, `fbtrace_id`, `payload_json`, `http_status`, `meta_response_json` (full scrubbed Meta response), `test_event`, timestamps.
 
-- **`company_milestone`** (migration 048-050): `org_id`, `milestone` (`company_created` | `company_activated` | `first_punch_in`), `reached_at`; PK `(org_id, milestone)`. No foreign key (`org_id` is the company id; migration 049 dropped a wrong FK).
-- **`meta_identity`** (migrations 046, 051). The task called it `meta_device_identity`; **the real table name is `meta_identity`**. One row per **user** (PK `user_id`, upsert): `anon_id`, `platform` (ios/android), `app_version`, `os_version`, `device_model`, `locale`, `timezone`, `tracking_enabled`, plus 051: `timezone_abbr`, `carrier`, `screen_width`, `screen_height`, `screen_density`, `cpu_cores`, `storage_total`, `storage_free`, `madid`.
-- **`meta_event_log`** (migrations 046, 050, 052): `event_key` (unique, = Meta `event_id`), `event_name`, `org_id`/`user_id`/`order_id`, `value`, `currency`, `status` (`pending` | `sent` | `failed` | `skipped` | `pending_identity`), `attempts`, `next_attempt_at`, `last_error`, `fbtrace_id`, `payload_json`, `http_status`, `meta_response_json` (full scrubbed response body), `test_event`, `created_at`, `updated_at`, `sent_at`.
+Migrations 050, 051, 052: **DONE, idempotent** (`ADD COLUMN IF NOT EXISTS`; the two widened CHECK constraints are inside guarded `DO $$ ... IF NOT EXISTS ... $$` blocks, as the repo's rule requires; no schema name, so they run on any schema; 052 previously hard-coded `clockyn_dev.` and was fixed). `scripts/check_schema_consistency.py` now understands a CHECK that a later migration re-defines (it flagged 050/052 before); it reports 0 findings and `tests/test_schema_consistency.py` passes (41). The SQL to confirm they are applied in production is in `META_E2E_VERIFICATION.md` section 0. The same ALTERs are at the end of `clockyn_ddl_latest.sql`.
 
-Flow:
+**Owner lookup: DONE (in code, tested, not deployed).** `org_id` (company) and the owner's `user_id` are different UUIDs, so company events use the owner's row through `org_info.parent_id`: `SELECT mi.* FROM meta_identity mi JOIN org_info o ON o.parent_id = mi.user_id WHERE o.org_id = <company>` (`services/meta_capi.py`). The identity-save trigger maps the saving user to the companies they own the same way (`trigger_pending_identity_for_user`). Tests: owner identity found and used; missing identity -> `pending_identity` with 0 attempts and no retry timer; identity saved later -> row released and really sent (HTTP 200, same `event_id`); another owner's rows untouched.
 
-1. Milestone happens (registration, 3rd staff, first punch) → `company_milestone` insert → `schedule_milestone` starts a daemon thread (never blocks or fails the user flow) → row written to `meta_event_log` → send.
-2. **Identity capture (app):** on login (`useMetaAds`, when `userId` is set) `getDeviceIdentity()` collects platform, app/OS version, locale, timezone + abbreviation, screen size/density, storage, Android device model, the ATT answer, and an install id (the FBSDK anonymous id, falling back to a UUID in SecureStore). It posts to `POST /attribution/meta-identity`. Failures are silent; it retries on the next login.
-3. **Not collected yet:** `madid` (GAID / IDFA) is **not sent by the app on either platform** (needs an advertising-id package; the column and server support exist). iOS device model is empty (needs `expo-device`). Carrier and CPU cores are not sent.
-4. **Payload:** `action_source: app`, `event_time` (unix seconds), `event_id`, `user_data.external_id` (hashed company id), `user_data.madid` only if present, `app_data.extinfo` (16 positions: `a2`/`i2`, package, versions, OS, model, locale, tz abbr, carrier, screen w/h/density, CPU, storage total/free, tz name), `advertiser_tracking_enabled` from the stored ATT/consent answer, `application_tracking_enabled: 1`.
-5. **Which identity a company event uses:** the company **owner's** row. `org_id` and the owner's `user_id` are different UUIDs (`org_info.parent_id` is the owner). A bug in my earlier code looked the identity up as `user_id = org_id`, which never matches. **Fixed 2026-12-30** (lookup joins `org_info`); **not yet deployed**.
-6. **`pending_identity`:** if no owner identity exists at send time, the row is set to `pending_identity` without consuming an attempt and is not picked up by the timer. When the owner's identity is saved, the router releases that owner's `pending_identity` rows to `pending` and sends them in a background thread.
-7. **Retry:** the scheduler tick (every `META_CAPI_RETRY_INTERVAL`, default 60 s; `META_CAPI_SCHEDULER=0` turns it off per instance) re-sends due rows. Backoff 60 s doubling, capped at 6 h; max 10 attempts; non-retryable errors (e.g. invalid parameter) stop immediately; events older than 6.5 days are not sent (Meta limit is 7). Rows are claimed with a lease and `FOR UPDATE SKIP LOCKED`; the unique `event_key` prevents duplicate sends. Manual: `python -c "from services.meta_capi import tick; print(tick())"`.
-8. **Test events:** env `META_CAPI_TEST_EVENT_CODE`, when set, adds `test_event_code` to every request and sets `meta_event_log.test_event = true`. Never hard-coded. Test-code events are still real events, so remove it for production.
+**Identity capture (app, on each login via `useMetaAds`) - DONE (in code):** install id (SDK anonymous id, else a UUID in SecureStore), platform, app version, OS version (`expo-device`), **device model (`expo-device`, now on iOS too)**, locale, timezone + abbreviation, screen width/height/density, storage total/free (**Android only**), the tracking answer and the **advertising id** (`expo-tracking-transparency` `getAdvertisingIdAsync`): Android GAID (null when ad personalisation is off; then tracking counts as not allowed); iOS IDFA **only after ATT "granted"**, never when denied. The id is not stored on the phone and is sent only when allowed. Posted to `POST /attribution/meta-identity`; failures are silent and retried on the next login.
 
-Backend env vars (ECS): `META_PIXEL_ID`, `META_ACCESS_TOKEN` (required); `META_CAPI_TEST_EVENT_CODE` (testing only); `APP_ID` (must match the store ID); optional `META_GRAPH_VERSION` (default v27.0), `META_CAPI_SEND_PII` (leave unset), `META_CAPI_SCHEDULER`, `META_CAPI_RETRY_INTERVAL`, `ACTIVATION_STAFF_THRESHOLD`. Missing token or ID: rows logged `skipped / meta_not_configured`.
+**Not collected, with reasons:** carrier (`expo-cellular` is deprecated on iOS 16+ and unreliable) and CPU cores (no core-count API in Hermes / managed Expo); both stay empty in `extinfo` (Meta accepts empty positions). iOS storage is not sent (Apple "required reason" disk-space API has no allowed reason for ad networks).
 
----
+**Server payload - DONE:** `user_data.madid` is included only when `tracking_enabled` is true and the id is not all zeros (`usable_madid`), for milestone events and Purchase. `advertiser_tracking_enabled` comes from the stored answer. `app_data.extinfo` has all 16 positions in Meta's order, `a2`/`i2` first.
 
-## 7. Verification status (as of 2026-12-30)
+**`pending_identity` and retry:** no owner identity at send time -> `pending_identity`, no attempt used, ignored by the timer; saving the owner's identity releases and sends it at once. Other failures retry with backoff 60 s doubling to 6 h, max 10 attempts; non-retryable Meta errors stop at once; events older than 6.5 days are dropped; unique `event_key` prevents duplicate sends. Scheduler tick every `META_CAPI_RETRY_INTERVAL` (60 s).
 
-Seen so far:
-- Events Manager showed only automatic SDK events (app activation, installs) and **no custom events** (before the server sending existed).
-- First test (3 events, org `248708b4-...`): all `failed`, HTTP 400, code 100, subcode 2804043 (`extinfo` was 16 empty strings).
-- Second test (org `5fda8ade-...`): `no_meta_identity`, because the app never posted an identity and the identity lookup used the wrong key.
-- Meta's assistant reported the dataset "inactive, never received any events".
+**Test code:** `META_CAPI_TEST_EVENT_CODE` (env) adds `test_event_code` and sets `test_event = true`. Never hard-coded.
 
-**Nothing is verified as received by Meta yet.** No server event has returned HTTP 200 with `events_received >= 1`.
+Backend env (ECS): `META_PIXEL_ID`, `META_ACCESS_TOKEN` (required, token is a secret); `META_CAPI_TEST_EVENT_CODE` (testing only); `APP_ID` (must equal the store id); optional `META_GRAPH_VERSION`, `META_CAPI_SEND_PII` (leave unset), `META_CAPI_SCHEDULER`, `META_CAPI_RETRY_INTERVAL`, `ACTIVATION_STAFF_THRESHOLD`.
 
-Re-verify end to end (needs: migrations 050-052 applied, current backend deployed, new Android/iOS builds):
-1. Set `META_CAPI_TEST_EVENT_CODE` on the backend (from Events Manager > Test events) and redeploy tasks.
-2. Install the new internal build on a real device (the ATT prompt does not appear on a simulator).
-3. Register a test company, log in (and accept the ATT prompt on iOS), add 3 staff, punch in with one.
-4. Run:
-   ```sql
-   SELECT event_key, event_name, status, http_status, test_event, attempts, last_error, sent_at
-   FROM meta_event_log
-   WHERE event_name IN ('CompleteRegistration','CompanyActivated','FirstPunchIn')
-   ORDER BY created_at DESC LIMIT 10;
-   ```
-   Expect `status = sent`, `http_status = 200`, and `meta_response_json` containing `events_received: 1`. `pending_identity` means the owner's identity has not been saved yet.
-5. Events Manager > Test events: the three events appear. Also open the SDK check: Test events > Test app events > pick the device and look for `ActivateApp`.
-6. Remove the test code, repeat once, and check Overview > custom events (can take minutes to hours).
-7. Existing failed rows from the earlier tests can be reset after deploy:
-   ```sql
-   UPDATE meta_event_log SET status='pending_identity', next_attempt_at=NULL, attempts=0
-   WHERE status='failed' AND event_name IN ('CompleteRegistration','CompanyActivated','FirstPunchIn');
-   ```
+## 7. Verification status (2026-12-30)
 
-Still unverified: dataset-to-app link, iOS ATT prompt on a device, iOS warning cleared, Android key hashes, the duplicate-count behaviour of SDK + server events, `madid` matching (not sent yet).
+Seen so far: only automatic SDK events in Events Manager (before server sending existed); first test HTTP 400 subcode 2804043 (empty `extinfo`); second test `no_meta_identity` (identity never saved, and the lookup used the wrong key); Meta reported the dataset inactive.
 
----
+**Nothing is verified as received by Meta yet.** No server event has returned HTTP 200 with `events_received >= 1`. The repeatable procedure, SQL, the reset query for old failed rows and the checker script are in `META_E2E_VERIFICATION.md`. Local checks that pass today: backend Meta suites + schema consistency (all pass; the rest of the backend suite has failures unrelated to this work: 35 errors from the missing `pypdf` module in this environment, and a few branding/CORS/FAQ/referral/marketing-email tests), app 497 of 498 jest tests in the touched areas (the one failure is a timing flake in `EmployeeHomeScreen.test.tsx` that passes alone and does not touch this code).
 
-## 8. Campaign setup (provided by owner; **TO CONFIRM each item in Ads Manager**)
+## 8. Campaign setup (as provided by the owner; all TO CONFIRM in Ads Manager)
 
-| Item | Value given | Status |
-|---|---|---|
-| Campaign name | Clockyn_Hindi_AppInstall_Test_Dec2026 | TO CONFIRM |
-| Objective | App promotion, maximise installs | TO CONFIRM |
-| Ad sets | Raipur_100, Jaipur_100, Indore_100, ₹100/day each | TO CONFIRM |
-| Location | each city + 25 km | TO CONFIRM |
-| Age | 25 to 54 | TO CONFIRM |
-| Creative | Hindi, 45-second video | TO CONFIRM |
-| Page identity | AuroCloud Technologies Page | TO CONFIRM |
-| Platform / store | Google Play only | TO CONFIRM |
-| Prepaid funds | ₹1,000 loaded 30 Dec 2026 | TO CONFIRM |
-| Advantage+ / creative enhancements | Off | TO CONFIRM |
-| App selected in the campaign and linked to the dataset | | TO CONFIRM |
-| Optimisation event (installs now; custom event later) | | TO CONFIRM |
-
----
+Campaign Clockyn_Hindi_AppInstall_Test_Dec2026; App promotion, maximise installs; ad sets Raipur_100, Jaipur_100, Indore_100 at ₹100/day each; each city +25 km; age 25 to 54; Hindi 45 s video; Page identity AuroCloud Technologies; Google Play only; ₹1,000 prepaid funds loaded 30 Dec 2026; creative enhancements off. Also check: the app is selected in the campaign and linked to the dataset; the optimisation event.
 
 ## 9. Privacy and compliance
 
-| Item | Status |
-|---|---|
-| Privacy policy URL | Read from env `EXPO_PUBLIC_PRIVACY_POLICY_URL` (`src/config/env.ts`); the UI hides the link if unset. **TO CONFIRM:** the live URL. |
-| Policy discloses Meta SDK and advertising ID | **TO CONFIRM** (text of the policy). It should cover the Meta SDK, advertising ID / device info sent to our server for ad measurement, and hashed identifiers. |
-| Google Play Data Safety | **TO CONFIRM:** Device or other IDs (advertising ID) declared as collected and shared for advertising/analytics. Also device info (model, OS, screen, storage, locale/timezone). |
-| App Store privacy labels | Planned: Device ID: Third-Party Advertising + Developer's Advertising + Analytics, linked to identity = Yes, used for tracking = Yes. **TO CONFIRM:** entered in App Store Connect. Review `PrivacyInfo.xcprivacy` is generated by the Facebook SDK pod. |
-| ATT usage string | Set in `app.config.ts` (section 4) |
-| WhatsApp Business linking | **TO CONFIRM** (Meta Business Settings) |
+Exact answers are in `PRIVACY_DECLARATIONS.md` (policy clauses, Google Play Data Safety, Apple privacy labels, privacy manifest notes), based on what the code collects now. The live policy URL, whether it already has the Meta/advertising-ID clauses, the Play Data Safety form, the App Store labels and WhatsApp Business linking are entered outside the code: TO CONFIRM.
 
----
+## 10. Fix log (this pass)
 
-## 10. Open items / next steps
+| # | Item | Result |
+|---|---|---|
+| 1 | Owner lookup, tests, migrations | DONE (in code). Join through `org_info.parent_id` verified; added tests for found / missing / saved-later-and-sent; migration 052 made schema-neutral; migrations 050-052 idempotent. |
+| 2 | madid, device model | DONE (in code). `getAdvertisingIdAsync` (already-needed `expo-tracking-transparency`; no extra package), `expo-device` added (`~58.0.5`). Carrier and CPU cores not collected (reasons in section 6). |
+| 3 | Duplicate counting | DONE (in code). SDK has no `event_id` support (evidence in section 5), so the three milestones were removed from the SDK; server is the single source. |
+| 4 | SKAdNetwork | Nothing to add: Meta's official page lists only the two IDs the plugin already injects. |
+| 5 | ATT and iOS readiness | DONE (in code); privacy manifest entry added; iOS disk-space read removed. Device verification: TO CONFIRM. |
+| 6 | Build-time guard | DONE (in code), exercised for five scenarios. |
+| 7 | Privacy declarations | DONE: `PRIVACY_DECLARATIONS.md`. |
+| 8 | Verification harness | DONE: `META_E2E_VERIFICATION.md`, `scripts/meta_verify.py` (+ tests). |
 
-1. **Deploy the owner-lookup fix** (`services/meta_capi.py`, `router/meta_identity.py`). Without it, company events stay `pending_identity`. Backend tests pass (138).
-2. **Confirm migrations 050, 051, 052 are applied** (052 check: `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname='meta_event_log_status_check'` should list `pending_identity`).
-3. **Identity fix verification:** run the end-to-end test in section 7 and record the first `sent / 200` row and its `fbtrace_id`.
-4. **iOS:** `expo-tracking-transparency` is already in `package.json`; build with `eas build --platform ios --profile production`, submit, track review status, then confirm the iOS 14.5 warning clears.
-5. **Link the dataset to the Meta app** and confirm Android + iOS platforms and key hashes.
-6. **Confirm EAS build env** has `META_APP_ID` and `META_CLIENT_TOKEN` for the production profile; rebuild if the shipped build predates them.
-7. **Decide on duplicate counting** (SDK + server for the three milestone events).
-8. **Add `madid`** collection (advertising-id package) and iOS device model (`expo-device`) if matching quality matters.
-9. **Custom-event optimisation switch:** once CompleteRegistration / CompanyActivated show in Overview with enough volume, switch the ad set optimisation event from installs.
-10. **iOS ad sets later** (after the iOS app is live and the privacy labels are filed).
-11. **Clockyn Page creation** (the campaign currently uses the AuroCloud Technologies Page). **TO CONFIRM** timing.
-12. **Post-trial pricing** to settle before Purchase events matter. **TO CONFIRM.**
-13. **Owner authorisation** for the Meta Business / ad account and the system user. **TO CONFIRM** who holds admin rights.
+## 11. TO CONFIRM (outside the code)
+
+1. Play Console: live version and rollout %; Data Safety form; Advertising ID declaration.
+2. App Store Connect: build and review status; privacy labels; Xcode privacy report on the first build.
+3. Meta: App ID and name; business portfolio name; dataset linked to the app (Android and iOS platforms); Android key hashes added; the iOS 14.5 warning cleared after the new build.
+4. Where `META_ACCESS_TOKEN` is stored (Secrets Manager vs plain ECS env).
+5. EAS environments contain the variables listed in 2.1.
+6. WhatsApp Business linking.
+7. Campaign settings (section 8), the custom-event optimisation switch once Overview shows volume, iOS ad sets later, Clockyn Page creation, post-trial pricing, owner/admin authorisation of the Meta Business and ad account.
+
+## 12. Deploy order (nothing has been run; do these only when you decide)
+
+1. **Database:** `python migrate.py --status`, then `python migrate.py --all --dry-run`, then `python migrate.py --all` (applies 050, 051, 052). Confirm with the SQL in `META_E2E_VERIFICATION.md` section 0. (Manual route: the ALTER blocks at the end of `clockyn_ddl_latest.sql`.)
+2. **Backend deploy** (current `main` of `clockyn_backend`) with `META_PIXEL_ID`, `META_ACCESS_TOKEN`, `APP_ID` set in ECS; add `META_CAPI_TEST_EVENT_CODE` for the first test.
+3. **EAS builds** (variables from 2.1 in place): `eas build --platform android --profile production` and `eas build --platform ios --profile production`.
+4. **Store submit:** `eas submit --platform android` and `eas submit --platform ios` (after `PRIVACY_DECLARATIONS.md` is applied in both consoles).
+5. **Verify** with `META_E2E_VERIFICATION.md`, then remove the test code, then reset old failed rows with `python scripts/meta_verify.py --reset-failed`.
