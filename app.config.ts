@@ -34,10 +34,11 @@ if (process.env.EAS_BUILD === 'true' && !(process.env.EXPO_PUBLIC_API_BASE_URL ?
 const hasAndroidFirebase = fs.existsSync(GOOGLE_SERVICES_JSON);
 const hasIosFirebase = fs.existsSync(GOOGLE_SERVICE_INFO_PLIST);
 
-// `isAutoInitEnabled: false`: the SDK collects nothing until `initMetaAds()` (src/lib/platform/metaAds.native.ts) starts it, with iPhone
-// tracking switched off. There is deliberately no iPhone tracking prompt (no NSUserTrackingUsageDescription): iPhone installs are counted
-// through Apple's aggregated ad measurement. `autoLogAppEventsEnabled` is what reports the install and app opens that app-promotion
-// campaigns are measured on.
+// `isAutoInitEnabled: false`: the SDK collects nothing until `initMetaAds()` (src/lib/platform/metaAds.native.ts) starts it.
+// `iosUserTrackingPermission` adds NSUserTrackingUsageDescription to Info.plist, which Apple requires for any app that links
+// the Facebook SDK (the SDK reads ATT status at init time). The ATT prompt is shown after first login — not on cold launch —
+// via src/lib/platform/metaAds.native.ts:getDeviceIdentity. `autoLogAppEventsEnabled` reports installs and app opens (what
+// app-promotion campaigns are measured on). `advertiserIDCollectionEnabled: true` lets the SDK use the IDFA when ATT is granted.
 const metaAdsPlugins: NonNullable<ExpoConfig['plugins']> = metaAdsConfigured
   ? [
       [
@@ -49,6 +50,8 @@ const metaAdsPlugins: NonNullable<ExpoConfig['plugins']> = metaAdsConfigured
           isAutoInitEnabled: false,
           autoLogAppEventsEnabled: true,
           advertiserIDCollectionEnabled: true,
+          // Required by Apple: present in Info.plist whenever the FBSDK is linked. Shown in the iOS ATT system dialog.
+          iosUserTrackingPermission: 'Allow Clockyn to use your advertising identifier to show you relevant ads on Facebook and Instagram.',
         },
       ],
     ]

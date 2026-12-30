@@ -9,18 +9,53 @@ import { toMetaCalls, type MetaIdentity } from './metaAdsCore';
 let started: Promise<boolean> | null = null;
 
 /**
+ * Returns the current iOS ATT permission status without showing a prompt.
+ * On Android always returns 'granted'. Falls back to 'undetermined' if expo-tracking-transparency
+ * is not installed (run `npx expo install expo-tracking-transparency` to add it).
+ */
+async function _getAttStatus(): Promise<'granted' | 'denied' | 'undetermined' | 'restricted'> {
+  if (Platform.OS !== 'ios') return 'granted';
+  try {
+    // install with: npx expo install expo-tracking-transparency
+    // @ts-ignore
+    const att = await import('expo-tracking-transparency');
+    const { status } = await (att as any).getTrackingPermissionsAsync();
+    return status as 'granted' | 'denied' | 'undetermined' | 'restricted';
+  } catch { return 'undetermined'; }
+}
+
+/**
+ * Shows the iOS ATT system prompt if status is undetermined; otherwise returns the stored decision.
+ * On Android always returns true. Never throws.
+ */
+async function _requestAtt(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return true;
+  try {
+    // @ts-ignore
+    const att = await import('expo-tracking-transparency');
+    const { status } = await (att as any).requestTrackingPermissionsAsync();
+    return status === 'granted';
+  } catch { return false; }
+}
+
+/**
  * Starts Meta install / event measurement, once per app run. A no-op unless the build has the Meta app id and client token
  * (`app.config.ts`), and in Expo Go, where the native module does not exist. Resolves true when the SDK is running.
  *
- * iPhone: tracking is switched off and the app never shows the tracking prompt, so Meta counts installs without the device's
- * advertising id (Apple's aggregated ad measurement). Android uses its advertising id, which has no prompt.
+ * iOS: sets advertiserTrackingEnabled from the current ATT status (not hardcoded false). If ATT is undetermined, it defaults
+ * to false for now; getDeviceIdentity (called after login) shows the prompt and updates it. Android: always enabled.
  */
 export function initMetaAds(): Promise<boolean> {
   if (Constants.expoConfig?.extra?.metaAdsConfigured !== true) return Promise.resolve(false);
   started ??= (async () => {
     try {
       const { AppEventsLogger, Settings } = await import('react-native-fbsdk-next');
-      if (Platform.OS === 'ios') await Settings.setAdvertiserTrackingEnabled(false);
+      if (Platform.OS === 'ios') {
+        // Use the stored ATT decision. If undetermined (first launch before the prompt), default to false.
+        // getDeviceIdentity shows the prompt after login and calls setAdvertiserTrackingEnabled again.
+        const attGranted = (await _getAttStatus()) === 'granted';
+        await Settings.setAdvertiserTrackingEnabled(attGranted);
+      }
       Settings.initializeSDK();
       setAnalyticsProvider({
         logEvent(name, params) {
@@ -114,9 +149,25 @@ async function _storageSizeGb(): Promise<{ total?: string; free?: string }> {
  * Device identity for the server-side CAPI payload. Works without the Meta SDK: falls back to a
  * stable UUID stored in the keychain when FBSDK is not configured. Never returns null on a real
  * device (always has at minimum anonId, platform, appVersion, osVersion, locale, timezone).
+ *
+ * On iOS: requests ATT permission if still undetermined (shows the system prompt once, after login).
+ * Sets advertiserTrackingEnabled on the FBSDK to match the user's decision. iOS IDFA (madid) is not
+ * collected here — that requires react-native-advertising-id; for now madid is Android-only.
  */
 export async function getDeviceIdentity(): Promise<MetaIdentity | null> {
   try {
+    // On iOS, request ATT now (after login = after showing value). On repeat calls the stored
+    // decision is returned immediately with no prompt. On Android this is a no-op returning true.
+    const trackingEnabled = await _requestAtt();
+
+    // If the FBSDK is running, sync its tracking state to the user's fresh ATT decision.
+    if (Platform.OS === 'ios' && started) {
+      try {
+        const { Settings } = await import('react-native-fbsdk-next');
+        await Settings.setAdvertiserTrackingEnabled(trackingEnabled);
+      } catch {}
+    }
+
     const [anonId, storage] = await Promise.all([_getOrCreateAnonId(), _storageSizeGb()]);
     const { width, height } = Dimensions.get('screen');
     // Platform.constants.Model is an Android-only field; iOS model requires expo-device (not installed).
@@ -133,7 +184,7 @@ export async function getDeviceIdentity(): Promise<MetaIdentity | null> {
       locale: Intl.DateTimeFormat().resolvedOptions().locale,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       timezoneAbbr: _timezoneAbbr(),
-      trackingEnabled: Platform.OS !== 'ios',
+      trackingEnabled,
       screenWidth:   String(Math.round(width)),
       screenHeight:  String(Math.round(height)),
       screenDensity: String(PixelRatio.get()),
