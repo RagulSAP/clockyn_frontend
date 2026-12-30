@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system';
+import * as SecureStore from 'expo-secure-store';
+import { Dimensions, PixelRatio, Platform } from 'react-native';
 
 import { setAnalyticsProvider } from './analytics';
 import { toMetaCalls, type MetaIdentity } from './metaAdsCore';
@@ -55,4 +57,88 @@ export async function getMetaIdentity(): Promise<MetaIdentity | null> {
   } catch {
     return null;
   }
+}
+
+// ─── Device identity (independent of Meta SDK) ───────────────────────────────────────────────────
+// Used by useMetaAds to populate meta_identity on the server so CAPI milestone events have real
+// extinfo. Works even when the Meta SDK is not configured in the build.
+
+const _ANON_KEY = 'clockyn_meta_anon_v1';
+
+function _makeUuid(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+async function _getOrCreateAnonId(): Promise<string> {
+  // Prefer the FBSDK anon id: it matches what AppEventsLogger sends and helps Meta deduplicate.
+  if (await initMetaAds()) {
+    try {
+      const { AppEventsLogger } = await import('react-native-fbsdk-next');
+      const id = await AppEventsLogger.getAnonymousID();
+      if (id) return id;
+    } catch {}
+  }
+  // Fallback: a stable UUID for this install, persisted in the keychain.
+  let id = await SecureStore.getItemAsync(_ANON_KEY);
+  if (!id) {
+    id = _makeUuid();
+    await SecureStore.setItemAsync(_ANON_KEY, id);
+  }
+  return id;
+}
+
+function _timezoneAbbr(): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date());
+    return parts.find(p => p.type === 'timeZoneName')?.value ?? '';
+  } catch { return ''; }
+}
+
+async function _storageSizeGb(): Promise<{ total?: string; free?: string }> {
+  try {
+    const [free, total] = await Promise.all([
+      FileSystem.getFreeDiskStorageAsync(),
+      FileSystem.getTotalDiskCapacityAsync(),
+    ]);
+    return {
+      total: total ? String(Math.round(total / 1_073_741_824)) : undefined,
+      free:  free  ? String(Math.round(free  / 1_073_741_824)) : undefined,
+    };
+  } catch { return {}; }
+}
+
+/**
+ * Device identity for the server-side CAPI payload. Works without the Meta SDK: falls back to a
+ * stable UUID stored in the keychain when FBSDK is not configured. Never returns null on a real
+ * device (always has at minimum anonId, platform, appVersion, osVersion, locale, timezone).
+ */
+export async function getDeviceIdentity(): Promise<MetaIdentity | null> {
+  try {
+    const [anonId, storage] = await Promise.all([_getOrCreateAnonId(), _storageSizeGb()]);
+    const { width, height } = Dimensions.get('screen');
+    // Platform.constants.Model is an Android-only field; iOS model requires expo-device (not installed).
+    const deviceModel: string | undefined =
+      Platform.OS === 'android'
+        ? (String((Platform.constants as Record<string, unknown>)?.Model ?? '') || undefined)
+        : undefined;
+    return {
+      anonId,
+      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      appVersion: Constants.expoConfig?.version ?? '',
+      osVersion: String(Platform.Version),
+      deviceModel,
+      locale: Intl.DateTimeFormat().resolvedOptions().locale,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timezoneAbbr: _timezoneAbbr(),
+      trackingEnabled: Platform.OS !== 'ios',
+      screenWidth:   String(Math.round(width)),
+      screenHeight:  String(Math.round(height)),
+      screenDensity: String(PixelRatio.get()),
+      storageTotalGb: storage.total,
+      storageFreeGb:  storage.free,
+    };
+  } catch { return null; }
 }

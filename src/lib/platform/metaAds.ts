@@ -8,3 +8,7 @@ export async function initMetaAds(): Promise<boolean> {
 export async function getMetaIdentity(): Promise<MetaIdentity | null> {
   return null;
 }
+
+export async function getDeviceIdentity(): Promise<MetaIdentity | null> {
+  return null;
+}
