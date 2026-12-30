@@ -122,6 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-image',
     'expo-sharing',
+    'expo-tracking-transparency',
     '@react-native-community/datetimepicker',
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, resizeMode: 'contain', backgroundColor: '#F2F1EE', dark: { image: './assets/splash-icon-dark.png', backgroundColor: '#0A0A0A' } }],
     // The app only captures stills (never audio/video), so the microphone permission is not requested.
