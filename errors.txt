@@ -1,4 +1,26 @@
-found one more bug in clockyn console app. when a org is requesting for deleting the account from clockyn app, I'm receiving delete request to clockyn console app,
-now, when I try to delete the requested org, it is aksing the OTP as expected. I'm getting otp, when I enter and clicked the delete button, app is getting logged out by saying session expired instead of deleting the org. Can you fix it?
+Audit whether our server actually sends Meta (Facebook) Conversions API events when company milestones are recorded, and add tracking so we can prove it. Context: we have a milestone table in DB tracking company created, 3 staff added, and first punch-in. Meta Events Manager shows only automatic SDK events (app activation, App installs) and NO custom events, so sending is either missing or failing silently.
 
-Also, when the org is requesting for deleting the account, the admin app is getting logged out as expected. but the employees logged in app is not getting logged out even after close and open it. fix this too
+Step 1 — Audit first, change nothing yet:
+1. Find the milestone-recording code and report: does it call Meta's Conversions API (or any external event API) after inserting a milestone? Show the exact code path.
+2. Check environment/config for META_PIXEL_ID (dataset ID) and META_ACCESS_TOKEN. Report only whether each is present and where it's loaded from (env, Secrets Manager, config file) — never print the token value. Flag if the token is hardcoded or committed to the repo.
+3. Check for existing HTTP calls to graph.facebook.com, their payload shape, error handling, and whether failures are logged or swallowed.
+
+Step 2 — Implement sending if missing or broken:
+- When a milestone row is created, send the matching event to Meta Conversions API:
+  - company_created -> CompleteRegistration
+  - staff_count_reached_3 -> CompanyActivated (once per company)
+  - first_punch_in -> FirstPunchIn (once per company)
+  - If staff additions, trial start and payments are also tracked, add StaffAdded, StartTrial and Purchase (value in rupees, currency INR).
+- Payload requirements: event_name, event_time (unix seconds), action_source 'app', event_id = milestone row ID (for deduplication), custom_data with counts/plan only. No personal data (no names, emails, phone numbers, company names) unless hashed exactly per Meta's rules — prefer sending none.
+- Support META_TEST_EVENT_CODE from env: when set, include test_event_code in the payload so events appear in Events Manager > Test events; when unset, send production events. Never hardcode a test code.
+- Sending must never break the user flow: async/queued if possible, timeouts set, failures must not roll back the milestone insert.
+
+Step 3 — Create a tracking table `meta_event_log` (migration included) with columns:
+id, milestone_id (FK), company_id, event_name, event_id, payload_json, status (pending/sent/failed), http_status, meta_response_json, error_message, attempt_count, test_event (boolean), created_at, updated_at, sent_at.
+- Insert a row before sending (status pending), update it after the Meta response.
+- Unique constraint on event_id so retries never create duplicate sends for the same milestone.
+- Add a safe retry path for failed rows (manual command or job) that respects the unique event_id.
+
+Step 4 — Verify and report:
+- Tell me how to run one end-to-end test: set META_TEST_EVENT_CODE, create a test company, add 3 staff, punch in, then check meta_event_log rows and Meta Events Manager > Test events.
+- Report: what the audit found, what you changed (files + migration), how sending/retry works, and anything you need from me (env values to set in ECS, test event code). Do not deploy or publish anything, and never print secret values.
