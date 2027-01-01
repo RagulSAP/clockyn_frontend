@@ -1,13 +1,14 @@
 CLOCKYN CONSOLE TUTORIAL VIDEO LIST
 ===================================
-44 videos (C01 to C44) on how to use the Clockyn Console (ClockynConsole, the web tool that Clockyn's own team uses) to manage the
+49 videos (C01 to C49) on how to use the Clockyn Console (ClockynConsole, the web tool that Clockyn's own team uses) to manage the
 Clockyn app and its customers. This is NOT the Clockyn app and NOT the web version of the app. The viewers are Clockyn operators
 (super admins and Staff operators), most of them new to the console.
 
 Each video is 3 to 5 minutes (about 400 to 650 spoken words) and answers ONE question completely: after watching, the viewer can do the task
 and has seen every option and button on that screen. Where a page has too much for 5 minutes, it is split into several videos (for example
 Broadcasts = C24 to C28, Clickstream = C36 and C37). C40 to C44 were added later: an overview, a console-to-app map, a payment problem
-scenario, broadcast audience examples and a safety recap.
+scenario, broadcast audience examples and a safety recap. C45 to C49 were added after the console got soft delete with a Deleted tab,
+the Growth page, the App versions page and video card details (thumbnail, length, description).
 
 HOW TO USE THIS FILE (for the person or AI making the videos)
 - Pick videos by ID ("make C09"). Make ONE video per request, never all at once.
@@ -26,7 +27,9 @@ HOW TO USE THIS FILE (for the person or AI making the videos)
 - CAN RECORD: yes = the console test mock already serves that page; mock data = the page works but needs demo data added to the mock first;
   partly = something cannot be shown in a recording (e-mail code, payment gateway, push notification, browser permission pop-up): show
   everything up to that point and narrate the rest.
-- STATUS: TODO until a video is ready and handed over.
+- DIALOGS: every dialog in the console now closes only with its X, its Cancel button or the Escape key. Clicking outside a dialog does nothing.
+  Do not say or show that a click outside closes a dialog, and close dialogs on screen with the X or Cancel.
+- STATUS: TODO until a video is ready and handed over. REDO = recorded before, but the console changed afterwards, so record it again.
 - WHERE THE FILES GO: these are internal training videos for Clockyn operators. Do NOT upload them to the Video Hub: every Active video there is
   shown to customers in the app (Support > Video Hub). Keep the MP4 files in a shared internal folder (for example the team drive) and link
   them from the Knowledge Base later if wanted.
@@ -37,22 +40,26 @@ HOW TO RECORD (read before the first video)
   Do NOT use "clockyn-screen-video": that one is for the mobile app. Ask for one video at a time, for example "make C09".
 - Console test server for recording: `node e2e/console/server.js` (web on port 8890, operator mock on 8891). Sign-in on the mock:
   e-mail admin@clockyn.test, code 123456. The mock files are in e2e/console (operator-mock.js, plans-mock.js, referral-mock.js,
-  broadcasts-mock.js, orgchat-mock.js, expiry-mock.js, shell-mock.js).
-- As far as I could see, the mock serves: Dashboard, Organizations, Referrals, Broadcasts, Live Chat, expiring plans. It has no demo data for
-  Payments, Coupons, Subscriptions, Users, Suggestions, Video Hub, FAQ Hub, Clickstream, organization analytics and account deletion
-  requests. Those videos are marked "mock data": supply fake answers for that page with demoRoutes in the recording spec (see the skill), then record.
+  broadcasts-mock.js, orgchat-mock.js, expiry-mock.js, shell-mock.js, growth-mock.js, app-versions-mock.js, videos-mock.js,
+  org-delete-mock.js).
+- As far as I could see, the mock serves: Dashboard, Organizations, Referrals, Broadcasts, Live Chat, expiring plans, the plan cards, Growth,
+  App versions and the Video Hub list. It has no demo data for Payments, Coupons, the Subscriptions table, Users, Suggestions, FAQ Hub,
+  Clickstream, video views, organization analytics and account deletion requests. Those videos are marked "mock data": supply fake answers for that page with demoRoutes in the recording spec (see the skill), then record.
+- The Deleted tab with soft delete and hard delete (C45) comes from org-delete-mock.js, which is OFF until it is switched on: send
+  POST /gen-dashboard/__orgdel/state with {"on":true} to the operator mock (port 8891). GET /gen-dashboard/__orgdel/calls lists what the page called.
 - A second sign-in as a Staff operator (role 2) is needed for the videos that show what is hidden from non-super-admins (C03, C21 to C23,
-  C33, C35). Set STAFF = true in the recording spec (see the skill).
+  C33, C35, C48, C49). Set STAFF = true in the recording spec (see the skill).
 
 SUGGESTED ORDER (the story of a new operator: learn the console > daily routine > customers > money > messages > support > scenarios)
+  Record again first:        (none — all REDO videos re-recorded 2026-12-31)
   Week 1 (orientation):      C40 C41 C01 C02 C03 C04 C06 C05
   Week 1 (customers):        C07 C08 C09 C10 C13
-  Week 2 (customer changes): C11 C12 C14 C44
+  Week 2 (customer changes): C11 C12 C45 C14 C44
   Week 2 (plans, payments):  C15 C16 C17 C18 C19 C20
   Week 3 (referrals):        C21 C22 C23
   Week 3 (broadcasts):       C24 C25 C26 C27 C28 C43
-  Week 4 (support):          C29 C30 C31 C32 C33 C34 C35
-  Week 4 (insight, routine): C36 C37 C38 C39
+  Week 4 (support):          C29 C30 C31 C32 C33 C49 C34 C35
+  Week 4 (insight, routine): C36 C37 C46 C47 C48 C38 C39
   Week 5 (scenario):         C42
 
 
@@ -71,25 +78,28 @@ C01  How do I sign in to the Clockyn Console and what happens when my session en
              browser, but not past the server session; never tick it on a shared computer); two clocks (30 minutes idle, server session up
              to 12 hours by default); message "Your session expired. Please sign in again."; a 403 message means you are still signed in but
              your role cannot do that; if a super admin deletes you, your next click sends you to the login page; the log-out icon at the
-             bottom of the left menu > "Log out of Clockyn?" > Log out or Stay signed in; extra e-mail codes for deleting an organisation and an
-             account (shown in C12 and C14).
-     CAN RECORD: partly (the code arrives by e-mail; on the mock it is 123456)     STATUS: TODO
+             bottom of the left menu > "Log out of Clockyn?" > Log out or Stay signed in; the log-out box and every other dialog in the
+             console close only with their buttons, the X or Escape, never by a click outside.
+     CAN RECORD: partly (the code arrives by e-mail; on the mock it is 123456)     STATUS: DONE (re-recorded 2026-12-31)
 
 C02  What is on the console screen: the menu, the top bar, the bell and the chat button?
      SLUG: console-tour     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
      FLOW: Walk the whole screen once from left to right and top to bottom, then open the bell, the chat button, switch the theme, resize to a
            phone width.
-     COVERS: left menu groups and every item (Overview: Dashboard; Management: Organizations, Users, Subscriptions, Referrals, Payments,
-             Coupons, Suggestions, Video Hub, Clickstream, FAQ Hub; System: Settings, Knowledge Base) with one line each on what it is for;
+     COVERS: left menu groups and every item (Overview: Dashboard; Management: Organizations, Users, Subscriptions, Referrals, Broadcasts,
+             Payments, Coupons, Suggestions, Video Hub, Growth, Clickstream, App versions, FAQ Hub; System: Knowledge Base, Settings) with one
+             line each on what it is for (Growth = where new companies came from and what they paid; App versions = record each app release and
+             control the update message, only a super admin can add one);
              the two red badges (Users = account deletion requests waiting; Suggestions = the total number of suggestions, not unread); your
              name, e-mail and role at the bottom with the log-out icon; top bar: menu button on narrow screens, title, "Ask KB" button,
              notifications bell, theme button (moon or sun), refresh button, name box; the bell list "Needs your attention" (Live chat,
              Account deletion requests, Feature suggestions, "You're all caught up", the chat count updates by itself, the other two update on
              reload); the round chat button at the bottom right on every page except Live Chat, with its unread number; patterns on every page:
              statistic tiles (many are links), search and filters above tables, Export (Excel or PDF of the rows shown), loading bars, empty
-             list text, "Try again" after an error, small messages at the bottom, confirmation boxes, phone layout (tables become cards).
+             list text, "Try again" after an error, small messages at the bottom, confirmation boxes and dialogs (they close only with their X, Cancel or Escape, never by a click
+             outside), phone layout (tables become cards).
      WATCH OUT: the search box in the Dashboard top bar does not filter anything yet: do not use it. Live Chat is no longer in the left menu.
-     CAN RECORD: yes     STATUS: DONE
+     CAN RECORD: yes     STATUS: DONE (re-recorded 2026-12-31)
 
 C03  Who can do what in the console: super admin and Staff operator?
      SLUG: console-roles     WHO: Any operator     ROLE: super admin and Staff (record both)     LENGTH: 3 to 4 min     PRIORITY: P1
@@ -98,12 +108,14 @@ C03  Who can do what in the console: super admin and Staff operator?
              console; the numbers overlap but the lists are different (role 1 in the console = super admin; role 1 in the app = company
              Admin); the two roles and their labels (Admin or Staff in the top right, Super Admin or Staff in the Settings table); both can read,
              search, filter and export every page and can add, edit and delete plans and coupons, reply to chats and suggestions, delete an
-             account (extra code), edit, deactivate, activate or delete an organisation (extra code for delete); only a super admin can change
+             account (you type the organisation name, no e-mail code), deactivate, activate, soft delete, restore or hard delete an organisation
+             (you type the organisation name), open Growth and read the App versions page with its history; only a super admin can change
              the C2C discount percent, void a reward, create or edit B2C promoter codes, record or void a payout, upload, edit or delete
-             videos, add, edit or delete FAQs and manage console users; "read only" = those buttons are simply not shown, and the server
+             videos, add, edit or delete FAQs, add an app version or edit the current one (App versions) and manage console users; "read only" = those buttons are simply not shown, and the server
              refuses them even if called; role changes work at once on the server but the buttons update at the next sign-in.
-     WATCH OUT: say clearly that plans, coupons and deleting organisations are open to every operator and change what customers pay or lose.
-     CAN RECORD: mock data (needs a second operator with role 2)     STATUS: DONE
+     WATCH OUT: say clearly that plans, coupons and deleting organisations are open to every operator and change what customers pay or lose; a hard delete is permanent and
+                erases payments and invoices too (C45).
+     CAN RECORD: mock data (needs a second operator with role 2)     STATUS: DONE (re-recorded 2026-12-31)
 
 C04  How do I change my name, the theme and add people who can sign in to the console?
      SLUG: console-settings     WHO: Any operator (Users card: super admin)     ROLE: super admin     LENGTH: 3 to 4 min     PRIORITY: P1
@@ -179,8 +191,9 @@ C08  How do I find customers whose plan is about to end and follow up?
 
 C09  How do I find a company in the Organizations list: search, filters, sort and export?
      SLUG: organizations-list     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
-     FLOW: Organizations > four tiles > columns > search > Status, Expiring, State and District dropdowns > sort dropdown > Export Excel and PDF > Refresh.
-     COVERS: tiles (Total organizations, Active plans, Free trial, Total employees); columns (Organization with "Joined", Contact, Location,
+     FLOW: Organizations > the Organizations and Deleted tabs > four tiles > columns > search > Status, Expiring, State and District dropdowns > sort dropdown > Export Excel and PDF > Refresh.
+     COVERS: the two tabs above the table (Organizations is this list; Deleted holds soft-deleted companies and shows a count badge, see C45;
+             a soft-deleted company is left out of this list and of the tiles); tiles (Total organizations, Active plans, Free trial, Total employees); columns (Organization with "Joined", Contact, Location,
              Plan, Status, Staff, Plan period with the end date highlighted when within 30 days, Actions); search matches name, e-mail, mobile,
              state, district and pincode; dropdowns Status, Expiring, State, District (choosing a state narrows the district list); sort: Latest
              joined (default), Active Employee Punch In / Punch Out Count (today), Employee Count, Free Trial Count, Active Count, Expired Count
@@ -191,7 +204,8 @@ C09  How do I find a company in the Organizations list: search, filters, sort an
              filters and sort, columns Organization, Email, Mobile, State, District, Pincode, Plan, Status, Employees, Joined, Plan Start,
              Plan End; the export needs two small libraries from the internet.
      WATCH OUT: the Free trial tile counts trials that already ended and show "Expired" in the table; there is no "Deactivated" badge (a
-                deactivated company only shows an Activate button instead of Deactivate); filtering by Inactive may give nothing.
+                deactivated company only shows an Activate button instead of Deactivate); filtering by Inactive may give nothing. Companies "deleted" before 2026-12-29 were only switched off, so
+                they stay in this list as inactive (C45).
      CAN RECORD: yes (the export needs internet access to the CDN)     STATUS: DONE
 
 C10  How do I see one company's details, attendance and punch photos?
@@ -224,15 +238,19 @@ C11  How do I register a company for a customer who cannot register in the app?
 
 C12  How do I deactivate, reactivate or delete a company?
      SLUG: deactivate-activate-delete-organization     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
-     FLOW: Organizations > Deactivate (confirm) > Activate (confirm) > Delete > e-mail code > "Confirm delete".
-     COVERS: Deactivate marks the company and all its users inactive, signed-in managers and employees are signed out, the change is recorded with
-             your e-mail; Activate switches on EVERY user of the company and the owner, including people removed earlier, so check with the
-             customer first; Delete needs a code sent to your own e-mail, then "Confirm delete"; what delete really does (marks the company
-             inactive and every user as deleted, it does not erase rows, so the company can reappear as inactive after a refresh); the warning
-             "cannot be undone"; the row shows Activate instead of Deactivate for a deactivated company.
+     FLOW: Organizations > Deactivate (dialog) > Activate (dialog) > Delete > the two choices, Soft delete and Hard delete > type the name
+           (stop there: C45 shows the rest).
+     COVERS: Deactivate and Activate each open a dialog (not a browser pop-up) that names the company and says what will happen, errors show
+             inside it and a green message confirms the change; Deactivate marks the company and all its users inactive, signed-in managers and
+             employees are signed out, the change is recorded with your e-mail; Activate switches on EVERY user of the company and the owner, including people removed earlier, so check with the
+             customer first; Delete now asks you to choose Soft delete (the default: the company goes to the Deleted tab and can be restored) or Hard
+             delete (permanent: removes everything of the company, payments and invoices too) and to type the organisation name, with no
+             e-mail code (both are shown in full in C45); the difference between Deactivate and Soft delete (Deactivate keeps the company in
+             the main list for a quick switch back on; Soft delete moves it to the Deleted tab and out of the counts); a soft-deleted company
+             cannot be activated or deactivated until it is restored; the row shows Activate instead of Deactivate for a deactivated company.
      WATCH OUT: the page has an Edit dialog but no button opens it, so say plainly that editing a company's name or address is not available
-                from the console today. Do not claim deactivating stops billing.
-     CAN RECORD: partly (the code arrives by e-mail)     STATUS: DONE
+                from the console today. Do not claim deactivating stops billing. Say plainly that Hard delete cannot be undone.
+     CAN RECORD: yes (Organizations mock; switch on the org-delete mock for the Delete dialog, see HOW TO RECORD)     STATUS: DONE
 
 C13  How do I find a person and check their attendance and punch photos on the Users page?
      SLUG: users-page     WHO: Any operator     ROLE: any     LENGTH: 3 to 5 min     PRIORITY: P1
@@ -252,19 +270,23 @@ C13  How do I find a person and check their attendance and punch photos on the U
 C14  How do I handle an account deletion request from a company owner?
      SLUG: account-deletion-requests     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
      FLOW: The owner's side in the app (More options > Privacy Policy > Request Account Deletion, confirm, signed out) > the badge on Users and
-           the Users menu item > Account Deletion Requests page > checklist > Delete Account > e-mail code > "Account deleted".
+           the Users menu item > Account Deletion Requests page > checklist > Delete Account > "Confirm account deletion" > type the organisation name > Delete Account > "Account deleted".
      COVERS: only the owner can request for their own account, sending it again changes nothing, the app signs the owner out; the request only
              adds a pending line, nothing is removed yet; the page "Pending deletion requests" (Organization, Mobile, Email, Requested At,
              Delete Account), newest on top; there is no Reject or On hold, a request leaves the list only when the account is deleted; the
              checklist (the request really came from the owner: compare mobile and e-mail with Organizations; no open billing question or
-             invoice request; the owner knows data cannot be restored; you are on the right row); Delete Account sends a 6-digit code to YOUR
-             login e-mail > "Confirm account deletion" > "Verification code" > Delete Account ("Invalid or expired OTP." if wrong) > "Account
-             deleted"; what is deleted (staff and managers with attendance, payroll and pay slips, requests, leads, branches, departments, the
+             invoice request; the owner knows data cannot be restored; you are on the right row); Delete Account opens "Confirm account deletion": type
+             the organisation's name exactly as shown in the dialog (spaces at the ends and doubled spaces are ignored, capital letters are not;
+             DELETE if the request has no name on record), the Delete Account button stays off until it matches, Enter also submits, "The name
+             does not match" if wrong > "Account deleted" and the row leaves the list; no e-mail code is needed any more; after the deletion
+             the owner's and every staff member's sign-in stops working and their apps sign out the next time they open the app or load
+             anything (a phone that is offline signs out when it next connects); what is deleted (staff and managers with attendance, payroll and pay slips, requests, leads, branches, departments, the
              company and the owner, the company's Refer & Earn code and rewards, face data on a best-effort basis); orders, payments, invoices
              and subscriptions stay; the backend can be set to anonymise instead of delete; a staff member removed by a company admin is purged
              after a retention period (30 days by default).
-     WATCH OUT: deleting is permanent: there is no undo and no recycle bin. Show the checklist as an on-screen list.
-     CAN RECORD: partly (mock data for the request list; the code arrives by e-mail)     STATUS: DONE
+     WATCH OUT: deleting is permanent: there is no undo and no recycle bin. Show the checklist as an on-screen list. This is not the same as Delete on the Organizations page (C45): account
+                deletion keeps orders, payments and invoices, Hard delete removes them, and Soft delete can be restored.
+     CAN RECORD: mock data (the request list; no e-mail code is needed any more)     STATUS: DONE (re-recorded 2026-12-31)
 
 
 =============================================================================================
@@ -300,7 +322,7 @@ C16  How is a customer's price worked out: free months, coupons, GST, renewal an
      WATCH OUT: the credit uses the plan's CURRENT price, not what the customer paid, so editing a price changes the credit of later switchers.
                 These example numbers are from the knowledge base; check them against the live plan values before recording and show only
                 numbers that match the demo data on screen.
-     CAN RECORD: partly (explainer; screens are the plan cards and the Add plan preview)     STATUS: TODO
+     CAN RECORD: partly (explainer; screens are the plan cards and the Add plan preview)     STATUS: DONE
 
 C17  How do I see which companies have an active plan, their coupon or referral, and download an invoice?
      SLUG: organization-subscriptions-table     WHO: Any operator     ROLE: any     LENGTH: 3 to 4 min     PRIORITY: P2
@@ -310,7 +332,7 @@ C17  How do I see which companies have an active plan, their coupon or referral,
              days or fewer are left or the date has passed), Coupon / Referral (the code on the latest invoice, "Referred by" or "Referrer of"
              and the other side's name, the channel name for a promoter code), Invoice (PDF of the latest invoice); search matches organisation
              name, admin e-mail, coupon code and referral name; for one customer's older invoices use the bulk download in C19.
-     CAN RECORD: mock data     STATUS: TODO
+     CAN RECORD: mock data     STATUS: DONE
 
 C18  How do I read the Payments page: tiles, filters, charts and export?
      SLUG: payments-page     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -324,7 +346,7 @@ C18  How do I read the Payments page: tiles, filters, charts and export?
              1Y) and the Payment Status donut redraw from the filtered rows; Export Excel or PDF named Clockyn_Payments_<date>.
      WATCH OUT: because only successful payments are saved, you will normally see only Paid rows and a 100% success rate: say so, so nobody
                 thinks failures are hidden by a bug (see C42).
-     CAN RECORD: mock data     STATUS: TODO
+     CAN RECORD: mock data     STATUS: DONE (recorded 2026-12-31)
 
 C19  How does a payment become a plan, and how do I download invoices in bulk?
      SLUG: payment-to-plan-invoices     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -336,7 +358,7 @@ C19  How does a payment become a plan, and how do I download invoices in bulk?
              older ones become Inactive, the invoice is e-mailed; a failed e-mail does not stop the plan); a referral reward or promoter
              commission is unlocked at the first paid plan; for one customer whose payment did not activate a plan (failed or abandoned orders, payment flags, refunds)
              see C42.
-     CAN RECORD: partly (mock data for the ZIP download; the payment path is shown as a diagram)     STATUS: TODO
+     CAN RECORD: partly (mock data for the ZIP download; the payment path is shown as a diagram)     STATUS: DONE (recorded 2026-12-31)
 
 C20  How do I create and manage discount coupons?
      SLUG: coupons     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -351,7 +373,7 @@ C20  How do I create and manage discount coupons?
              (a customer's first payment automatically gets the first active coupon that is in its date range, lowest ID first, and can remove it);
              flat amounts, caps, minimum orders, dates and plan lists exist on the server but only a developer can set them; where use shows
              (Coupon / Referral column on Subscriptions, bulk invoice export).
-     CAN RECORD: mock data     STATUS: TODO
+     CAN RECORD: mock data     STATUS: DONE (recorded 2027-01-01)
 
 C21  How do customer-to-customer (C2C) referrals work and how do I change the discount or void a reward?
      SLUG: c2c-referrals     WHO: Any operator (change percent and void: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
@@ -490,7 +512,7 @@ C29  How do I answer a company in Live Chat: the chat button, the list, replies 
              unread number, 99+); unread is shared by all operators (opening a chat reads it for everyone); the open conversation (company name
              as a link, Open or Closed chip, admin name, e-mail, mobile with copy icons); Write a reply, Enter sends, up to 4,000 characters,
              no empty messages; paperclip for files and pictures up to 10 MB, the picture preview with Crop and Reset before Send, nothing is
-             uploaded until you send; one tick = sent, two ticks = the company has read it; your name on the message comes from your account,
+             uploaded until you send; the picture and attachment viewers close only with their X or Escape, not by a click outside; one tick = sent, two ticks = the company has read it; your name on the message comes from your account,
              or "Clockyn Support"; the "N new messages" pill when you have scrolled up.
      WATCH OUT: the support hours are set in the app; do not state them unless they appear on screen.
      CAN RECORD: yes (the live chat mock exists; the file picker is not shown in a recording)     STATUS: TODO
@@ -506,7 +528,8 @@ C30  How do I close, reopen and delete chat messages, and get sound and desktop 
              Enable notifications / Notifications on / Notifications blocked (the browser only asks when you click, so do it on the full page; if
              blocked, allow notifications for the site in the browser); what happens on a new message (chime, unread count, desktop
              notification, tab title count, unless you are looking at that exact conversation in a focused window); when the connection drops
-             the console checks every 20 to 30 seconds and keeps reconnecting.
+             the console checks every 20 to 30 seconds and keeps reconnecting; the confirm boxes
+             close only with their buttons or Escape, so a click outside never dismisses them.
      CAN RECORD: partly (the browser notification pop-up and the sound cannot be shown in a recording; narrate them)     STATUS: TODO
 
 C31  How do I start a chat with a company from the Organizations page?
@@ -537,19 +560,22 @@ C32  How do I read and reply to feature suggestions from companies?
      CAN RECORD: mock data     STATUS: TODO
 
 C33  How do I upload and manage guide videos in the Video Hub?
-     SLUG: video-hub-upload-manage     WHO: Any operator (upload, rename, hide, delete: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
-     FLOW: Video Hub > Videos tab > four tiles > Search videos > Upload video > file > Video name > Upload > Preview > Deactivate / Activate >
-           Rename > Delete.
-     COVERS: how the app uses the videos (the company admin opens Support > Video Hub and sees every Active video, oldest first; the order cannot
+     SLUG: video-hub-upload-manage     WHO: Any operator (upload, edit, hide, delete: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Video Hub > Videos tab > four tiles > Search videos > Upload video > file > Video name > Thumbnail and length > Description > Upload >
+           Preview > Deactivate / Activate > Edit (the pencil) > Delete.
+     COVERS: how the app uses the videos (the company admin opens Support > Video Hub and sees every Active video, oldest first, as cards or as a list (C49); the order cannot
              be changed; the app keeps the list for about five minutes, so a new or hidden video can take that long to appear or go); tiles Total
-             videos, Active, Inactive, Total views; table (thumbnail, name, storage path, Status Active or Inactive, Views, Added in India time,
-             Actions); Upload video: choose or drag the file (MP4 with H.264 and AAC, up to 500 MB, larger is refused), the preview checks
+             videos, Active, Inactive, Total views; table (columns Video with its thumbnail, name, description and storage path, Length, Status Active or Inactive, Views, Added in
+             India time, Actions) and the search box, which finds a video by name or by description; Upload video: choose or drag the file (MP4 with H.264 and AAC, up to 500 MB, larger is refused), the preview checks
              the browser can play it (if not, Upload stays off), Video name (filled from the file name; replace it with the question the video
-             answers, up to 150 characters), Upload with a percentage then "Saving...", do not close the tab (the browser warns you), "Upload
+             answers, up to 150 characters), the Thumbnail and length box and the Description box (shown briefly here, in full in C49), Upload with a
+             percentage, then "Uploading thumbnail..." and "Saving...", do not close the tab (the browser warns you; a click outside the dialog
+             does nothing, so an upload is not lost by a stray click), "Upload
              complete" > play the stored copy > Done or Upload another; new videos are Active at once and the file goes straight to storage with a
-             one-time link valid for one hour; Preview for everyone; Deactivate / Activate (a toast confirms); Rename (pencil, required, up
-             to 150 characters); Delete (trash, the file is removed from storage and cannot be undone, but the view history stays); a Staff
+             one-time link valid for one hour; Preview for everyone; Deactivate / Activate (a toast confirms); Edit (pencil, "Edit video": name required, up
+             to 150 characters, plus description and thumbnail, C49); Delete (trash, the file is removed from storage and cannot be undone, but the view history stays); a Staff
              operator sees only Preview.
+     NOTE: the card details (thumbnail, length, description) are their own video, C49.
      CAN RECORD: mock data (video list and upload; use a small demo MP4)     STATUS: TODO
 
 C34  How do I see who watched which guide video and find confusing features?
@@ -625,7 +651,9 @@ C38  What should I do every week and every month in the console?
              referral activity; renewals for the month ahead (Next 30 days on the expiring card, C08); Payments review (Success Rate, Failed
              and Pending tiles, export if finance asked, C18); Clickstream (most used screens and drop-offs, C36, C37); Video Views and the FAQ
              Hub (many questions on one topic = ask a super admin to add or improve a FAQ, C34, C35); Coupons (switch off coupons that should no
-             longer be used, C20). MONTHLY: export Payments for the month and check Total Revenue against the Dashboard's Revenue (Month);
+             longer be used, C20); Growth (new companies, where they came from, whether they paid; the Meta events card must
+             show no Failed events, C46, C47); App versions (super admin: a release that went live this week is recorded for each phone
+             type, C48). MONTHLY: export Payments for the month and check Total Revenue against the Dashboard's Revenue (Month);
              check the plan catalogue (prices, durations, free months, offer texts, C15); console users (super admin: remove people who left
              the team, C04); Organizations filtered by Expired and Free Trial for follow-ups (Chat icon, C31).
      NOTE: the daily routine is C05. Record this one last of the routines, after the pages it points to.
@@ -666,10 +694,11 @@ C40  What does Clockyn do for customers, and what is the console for?
              organisation (a customer company), Admin (the owner), manager and staff (employee), and that company Admin and console super admin
              are different things (C03); the customer journey in plain words (a company registers, starts on a free trial, buys a plan for its
              staff, renews; plan, free months, GST, invoice); what the console is for (see every customer and person, plans and money, answer
-             customers, send messages, see how the app is used) and that it is a separate site for Clockyn's team only, not the app; who gets
+             customers, send messages, see how the app is used, see where new customers come from, record app releases) and that it is a separate site for Clockyn's team only, not the app; who gets
              access and how (a super admin adds you in Settings > Users); how the Knowledge Base is organised, the "Ask KB" button and the
              Glossary (read the real glossary.md and pick the ten terms new operators trip over, for example Organisation, Operator, Super admin,
-             Plan, Free months, Free trial, Expiring, C2C and B2C referral, Promoter code, Broadcast); a first-day path (C01 > C02 > C03 > C07 > C05).
+             Plan, Free months, Free trial, Expiring, C2C and B2C referral, Promoter code, Broadcast; the newer terms Growth, Not tracked, Organic (no ad), Minimum supported version and Forced update can wait
+             for C46 and C48); a first-day path (C01 > C02 > C03 > C07 > C05).
      WATCH OUT: do not state trial length, prices, discount percentages or support hours; say "shown on the screen" or "set in the console".
      CAN RECORD: yes (Dashboard, Organizations and the Knowledge Base are in the mock)     STATUS: TODO
 
@@ -677,13 +706,16 @@ C41  Which console page controls what customers see in the app?
      SLUG: console-to-app-map     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
      FLOW: A simple on-screen map, two columns: console page on the left, where it shows up in the app on the right. For each row, flash the
            console page for a few seconds. Use a plain graphic made for the video; do not record the app (this skill records the console only).
-     COVERS: Video Hub > the app's Support > Video Hub (every Active video, oldest first, the app keeps the list for about five minutes);
+     COVERS: Video Hub > the app's Support > Video Hub (every Active video, oldest first, shown as cards with the thumbnail, length and description you set, or as a list;
+             the app keeps the list for about five minutes, C33, C49);
              FAQ Hub > the app's Support > FAQ (Active questions in buckets); Suggestions < the app's Settings > Beyond > Suggest a Feature (and the
              company does not see your reply, C32); Live Chat < > the app's Support > Live Chat (company admins only); Broadcasts > a push notification
              and the app's Offers & Updates inbox; Subscriptions (plans, free months, offer text) > the app's Plan Details cards; Coupons > checkout
              (the Welcome Discount for a first payment); Referrals C2C > the app's Settings > Refer & Earn and the optional Referral code box when
              registering; Referrals B2C > the same code box ("Referred by CHANNEL NAME"); Account Deletion Requests < the app's More options >
-             Privacy Policy > Request Account Deletion; Organizations and Users show what companies enter in the app; Payments < the checkout in the
+             Privacy Policy > Request Account Deletion; App versions > the update message in the app, and a block until the person updates when it is a
+             forced update (C48); Growth only reads where companies came from and changes nothing in the app (C46); Organizations and Users
+             show what companies enter in the app; Payments < the checkout in the
              app; Clickstream < how people use the app. Then the rule of thumb: what you change here reaches customers, so check twice.
      NOTE: confirm every app menu name against the app (src/features) before recording; if an app label differs, use the real label.
      CAN RECORD: partly (graphic map; console pages are flashed as small inserts, some need mock data)     STATUS: TODO
@@ -721,15 +753,144 @@ C43  Which audience should I pick for a broadcast? Five ready-made examples
 C44  Which actions cannot be undone, and how do I stay safe?
      SLUG: actions-you-cannot-undo     WHO: Any operator     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
      FLOW: One short clip per action, always showing the confirm box and what it says, with a caption "cannot be undone" or "can be reversed by ...".
-     COVERS: delete an account (extra e-mail code, permanent, billing records stay, C14); delete a company (extra e-mail code, in practice marks it
-             inactive and its users deleted, C12); Activate switches ON every user of the company, including people removed earlier (C12); void a
+     COVERS: delete an account (you type the organisation name, permanent, billing records stay, C14); hard delete a company (you type the
+             organisation name, permanent, removes everything including payments and invoices, C45) and, for contrast, soft delete (can be
+             reversed from the Deleted tab with Restore, C45); Activate and Restore switch ON every user of the company, including people
+             switched off one by one earlier (C12, C45); void a
              reward (cannot be undone, C21); void a payout (once, due goes up again, C23); delete a plan (refused when subscriptions or orders use
              it, C15) and delete a coupon (cannot be undone, C20); delete a video (the file is removed) and delete a FAQ (C33, C35); delete a chat
-             message (removed for everyone including the customer's app, C30); delete a console user (their next click logs them out, C04); a
+             message (removed for everyone including the customer's app, C30); delete a console user (their next click logs them out, C04); a forced
+             update or a Minimum supported version in App versions (it blocks every user below it until they update, C48); a
              broadcast: delete removes it from the inbox but a push already on a phone cannot be taken back, and an edit of a sent message sends
              the notification again (C27); safe habits: read the confirm box and the row name, check you are on the right company, do the checklist
              in C14 before deleting, ask a super admin when unsure, never share a sign-in code.
-     CAN RECORD: partly (several need mock data; the e-mail codes cannot be received)     STATUS: TODO
+     CAN RECORD: partly (several need mock data; switch on the org-delete mock for the delete dialogs, see HOW TO RECORD)     STATUS: TODO
+
+=============================================================================================
+PART 8 - ADDED AFTER THE LATEST CONSOLE CHANGES (soft delete, Growth, App versions, video cards)
+=============================================================================================
+Read the real page and its Knowledge Base article before writing the narration. If the screen differs from this list, follow the screen.
+
+C45  How do I delete a company: soft delete, hard delete, the Deleted tab and Restore?
+     SLUG: delete-organization-soft-hard-restore     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Organizations > Delete on a row > the "Delete organization" dialog > Soft delete (type the name) > the Deleted tab and its columns >
+           Restore (confirm) > Delete again, this time Hard delete (type the name; stop before the final click, or use a demo company).
+     COVERS: the Delete button now offers two choices, Soft delete (the default) and Hard delete, and both ask you to type the organisation name
+             exactly (DELETE if the company has no name on record); the button stays off until the name matches, Enter also submits, "The name does
+             not match"; Soft delete hides the company and signs everyone in it out but removes nothing: the company goes to the Deleted tab, its
+             owner and staff cannot sign in while it is deleted (an owner who has other active companies can still use those), staff the owner
+             removed earlier stay removed; Hard delete is permanent and removes everything of the company: staff and managers, attendance,
+             payroll, requests, leads, shifts, subscription, orders, payments, invoices, milestones and the company record itself, and the
+             owner's own login too when the owner has no other company; toasts "Organization soft deleted. You can restore it from the Deleted
+             tab.", "Organization permanently deleted", "Organization restored"; the Deleted tab above the table with its count badge, the columns
+             (Organization, Contact, Location, Plan, Staff, Paid, Deleted with when and by whom, Actions) and the top-bar search that also filters
+             it; Restore (a confirm dialog titled "Restore organization") puts the company back in the main list as active and lets the owner and
+             the staff the soft delete switched off sign in again; staff who were switched off one by one before the deletion also come back
+             active, the same as Activate (C12), so switch them off again if needed; Delete on a Deleted-tab row is the hard delete; a deleted
+             company cannot be activated or deactivated until it is restored ("This organization is deleted. Restore it first."); the owner's
+             mobile number and e-mail stay in use while the company is soft deleted, so the same person cannot register a new company with them;
+             deleted companies are left out of the Organizations list, the Dashboard counts and broadcast audiences; the difference from
+             Deactivate (the company stays in the main list and can be switched on quickly); a company "deleted" by the older version was only
+             deactivated: it still shows in the main list as inactive, and Delete > Hard delete removes it for good.
+     WATCH OUT: say clearly that Hard delete cannot be undone (only a database backup can bring it back) and that it also removes the company's
+                invoices and payments, unlike the Account Deletion page (C14), which keeps billing records. Files in storage (chat attachments,
+                photos) are not removed. Never hard delete real data in a recording: use a demo company only.
+     NOTE: C12 (Deactivate, Activate and the Delete dialog in brief) and C14 (Account Deletion page) point here for the full delete story. Do not
+          repeat all of it in them.
+     CAN RECORD: mock data (org-delete-mock.js, switched on as described in HOW TO RECORD)     STATUS: TODO
+
+C46  How do I read the Growth page: registrations, revenue and where companies came from?
+     SLUG: growth-page-overview     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: Growth (Management group) > Period list > By registration date and By payment date > the eight tiles > the source row > the source
+           coverage line > Registrations per day (hover) > Revenue per day > Day by day with its Total row > Export Excel and PDF > Refresh.
+     COVERS: what it counts (companies that registered, not installs; a company is counted once on the day its owner finished registering,
+             India time; only owners count, never staff or managers; installs live in Google Play Console, App Store Connect and the ad
+             dashboards); the page is read only and every number comes from the Clockyn database; Period (Last 7, 30, 90 or 180 days, 30 by
+             default, today included) and Refresh; the date switch: By registration date (the default, the companies that registered in the
+             period with everything they ever paid, renewals and upgrades included) and By payment date (the payments received in the period;
+             the figures that need a group of new companies show a dash), with a worked example using demo numbers; the eight tiles (Companies
+             registered, Paying companies, Trial to paid, Days to first payment, Revenue net of GST, First-order revenue, Collected with GST,
+             Revenue per registered company); the source row From Meta ads, From Google ads, Organic (no ad) and Not tracked, which adds up to
+             Companies registered (any other ad is Other ads); the source coverage line; Registrations per day and Revenue per day (one bar per day,
+             split by source, hover or touch for the numbers; in the registration view a recent bar can still grow); Day by day (newest first, with
+             a Total row); Export Excel and Export PDF (file named Clockyn_Growth_ plus the first and last day, with _by_payment_date added in the
+             payment view); how to read it (check the source coverage line first, judge a source over a long period such as 90 days, a few
+             companies swing the percentages); problems (a message with Try again, one card with its own error, everything zero means nobody
+             registered in the period so try Last 180 days, most companies Not tracked is normal for iPhone and older app versions).
+     WATCH OUT: Revenue is net of GST and Collected includes GST; refunds are not tracked, so a refunded payment still counts; revenue from Not
+                tracked companies is never added to a campaign; the page shows counts and amounts, never company names.
+     CAN RECORD: mock data (growth-mock.js; check it returns demo registrations, payments and sources)     STATUS: TODO
+
+C47  How do I see which ad brought paying companies, and are the Meta events reaching Meta?
+     SLUG: growth-campaigns-meta-events     WHO: Any operator     ROLE: any     LENGTH: 4 to 5 min     PRIORITY: P2
+     FLOW: Growth > Campaigns and ads card > Platform and Group by > the columns > Active at 7 days and 30 days > "not recorded" > the two lines
+           under the rows > the Meta events card > the Meta ad spend and reach card > a graphic of how the Android ad link is written.
+     COVERS: the Campaigns and ads card: Platform narrows the rows, Group by picks the level (campaign, ad set for Meta or ad group for Google,
+             ad); columns companies, trial, paying, trial to paid, revenue, collected, first-order revenue, per company, days to first payment,
+             plan mix (paid invoices per plan), average staff and Still active (the owner account is still active), with a hint on each column
+             name; Active at 7 days and Active at 30 days ("11 of 20", companies whose users opened the app at least that many days after
+             registering, out of those old enough; they need the app's clickstream data and stay empty without it); "not recorded" means the ad
+             link did not carry that id; the two lines Not tracked and All companies in this period ignore the filters; how a source reaches the
+             page (Android only: the Play Store keeps the ad link text, the app sends it once after the owner registers, the first report wins;
+             show the link table on screen: utm_source facebook or google, utm_medium paid or cpc, utm_campaign the campaign id, utm_term the ad
+             set or ad group id, utm_content the ad id, gclid for Google); the three outcomes (from an ad, Organic, Not tracked) and that
+             apps.facebook.com, l.facebook.com and instagram.com count as Meta; what is not attributed (iPhone always lands in Not tracked, older
+             Android app versions, Meta App Promotion and engagement campaigns, which send their own values so most Meta rows read "meta, not
+             recorded", and companies registered before tracking began); the Meta events card (Sent, Waiting, Failed and Skipped, the value sent,
+             the last failure, when the last event was sent; a red Failed count means events are not reaching Meta, so give the message to a
+             developer); the Meta ad spend and reach card is only a placeholder: read spend, reach and cost per install in Meta Ads Manager;
+             what Growth answers that Meta cannot (did the companies from Meta pay, and did they stay).
+     WATCH OUT: say plainly that the page does not show ad spend, reach or cost per install yet; never judge a campaign on a handful of companies.
+     CAN RECORD: mock data (growth-mock.js; check it has campaign rows and a Meta events card; the ad link is a graphic)     STATUS: TODO
+
+C48  How do I record a new app release and control the update message and forced update?
+     SLUG: app-versions-release     WHO: Any operator (add and edit: super admin)     ROLE: super admin     LENGTH: 4 to 5 min     PRIORITY: P1
+     FLOW: App versions (Management group) > the two Current version cards (Android, iPhone) > the Add version form > the confirm box > History >
+           Edit current > the store link lines > Platform filter and Export > the roll back box.
+     COVERS: what the page does (the Clockyn app asks Clockyn for the newest version and gets what you recorded here; the page does not look at
+             the Play Store or the App Store; record nothing and users never see an update message); the app id and the store links are server
+             settings (APP_ID, ANDROID_STORE_URL, IOS_STORE_URL) that only a developer changes; the cards (Version, Minimum supported, the Forced
+             update badge, the message, Set by with the date in India time, "No version recorded" before the first); when to add a version
+             (after the new build is live in the store, and the number must match what the app reports); Add version: Version (numbers separated
+             by dots), the Android and iPhone tick boxes (both ticked at first), Minimum supported (empty keeps the current one), Force update,
+             Message (up to 500 characters), Add version > read the box > confirm; the new version becomes current and the old one stays in the
+             history as Replaced; saving for both phone types is all or nothing; what the settings do to a user on an older version (neither: sees
+             the update message and can tap Later; Force update: blocked until they update, no Later; Minimum supported: everyone below that number
+             is blocked, even without Force update); Edit current (changes the minimum, the force setting or the message without a new version; a
+             change that blocks users asks you to confirm; turning Force update off or changing only the message saves at once; a Replaced version
+             cannot be edited); the store link lines ("Not set: the Update now button will do nothing" means a developer must set the link);
+             History (version, phone type, Current or Replaced, minimum, forced or not, message, who added it and when; the Platform filter;
+             Export Excel or PDF named Clockyn_App_versions_ plus the date); rolling back (a lower version is refused first, then Allow a lower
+             version (roll back) appears; tick it and add again; people who already updated stay on their higher version); the messages "version
+             ... is already the current version", "version ... is lower than the current", "min_supported must not be higher than the version",
+             "The version could not be saved", "Only the main admin can add versions"; the app checks at start and when it comes back to the
+             foreground, at most every 10 minutes; a Staff operator can see and export the history but cannot add or edit.
+     WATCH OUT: a forced update or a Minimum supported version stops people clocking in until they install the new build. Record only on the
+                mock with demo version numbers, and say that nothing records releases for you: forget it and users never see the update.
+     CAN RECORD: mock data (app-versions-mock.js; a Staff sign-in is needed for the hidden-buttons shot)     STATUS: TODO
+
+C49  How do I give a guide video a thumbnail, a length and a description?
+     SLUG: video-card-details     WHO: Super admin     ROLE: super admin     LENGTH: 3 to 4 min     PRIORITY: P2
+     FLOW: Video Hub > Upload video > choose a small demo MP4 > the Thumbnail and length box > Remove thumbnail and Choose another image >
+           Description with its counter > Upload (progress text) > the table (Video, Length) > the pencil > "Edit video" > Detect duration >
+           Save changes.
+     COVERS: what the app shows (a card with a thumbnail, a length pill such as 1:23 or 1:02:05, and one or two lines of description; each is
+             optional and a video is never held back because one is missing; the app offers the videos as cards or as a list and keeps its
+             list for about five minutes); where the details come from (your browser reads the length and copies a frame about one second in, or
+             the middle of a very short video, scaled to at most 640 pixels on its longest side; nothing is processed on the server and the video
+             is uploaded only once); the Thumbnail and length box with its small preview; Remove thumbnail; Choose another image (JPEG, PNG or
+             WebP, at most 2 MB; the messages "The image is larger than 2 MB. Choose a smaller one." and "The image must be a JPEG, PNG or WebP
+             file."); Description (optional, up to 300 characters, a counter, empty means none); the progress text "Uploading...", "Uploading
+             thumbnail..." and "Saving..."; Edit video (name, description, Save changes, replace or remove the thumbnail, the length is shown
+             but not editable); Detect duration when the length says "not set" (reads the stored video and saves at once); videos uploaded
+             before these details existed have no length and no thumbnail: Detect duration fixes the length, and a thumbnail needs an image to
+             be chosen, because the browser cannot copy a frame from a video already in storage; the Videos tab search finds a video by name
+             and by description; problems ("The length and a thumbnail could not be read from this file" still lets the upload work,
+             "The thumbnail was skipped" means the video saved without a picture, a missing preview needs Refresh, Detect duration may fail on a
+             video that is not a standard MP4 with H.264 and AAC, no pencil icon means the account is not a super admin).
+     WATCH OUT: use a small demo MP4 and show no real customer screen. If the recording browser cannot capture a frame, show the box with a
+                prepared still and say so. Upload, hide and delete are in C33.
+     CAN RECORD: mock data (videos-mock.js; the file picker and the frame capture may not run in a recording)     STATUS: TODO
 
 =============================================================================================
 SUMMARY
@@ -779,5 +940,11 @@ C41  Which console page controls what in the app                4-5 min   any
 C42  Paid but the plan did not activate                         4-5 min   any
 C43  Broadcast audience examples                                4-5 min   any
 C44  Actions that cannot be undone                              4-5 min   any
+C45  Delete a company: soft, hard, restore                      4-5 min   any
+C46  Growth page: registrations and revenue                     4-5 min   any
+C47  Growth: campaigns and Meta events                          4-5 min   any
+C48  App versions: release and forced update                    4-5 min   any / super admin
+C49  Video card details                                         3-4 min   super admin
 
-Done so far: C02 (console-tour), C03 (console-roles), C04 (console-settings), C05 (console-daily-routine).
+Done so far: C01 to C20 were recorded. C01, C02, C03, C09, C12 and C14 were re-recorded on 2026-12-31.
+C21 to C49 are still to record.

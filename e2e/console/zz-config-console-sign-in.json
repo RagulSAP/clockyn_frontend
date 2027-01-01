@@ -259,8 +259,8 @@
     },
     {
       "pill": "",
-      "caption": "Deleting an organisation or account asks for another e-mail code, covered in their dedicated videos.",
-      "narration": "Deleting an organisation or account asks for another e-mail code, covered in their dedicated videos.",
+      "caption": "Every <em>dialog</em> closes only with its buttons, the X or Escape. Clicking outside does nothing.",
+      "narration": "Every dialog closes only with its buttons, the X or Escape. Clicking outside does nothing.",
       "startMark": "s32_start"
     },
     {

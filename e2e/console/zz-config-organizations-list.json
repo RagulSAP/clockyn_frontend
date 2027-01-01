@@ -1,0 +1,158 @@
+{
+  "slug": "organizations-list",
+  "question": "How do I find a company in the Organizations list: search, filters, sort and export?",
+  "introIcon": "building",
+  "badge": "",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -28,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "How do I find a company in the Organizations list: search, filters, sort and export?",
+      "narration": "How do I find a company in the Organizations list: search, filters, sort and export?"
+    },
+    {
+      "pill": "",
+      "caption": "Open <em>Organizations</em> in the sidebar. Any operator can use this page.",
+      "narration": "Open Organizations in the sidebar. Any operator can use this page.",
+      "startMark": "s2_start"
+    },
+    {
+      "pill": "",
+      "caption": "Two tabs: <em>Organizations</em> is the main list; <em>Deleted</em> shows soft-deleted companies.",
+      "narration": "Two tabs sit above the table. Organizations is the main active list. Deleted holds companies that were soft-deleted and can be restored.",
+      "startMark": "s3_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Total organizations</em> counts every company in the main list.",
+      "narration": "Total organizations counts every company in the main list. Soft-deleted companies are not counted here.",
+      "startMark": "s4_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Active plans</em>: paid subscriptions. <em>Free trial</em> includes ended trials too.",
+      "narration": "Active plans shows companies with paid subscriptions. The Free trial total includes trials that already ended without payment.",
+      "startMark": "s5_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Total employees</em> adds up staff across every company.",
+      "narration": "Total employees adds up staff across every company in the main list.",
+      "startMark": "s6_start"
+    },
+    {
+      "pill": "",
+      "caption": "Each row: <em>Organization</em> name and join date, <em>Contact</em>, <em>Location</em>.",
+      "narration": "Each row shows the organization name and join date, the contact email and phone, and the state and district.",
+      "startMark": "s7_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Plan period</em> end date turns red when it expires within 30 days.",
+      "narration": "The Plan period column shows the subscription end date. It turns red when the plan expires within 30 days.",
+      "startMark": "s8_start"
+    },
+    {
+      "pill": "",
+      "caption": "Actions: <em>Chat</em>, <em>Deactivate</em> or Activate, <em>Delete</em>.",
+      "narration": "The Actions column has Chat to open a conversation, Deactivate or Activate to change the company status, and Delete to open the delete dialog.",
+      "startMark": "s9_start"
+    },
+    {
+      "pill": "",
+      "caption": "Click anywhere on a row to open that company's analytics page.",
+      "narration": "Clicking anywhere on a row, except the action buttons, opens the company analytics page.",
+      "startMark": "s10_start"
+    },
+    {
+      "pill": "",
+      "caption": "Use the browser back button to return to the list.",
+      "narration": "Use the browser back button to return to the Organizations list.",
+      "startMark": "s11_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Search</em> matches name, email, mobile, state, district or pincode.",
+      "narration": "The search box matches the company name, the owner email and mobile, and state, district and pincode.",
+      "startMark": "s12_start"
+    },
+    {
+      "pill": "",
+      "caption": "Clear the search to show all companies again.",
+      "narration": "Clear the search to bring all companies back.",
+      "startMark": "s13_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Status</em>: filter by Active, Free trial, Expired or Inactive.",
+      "narration": "The Status dropdown filters by plan status: Active, Free trial, Expired or Inactive.",
+      "startMark": "s14_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Expiring</em>: a hint bar shows the window and the matching count.",
+      "narration": "The Expiring dropdown shows companies whose paid plan expires in a chosen window. A hint bar appears with the count. Click Clear filter to remove it.",
+      "startMark": "s15_start"
+    },
+    {
+      "pill": "",
+      "caption": "Setting Expired and an Expiry window together returns nothing.",
+      "narration": "If you set Status to Expired and also choose an Expiry window, you will see nothing. An expired plan is never inside an expiry window.",
+      "startMark": "s16_start"
+    },
+    {
+      "pill": "",
+      "caption": "Choose a <em>State</em>; the <em>District</em> list narrows automatically.",
+      "narration": "Choosing a state narrows the District dropdown to only the districts in that state. Pick a district to filter further.",
+      "startMark": "s17_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Refresh</em> reloads the list and clears every filter at once.",
+      "narration": "Refresh reloads the list from the server and clears every filter and search at once.",
+      "startMark": "s18_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Sort</em>: Latest joined by default. Six more options available.",
+      "narration": "The Sort dropdown defaults to Latest joined. You can also sort by employee count, today's attendance activity, or put active, trial or expired plans first.",
+      "startMark": "s19_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Export</em> saves the filtered rows as Excel or PDF.",
+      "narration": "The Export button saves exactly the rows shown after all filters, as an Excel file or a PDF. Both include name, contact, state, plan, status, employees and dates.",
+      "startMark": "s20_start"
+    },
+    {
+      "pill": "",
+      "caption": "The <em>Deleted</em> tab shows soft-deleted companies with a count badge.",
+      "narration": "Now open the Deleted tab. It shows companies that were soft-deleted. The badge shows how many there are.",
+      "startMark": "s21_start"
+    },
+    {
+      "pill": "",
+      "caption": "Each row shows who deleted it and when. <em>Restore</em> brings it back.",
+      "narration": "Each row shows the company name, contact, the operator who deleted it, and when. Restore moves it back to the main list.",
+      "startMark": "s22_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>Deactivate</em> keeps it in the main list. <em>Soft delete</em> moves it here.",
+      "narration": "Remember: Deactivate keeps the company in the main list for a quick switch back on. Soft delete moves it to this tab and removes it from the tile counts. They are different actions.",
+      "startMark": "s23_start"
+    },
+    {
+      "pill": "",
+      "caption": "Return to <em>Organizations</em> to see the full active list.",
+      "narration": "Click the Organizations tab to return to the full list.",
+      "startMark": "s24_start"
+    }
+  ],
+  "endMark": "s24_end"
+}

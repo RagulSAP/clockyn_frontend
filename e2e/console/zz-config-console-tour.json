@@ -1,0 +1,436 @@
+{
+  "slug": "console-tour",
+  "question": "What is on the console screen: the menu, the top bar, the bell and the chat button?",
+  "introIcon": "dashboard",
+  "badge": "Console tour",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -28,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "What is on the console screen: <em>the menu</em>, the top bar, the bell and the chat button?",
+      "narration": "What is on the console screen: the menu, the top bar, the bell and the chat button?"
+    },
+    {
+      "pill": "",
+      "caption": "This is the Clockyn Console. The <em>menu</em> is on the left and the <em>top bar</em> runs across the top.",
+      "narration": "This is the Clockyn Console. The menu is on the left and the top bar runs across the top.",
+      "startMark": "s2_start"
+    },
+    {
+      "pill": "",
+      "caption": "The menu has three groups: <em>Overview</em>, <em>Management</em> and <em>System</em>. Overview holds the <em>Dashboard</em>, the home page with the main numbers.",
+      "narration": "The menu has three groups: Overview, Management and System. Overview holds the Dashboard, the home page with the main numbers.",
+      "startMark": "s3_start",
+      "anchors": [
+        {
+          "mark": "s3_a",
+          "at": 0.26
+        },
+        {
+          "mark": "s3_b",
+          "at": 3.43
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Management begins with <em>Organizations</em>, the customer companies, and <em>Users</em>, the people who work in them.",
+      "narration": "Management begins with Organizations, the customer companies, and Users, the people who work in them.",
+      "startMark": "s4_start",
+      "anchors": [
+        {
+          "mark": "s4_a",
+          "at": 0.3
+        },
+        {
+          "mark": "s4_b",
+          "at": 4.06
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Subscriptions</em> is where plans are managed. <em>Referrals</em> holds referral codes and rewards. <em>Broadcasts</em> sends marketing messages to the app.",
+      "narration": "Subscriptions is where plans are managed. Referrals holds referral codes and rewards. Broadcasts sends marketing messages to the app.",
+      "startMark": "s5_start",
+      "anchors": [
+        {
+          "mark": "s5_a",
+          "at": 0.22
+        },
+        {
+          "mark": "s5_b",
+          "at": 3.47
+        },
+        {
+          "mark": "s5_c",
+          "at": 7.05
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Payments</em> lists every payment. <em>Coupons</em> holds discount codes. <em>Suggestions</em> shows the feature ideas companies send.",
+      "narration": "Payments lists every payment. Coupons holds discount codes. Suggestions shows the feature ideas companies send.",
+      "startMark": "s6_start",
+      "anchors": [
+        {
+          "mark": "s6_a",
+          "at": 0.25
+        },
+        {
+          "mark": "s6_b",
+          "at": 3.25
+        },
+        {
+          "mark": "s6_c",
+          "at": 5.95
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Video Hub</em> holds the guide videos. <em>Growth</em> shows where new companies came from and what they paid.",
+      "narration": "Video Hub holds the guide videos. Growth shows where new companies came from and what they paid.",
+      "startMark": "s7_start",
+      "anchors": [
+        {
+          "mark": "s7_a",
+          "at": 0.21
+        },
+        {
+          "mark": "s7_b",
+          "at": 3.24
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Clickstream</em> shows how people use the app. <em>App versions</em> records each app release and controls the update message.",
+      "narration": "Clickstream shows how people use the app. App versions records each app release and controls the update message.",
+      "startMark": "s8_start",
+      "anchors": [
+        {
+          "mark": "s8_a",
+          "at": 1.42
+        },
+        {
+          "mark": "s8_b",
+          "at": 3.96
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Only a <em>super admin</em> can add a version. Any operator can read the page and its history.",
+      "narration": "Only a super admin can add a version. Any operator can read the page and its history.",
+      "startMark": "s9_start"
+    },
+    {
+      "pill": "",
+      "caption": "<em>FAQ Hub</em> holds the questions customers read. System has the <em>Knowledge Base</em> for these help articles, then <em>Settings</em>.",
+      "narration": "FAQ Hub holds the questions customers read. System has the Knowledge Base for these help articles, then Settings.",
+      "startMark": "s10_start",
+      "anchors": [
+        {
+          "mark": "s10_a",
+          "at": 0.16
+        },
+        {
+          "mark": "s10_b",
+          "at": 3.02
+        },
+        {
+          "mark": "s10_c",
+          "at": 6.21
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Two <em>red badges</em> sit on the menu. The one on Users counts account deletion requests waiting.",
+      "narration": "Two red badges sit on the menu. The one on Users counts account deletion requests waiting.",
+      "startMark": "s11_start",
+      "anchors": [
+        {
+          "mark": "s11_a",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The one on <em>Suggestions</em> is the total number of suggestions, not only the unread ones.",
+      "narration": "The one on Suggestions is the total number of suggestions, not only the unread ones.",
+      "startMark": "s12_start",
+      "anchors": [
+        {
+          "mark": "s12_a",
+          "at": 0.27
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "At the bottom of the menu are your <em>name, e-mail and role</em>, and the <em>log-out icon</em>.",
+      "narration": "At the bottom of the menu are your name, e-mail and role, and the log-out icon.",
+      "startMark": "s13_start",
+      "anchors": [
+        {
+          "mark": "s13_a",
+          "at": 0.16
+        },
+        {
+          "mark": "s13_b",
+          "at": 3.21
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "In the top bar, the <em>title</em> names the page. On a narrow screen, a <em>menu button</em> also appears there.",
+      "narration": "In the top bar, the title names the page. On a narrow screen, a menu button also appears there.",
+      "startMark": "s14_start",
+      "anchors": [
+        {
+          "mark": "s14_a",
+          "at": 0.61
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The <em>search box</em> in this Dashboard top bar does not filter anything yet, so do not use it.",
+      "narration": "The search box in this Dashboard top bar does not filter anything yet, so do not use it.",
+      "startMark": "s15_start",
+      "anchors": [
+        {
+          "mark": "s15_a",
+          "at": 0.38
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Ask KB</em> opens the Knowledge Base assistant from any page.",
+      "narration": "Ask KB opens the Knowledge Base assistant from any page.",
+      "startMark": "s16_start",
+      "anchors": [
+        {
+          "mark": "s16_a",
+          "at": 0.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The <em>moon button</em> switches between the light and the dark theme.",
+      "narration": "The moon button switches between the light and the dark theme.",
+      "startMark": "s17_start",
+      "anchors": [
+        {
+          "mark": "s17_a",
+          "at": 0.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Refresh</em> reloads the numbers on this page. Your name and role are shown at the far right.",
+      "narration": "Refresh reloads the numbers on this page. Your name and role are shown at the far right.",
+      "startMark": "s18_start",
+      "anchors": [
+        {
+          "mark": "s18_a",
+          "at": 0.64
+        },
+        {
+          "mark": "s18_b",
+          "at": 3.54
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The <em>bell</em> opens a list called <em>Needs your attention</em>, with Live chat, Account deletion requests and Feature suggestions.",
+      "narration": "The bell opens a list called Needs your attention, with Live chat, Account deletion requests and Feature suggestions.",
+      "startMark": "s19_start",
+      "anchors": [
+        {
+          "mark": "s19_a",
+          "at": 0.92
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The chat count updates by itself. The other two update when you reload the page.",
+      "narration": "The chat count updates by itself. The other two update when you reload the page.",
+      "startMark": "s20_start"
+    },
+    {
+      "pill": "",
+      "caption": "When nothing needs attention, the list says <em>You're all caught up</em>, and the red dot on the bell goes away.",
+      "narration": "When nothing needs attention, the list says You're all caught up, and the red dot on the bell goes away.",
+      "startMark": "s21_start",
+      "anchors": [
+        {
+          "mark": "s21_a",
+          "at": 1.97
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "The round <em>chat button</em> at the bottom right opens Live Chat, with its unread number on it.",
+      "narration": "The round chat button at the bottom right opens Live Chat, with its unread number on it.",
+      "startMark": "s22_start",
+      "anchors": [
+        {
+          "mark": "s22_a",
+          "at": 3.65
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "It appears on every page except Live Chat itself. <em>Open full page</em> goes to the whole Live Chat page.",
+      "narration": "It appears on every page except Live Chat itself. Open full page goes to the whole Live Chat page.",
+      "startMark": "s23_start",
+      "anchors": [
+        {
+          "mark": "s23_a",
+          "at": 2.89
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Every page follows the same patterns. <em>Statistic tiles</em> are often links, and this one opens Organizations.",
+      "narration": "Every page follows the same patterns. Statistic tiles are often links, and this one opens Organizations.",
+      "startMark": "s24_start",
+      "anchors": [
+        {
+          "mark": "s24_a",
+          "at": 4.92
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Above each table are a <em>search box</em> and <em>filters</em>. Type or choose a value and the rows narrow.",
+      "narration": "Above each table are a search box and filters. Type or choose a value and the rows narrow.",
+      "startMark": "s25_start",
+      "anchors": [
+        {
+          "mark": "s25_a",
+          "at": 0.75
+        },
+        {
+          "mark": "s25_b",
+          "at": 4.35
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "If nothing matches, the list says so in plain words instead of showing an empty table.",
+      "narration": "If nothing matches, the list says so in plain words instead of showing an empty table.",
+      "startMark": "s26_start",
+      "anchors": [
+        {
+          "mark": "s26_a",
+          "at": 2.13
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Export</em> saves an Excel or PDF file of the rows you are looking at.",
+      "narration": "Export saves an Excel or PDF file of the rows you are looking at.",
+      "startMark": "s27_start",
+      "anchors": [
+        {
+          "mark": "s27_a",
+          "at": 1.18
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "While data loads you see <em>loading bars</em>. If a block fails, a <em>Try again</em> button appears.",
+      "narration": "While data loads you see loading bars. If a block fails, a Try again button appears.",
+      "startMark": "s28_start",
+      "anchors": [
+        {
+          "mark": "s28_a",
+          "at": 3.23
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Small messages</em> at the bottom confirm an action, such as copying a link, then fade away.",
+      "narration": "Small messages at the bottom confirm an action, such as copying a link, then fade away.",
+      "startMark": "s29_start",
+      "anchors": [
+        {
+          "mark": "s29_a",
+          "at": 3.7
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "<em>Confirmation boxes</em> ask before anything final. This is the log-out box.",
+      "narration": "Confirmation boxes ask before anything final. This is the log-out box.",
+      "startMark": "s30_start",
+      "anchors": [
+        {
+          "mark": "s30_a",
+          "at": 2.38
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "Dialogs close only with their <em>X, Cancel or Escape</em>. Clicking outside does nothing.",
+      "narration": "Dialogs close only with their X, Cancel or Escape. Clicking outside does nothing.",
+      "startMark": "s31_start",
+      "anchors": [
+        {
+          "mark": "s31_a",
+          "at": 1.83
+        },
+        {
+          "mark": "s31_b",
+          "at": 5.31
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "On a phone width, the menu hides behind a <em>button</em> and tables turn into <em>cards</em>.",
+      "narration": "On a phone width, the menu hides behind a button and tables turn into cards.",
+      "startMark": "s32_start",
+      "anchors": [
+        {
+          "mark": "s32_a",
+          "at": 2.31
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "caption": "That is the whole screen: the menu, the top bar, the bell and the chat button.",
+      "narration": "That is the whole screen: the menu, the top bar, the bell and the chat button.",
+      "startMark": "s33_start"
+    }
+  ],
+  "endMark": "s33_end"
+}

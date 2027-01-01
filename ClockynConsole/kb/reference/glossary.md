@@ -13,7 +13,7 @@ This glossary explains the terms used across the Clockyn Console and its knowled
 ## Terms
 
 ### Account deletion request
-A company owner's request to have the account and its data removed. Deleting is permanent and asks for an e-mail code. See [Account deletion requests](kb:account-deletion-requests).
+A company owner's request to have the account and its data removed. Deleting is permanent and asks you to type the organisation name. See [Account deletion requests](kb:account-deletion-requests).
 
 ### Active Today
 A Dashboard card listing organisations with punch activity right now. See [Dashboard](kb:dashboard).

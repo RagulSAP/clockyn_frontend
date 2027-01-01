@@ -569,7 +569,7 @@ test('record the flow', async () => {
   await hold(4.5);
 
   mark('s32_start');
-  await hold(4.5);
+  await hold(5.5);
 
   mark('s33_start');
   await hold(4.5);

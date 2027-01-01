@@ -56,9 +56,9 @@ Two clocks run, and the shorter one wins.
 
 Click the log-out icon at the bottom of the left menu (next to your name). A box asks **Log out of Clockyn?** and explains that you will need a code sent to your e-mail to sign in again. Choose **Log out** to confirm or **Stay signed in** to cancel. Logging out clears the session from the browser.
 
-## Extra code checks for destructive actions
+## Extra checks for destructive actions
 
-Deleting an account on the Account Deletion Requests page and deleting an organisation on the Organizations page ask for one more e-mail code, sent to your own address, before they go ahead. Type the six digits and confirm. This is a safety step and it works like the login code.
+Deleting an account on the Account Deletion Requests page and deleting an organisation on the Organizations page ask you to type the organisation name before they go ahead. The delete button stays off until the name matches. This is a safety step. No e-mail code is needed.
 
 ## What can go wrong
 

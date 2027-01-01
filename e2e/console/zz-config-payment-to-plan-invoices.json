@@ -1,0 +1,273 @@
+{
+  "slug": "payment-to-plan-invoices",
+  "question": "How does a payment become a plan, and how do I download invoices in bulk?",
+  "introIcon": "receipt",
+  "badge": "Any operator",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console — Payments",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -22,
+  "gap": 0.5,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "How does a payment become a plan, and how do I download invoices in bulk?",
+      "narration": "How does a payment become a plan, and how do I download invoices in bulk?"
+    },
+    {
+      "pill": "",
+      "startMark": "sidebar",
+      "caption": "Under Management, open <em>Payments</em>. Any operator can review this page.",
+      "narration": "Under Management, open Payments. Any operator can review this page.",
+      "anchors": [{ "mark": "sidebar_0", "at": 1.9 }]
+    },
+    {
+      "pill": "",
+      "startMark": "readonly",
+      "caption": "This page is <em>read only</em>. Filtering never changes a transaction.",
+      "narration": "This page is read only. Filtering never changes a transaction.",
+      "anchors": [{ "mark": "readonly_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "total",
+      "caption": "<em>Total Payments</em> counts every transaction that matches your current filters.",
+      "narration": "Total Payments counts every transaction that matches your current filters.",
+      "anchors": [{ "mark": "total_0", "at": 1.1 }]
+    },
+    {
+      "pill": "",
+      "startMark": "revenue",
+      "caption": "<em>Total Revenue</em> sums the amounts on Paid rows, including GST.",
+      "narration": "Total Revenue sums the amounts on Paid rows, including GST.",
+      "anchors": [{ "mark": "revenue_0", "at": 1.0 }]
+    },
+    {
+      "pill": "",
+      "startMark": "paid",
+      "caption": "<em>Paid</em> and <em>Failed</em> tile how many orders settled versus were declined.",
+      "narration": "Paid and Failed tile how many orders settled versus were declined.",
+      "anchors": [{ "mark": "paid_0", "at": 1.2 }]
+    },
+    {
+      "pill": "",
+      "startMark": "pending",
+      "caption": "<em>Pending</em> shows orders created but not yet paid — a customer may finish later.",
+      "narration": "Pending shows orders created but not yet paid. A customer may finish later.",
+      "anchors": [{ "mark": "pending_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "freetrial",
+      "caption": "<em>Free Trial</em> counts organisations currently in their trial — not filtered by date.",
+      "narration": "Free Trial counts organisations currently in their trial, and is not filtered by date.",
+      "anchors": [{ "mark": "freetrial_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "search",
+      "caption": "Type an organisation name in <em>Search</em> to narrow the table.",
+      "narration": "Type an organisation name in Search to narrow the table.",
+      "anchors": [{ "mark": "search_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "filter",
+      "caption": "Use the <em>Status</em> drop-down to show only Paid, Failed or Pending rows.",
+      "narration": "Use the Status drop-down to show only Paid, Failed, or Pending rows.",
+      "anchors": [{ "mark": "filter_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "daterange",
+      "caption": "Set <em>From</em> and <em>To</em> dates to focus on a specific period.",
+      "narration": "Set From and To dates to focus on a specific period.",
+      "anchors": [{ "mark": "daterange_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "quickbtn",
+      "caption": "Or use a <em>quick button</em> — Last 7 Days, Last 30 Days and so on — to jump straight there.",
+      "narration": "Or use a quick button: Last 7 Days, Last 30 Days, and so on, to jump straight there.",
+      "anchors": [{ "mark": "quickbtn_0", "at": 1.4 }]
+    },
+    {
+      "pill": "",
+      "startMark": "clearfilters",
+      "caption": "Click <em>All</em> to remove the date filter and return to the full list.",
+      "narration": "Click All to remove the date filter and return to the full list.",
+      "anchors": [{ "mark": "clearfilters_0", "at": 1.2 }]
+    },
+    {
+      "pill": "",
+      "startMark": "barchart",
+      "caption": "The <em>bar chart</em> shows monthly revenue over the last 6 months.",
+      "narration": "The bar chart shows monthly revenue over the last 6 months.",
+      "anchors": [{ "mark": "barchart_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "12m",
+      "caption": "Switch to <em>12M</em> for a full year. Taller bars are higher revenue months.",
+      "narration": "Switch to 12M for a full year. Taller bars are higher revenue months.",
+      "anchors": [{ "mark": "12m_0", "at": 1.4 }]
+    },
+    {
+      "pill": "",
+      "startMark": "6m",
+      "caption": "Switch back to <em>6M</em>. The chart can cover fewer months than Total Revenue.",
+      "narration": "Switch back to 6M. The chart can cover fewer months than Total Revenue.",
+      "anchors": [{ "mark": "6m_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "donut",
+      "caption": "The <em>Payment Status</em> ring groups all transactions by status.",
+      "narration": "The Payment Status ring groups all transactions by status.",
+      "anchors": [{ "mark": "donut_0", "at": 1.4 }]
+    },
+    {
+      "pill": "",
+      "startMark": "legend",
+      "caption": "Read the counts and percentages in the legend — Pending here means <em>Created</em> only.",
+      "narration": "Read the counts and percentages in the legend. Pending here means Created orders only.",
+      "anchors": [{ "mark": "legend_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "export",
+      "caption": "Open <em>Export</em> to download the current filtered list as Excel or PDF.",
+      "narration": "Open Export to download the current filtered list as Excel or PDF.",
+      "anchors": [{ "mark": "export_0", "at": 1.8 }]
+    },
+    {
+      "pill": "",
+      "startMark": "exportexcel",
+      "caption": "Choose <em>Export Excel</em> for a spreadsheet you can sort and analyse.",
+      "narration": "Choose Export Excel for a spreadsheet you can sort and analyse.",
+      "anchors": [{ "mark": "exportexcel_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "exportpdf",
+      "caption": "Open <em>Export</em> again and choose <em>Export PDF</em> for a fixed printable report.",
+      "narration": "Open Export again and choose Export PDF for a fixed printable report.",
+      "anchors": [{ "mark": "exportpdf_0", "at": 1.5 }]
+    },
+    {
+      "pill": "Bulk invoices",
+      "startMark": "bulksection",
+      "caption": "Scroll down to <em>Bulk invoice download</em>. This exports every invoice PDF in a date range, plus a consolidated Excel summary, all in one ZIP.",
+      "narration": "Scroll down to Bulk invoice download. This exports every invoice PDF in a date range, plus a consolidated Excel summary, all in one ZIP.",
+      "anchors": [{ "mark": "bulksection_0", "at": 2.0 }]
+    },
+    {
+      "pill": "",
+      "startMark": "bisetfrom",
+      "caption": "Set the <em>From</em> date. The Download ZIP button stays off until both dates are filled.",
+      "narration": "Set the From date. The Download ZIP button stays off until both dates are filled.",
+      "anchors": [{ "mark": "bisetfrom_0", "at": 1.8 }]
+    },
+    {
+      "pill": "",
+      "startMark": "bisetto",
+      "caption": "Now set the <em>To</em> date. The button enables as soon as both are set.",
+      "narration": "Now set the To date. The button enables as soon as both are set.",
+      "anchors": [{ "mark": "bisetto_0", "at": 1.8 }]
+    },
+    {
+      "pill": "",
+      "startMark": "bidownload",
+      "caption": "Click <em>Download ZIP</em>. A progress modal opens while the server prepares the file.",
+      "narration": "Click Download ZIP. A progress modal opens while the server prepares the file.",
+      "anchors": [{ "mark": "bidownload_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "biprogress",
+      "caption": "The bar climbs to 100%. For large ranges this may take a moment.",
+      "narration": "The bar climbs to 100 percent. For large ranges this may take a moment.",
+      "anchors": [{ "mark": "biprogress_0", "at": 2.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "biready",
+      "caption": "<em>Download ready!</em> The ZIP file is now in your browser's download folder.",
+      "narration": "Download ready! The ZIP file is now in your browser's download folder.",
+      "anchors": [{ "mark": "biready_0", "at": 1.8 }]
+    },
+    {
+      "pill": "",
+      "startMark": "biclose",
+      "caption": "Click <em>Close</em> and pick a different range to try the empty case.",
+      "narration": "Click Close and pick a different range to try the empty case.",
+      "anchors": [{ "mark": "biclose_0", "at": 1.3 }]
+    },
+    {
+      "pill": "",
+      "startMark": "biempty",
+      "caption": "If the server finds no invoices, it returns <em>No invoices found for the selected date range</em>.",
+      "narration": "If the server finds no invoices, it returns: No invoices found for the selected date range.",
+      "anchors": [{ "mark": "biempty_0", "at": 2.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "biemptyclose",
+      "caption": "Close the modal, adjust your dates and try again.",
+      "narration": "Close the modal, adjust your dates and try again.",
+      "anchors": [{ "mark": "biemptyclose_0", "at": 1.3 }]
+    },
+    {
+      "pill": "Payment → Plan",
+      "startMark": "flow1",
+      "caption": "Here is how a payment becomes an active plan. The app sends a checkout request to the server.",
+      "narration": "Here is how a payment becomes an active plan. The app sends a checkout request to the server.",
+      "anchors": [{ "mark": "flow1_0", "at": 2.0 }]
+    },
+    {
+      "pill": "",
+      "startMark": "flow2",
+      "caption": "The server prices the plan, applies any coupon or referral reward, and creates a Razorpay order with status <em>Created</em>.",
+      "narration": "The server prices the plan, applies any coupon or referral reward, and creates a Razorpay order with status Created.",
+      "anchors": [{ "mark": "flow2_0", "at": 2.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "flow3",
+      "caption": "The customer pays on Razorpay's checkout. The app's <em>verify</em> step and Razorpay's <em>webhook</em> then race to reach the server.",
+      "narration": "The customer pays on Razorpay's checkout. The app's verify step and Razorpay's webhook then race to reach the server.",
+      "anchors": [{ "mark": "flow3_0", "at": 2.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "flow4",
+      "caption": "Whichever arrives first activates the plan. The payment is saved as <em>Paid</em>, a new subscription starts, older subscriptions become <em>Inactive</em>, and an invoice is e-mailed.",
+      "narration": "Whichever arrives first activates the plan. The payment is saved as Paid, a new subscription starts, older subscriptions become Inactive, and an invoice is e-mailed.",
+      "anchors": [{ "mark": "flow4_0", "at": 3.0 }]
+    },
+    {
+      "pill": "",
+      "startMark": "flow5",
+      "caption": "A failed e-mail does <em>not</em> stop the plan from activating.",
+      "narration": "A failed e-mail does not stop the plan from activating.",
+      "anchors": [{ "mark": "flow5_0", "at": 1.5 }]
+    },
+    {
+      "pill": "",
+      "startMark": "referral",
+      "caption": "If the company used a referral or promoter code, their reward and the referrer's commission are <em>unlocked</em> at this first paid plan.",
+      "narration": "If the company used a referral or promoter code, their reward and the referrer's commission are unlocked at this first paid plan.",
+      "anchors": [{ "mark": "referral_0", "at": 2.0 }]
+    },
+    {
+      "pill": "",
+      "startMark": "c42",
+      "caption": "If a payment did not activate a plan — failed orders, abandoned payments, refunds, or a plan flag — see <em>C42</em> for the investigation steps.",
+      "narration": "If a payment did not activate a plan, such as a failed order, an abandoned payment, a refund, or a plan flag, see video C42 for the investigation steps.",
+      "anchors": [{ "mark": "c42_0", "at": 2.0 }]
+    }
+  ],
+  "endMark": "done"
+}

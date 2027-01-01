@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-30",
+  "generated": "2026-12-31",
   "count": 39,
   "categories": [
     "Getting started",
@@ -95,7 +95,7 @@
           "id": "can-i-use-the-console-on-a-phone"
         }
       ],
-      "words": 856,
+      "words": 857,
       "order": 1
     },
     {
@@ -157,8 +157,8 @@
         },
         {
           "level": 2,
-          "text": "Extra code checks for destructive actions",
-          "id": "extra-code-checks-for-destructive-actions"
+          "text": "Extra checks for destructive actions",
+          "id": "extra-checks-for-destructive-actions"
         },
         {
           "level": 2,
@@ -191,7 +191,7 @@
           "id": "what-happens-after-a-console-update"
         }
       ],
-      "words": 1084,
+      "words": 1080,
       "order": 2
     },
     {
@@ -217,7 +217,7 @@
         "authorization"
       ],
       "page": "settings.html",
-      "updated": "2026-12-28",
+      "updated": "2026-12-31",
       "related": [
         "signing-in",
         "settings-page",
@@ -279,7 +279,7 @@
           "id": "is-a-company-admin-able-to-sign-in-here"
         }
       ],
-      "words": 1080,
+      "words": 1083,
       "order": 3
     },
     {
@@ -463,7 +463,7 @@
           "id": "i-am-new-where-do-i-start"
         }
       ],
-      "words": 1040,
+      "words": 1041,
       "order": 5
     },
     {
@@ -3354,7 +3354,7 @@
           "id": "what-does-excluding-gst-mean"
         }
       ],
-      "words": 1199,
+      "words": 1200,
       "order": 31
     },
     {

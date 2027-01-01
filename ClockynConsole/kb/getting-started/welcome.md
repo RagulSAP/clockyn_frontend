@@ -55,7 +55,7 @@ Each page-level topic follows the same pattern: what the page is for, what each 
 6. Follow the [Daily checklist](kb:daily-checklist) for one day, with a colleague nearby.
 7. Skim the [Glossary](kb:glossary) and keep [Troubleshooting](kb:troubleshooting) handy.
 
-> **Tip** Do not change anything while you are learning. Reading, searching, filtering and exporting never change customer data. Actions that change data always show a button or a confirmation box first, and the most destructive ones (deleting an account or an organisation) ask for another e-mail code.
+> **Tip** Do not change anything while you are learning. Reading, searching, filtering and exporting never change customer data. Actions that change data always show a button or a confirmation box first, and the most destructive ones (deleting an account or an organisation) ask you to type the organisation name.
 
 ## Common questions
 

@@ -1,0 +1,613 @@
+{
+  "slug": "payments-page",
+  "question": "How do I read the Payments page: tiles, filters, charts and export?",
+  "introIcon": "credit-card",
+  "badge": "Payments",
+  "watermark": "AuroCloud Technologies",
+  "windowTitle": "Clockyn Console",
+  "voice": "Microsoft David Desktop",
+  "rate": 0,
+  "music": "generated",
+  "musicLufs": -28,
+  "gap": 0.25,
+  "scenes": [
+    {
+      "pill": "",
+      "caption": "How do I read the Payments page: tiles, filters, charts and export?",
+      "narration": "How do I read the Payments page: tiles, filters, charts and export?"
+    },
+    {
+      "pill": "",
+      "startMark": "sidebar",
+      "caption": "Under Management, open <em>Payments</em>. Any operator can review transactions here.",
+      "narration": "Under Management, open Payments. Any operator can review transactions here.",
+      "anchors": [
+        {
+          "mark": "sidebar_0",
+          "at": 1.9
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "readonly",
+      "caption": "This page is <em>read only</em>. Filtering the list never changes a payment.",
+      "narration": "This page is read only. Filtering the list never changes a payment.",
+      "anchors": [
+        {
+          "mark": "readonly_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "total",
+      "caption": "Start with <em>Total Payments</em>. It counts the rows that match your filters.",
+      "narration": "Start with Total Payments. It counts the rows that match your filters.",
+      "anchors": [
+        {
+          "mark": "total_0",
+          "at": 1.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "revenue",
+      "caption": "<em>Total Revenue</em> adds up the amounts on Paid rows, including GST.",
+      "narration": "Total Revenue adds up the amounts on Paid rows, including GST.",
+      "anchors": [
+        {
+          "mark": "revenue_0",
+          "at": 1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "pending",
+      "caption": "The <em>Pending</em> tile says <em>Awaiting + expired trials</em>. It combines two counts.",
+      "narration": "The Pending tile says Awaiting + expired trials. It combines two counts.",
+      "anchors": [
+        {
+          "mark": "pending_0",
+          "at": 1.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "pendingRule",
+      "caption": "It counts <em>Created</em> rows plus organizations whose latest paid plan has expired.",
+      "narration": "It counts Created rows plus organizations whose latest paid plan has expired.",
+      "anchors": [
+        {
+          "mark": "pendingRule_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "failed",
+      "caption": "<em>Failed</em> counts payment rows marked Failed, not every unsuccessful checkout.",
+      "narration": "Failed counts payment rows marked Failed, not every unsuccessful checkout.",
+      "anchors": [
+        {
+          "mark": "failed_0",
+          "at": 1.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "rate",
+      "caption": "<em>Success Rate</em> divides the number of Paid rows by all the rows shown.",
+      "narration": "Success Rate divides the number of Paid rows by all the rows shown.",
+      "anchors": [
+        {
+          "mark": "rate_0",
+          "at": 1.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "trial",
+      "caption": "<em>Free Trial</em> counts organizations that have never bought a plan.",
+      "narration": "Free Trial counts organizations that have never bought a plan.",
+      "anchors": [
+        {
+          "mark": "trial_0",
+          "at": 1.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "trialRule",
+      "caption": "That count stays the same when you filter payments. Watch it later.",
+      "narration": "That count stays the same when you filter payments. Watch it later.",
+      "anchors": [
+        {
+          "mark": "trialRule_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "table",
+      "caption": "Scroll down to <em>Payment Transactions</em>. Each row represents one confirmed payment.",
+      "narration": "Scroll down to Payment Transactions. Each row represents one confirmed payment.",
+      "anchors": [
+        {
+          "mark": "table_0",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "id",
+      "caption": "Use the <em>Payment ID</em> from Razorpay to match a customer receipt.",
+      "narration": "Use the Payment ID from Razorpay to match a customer receipt.",
+      "anchors": [
+        {
+          "mark": "id_0",
+          "at": 1.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "company",
+      "caption": "<em>Organization</em> tells you who paid. <em>Plan</em> names the plan they bought.",
+      "narration": "Organization tells you who paid. Plan names the plan they bought.",
+      "anchors": [
+        {
+          "mark": "company_0",
+          "at": 1
+        },
+        {
+          "mark": "company_1",
+          "at": 3.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "amount",
+      "caption": "<em>Amount</em> is the full charge, including GST. Do not add tax again.",
+      "narration": "Amount is the full charge, including GST. Do not add tax again.",
+      "anchors": [
+        {
+          "mark": "amount_0",
+          "at": 1.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "paidRow",
+      "caption": "<em>Status</em> shows Paid in green. <em>Date</em> is when the payment was recorded.",
+      "narration": "Status shows Paid in green. Date is when the payment was recorded.",
+      "anchors": [
+        {
+          "mark": "paidRow_0",
+          "at": 1.1
+        },
+        {
+          "mark": "paidRow_1",
+          "at": 3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "why",
+      "caption": "Only successful payments are normally saved here, so expect mostly <em>Paid</em> rows.",
+      "narration": "Only successful payments are normally saved here, so expect mostly Paid rows.",
+      "anchors": [
+        {
+          "mark": "why_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "orders",
+      "caption": "A <em>100%</em> success rate is normal. Failed or abandoned attempts stay with orders.",
+      "narration": "A 100% success rate is normal. Failed or abandoned attempts stay with orders.",
+      "anchors": [
+        {
+          "mark": "orders_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "findId",
+      "caption": "In the top search box, enter part of a <em>Payment ID</em> to isolate one transaction.",
+      "narration": "In the top search box, enter part of a Payment ID to isolate one transaction.",
+      "anchors": [
+        {
+          "mark": "findId_0",
+          "at": 1.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "findOrg",
+      "caption": "Replace it with <em>Sunrise</em> to find payments from that organization.",
+      "narration": "Replace it with Sunrise to find payments from that organization.",
+      "anchors": [
+        {
+          "mark": "findOrg_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "findPlan",
+      "caption": "Search for <em>Prime</em> to compare that plan across different organizations.",
+      "narration": "Search for Prime to compare that plan across different organizations.",
+      "anchors": [
+        {
+          "mark": "findPlan_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "clear",
+      "caption": "Clear the search before checking statuses. The full payment count returns.",
+      "narration": "Clear the search before checking statuses. The full payment count returns.",
+      "anchors": [
+        {
+          "mark": "clear_0",
+          "at": 1.2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "paid",
+      "caption": "Open <em>All Status</em> and choose <em>Paid</em>. All the payments here still match.",
+      "narration": "Open All Status and choose Paid. All the payments here still match.",
+      "anchors": [
+        {
+          "mark": "paid_0",
+          "at": 2.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "pendingFilter",
+      "caption": "Choose <em>Pending</em>. An empty table can coexist with a positive Pending tile.",
+      "narration": "Choose Pending. An empty table can coexist with a positive Pending tile.",
+      "anchors": [
+        {
+          "mark": "pendingFilter_0",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "pendingReason",
+      "caption": "An expired plan adds to the tile without creating a Pending payment row.",
+      "narration": "An expired plan adds to the tile without creating a Pending payment row.",
+      "anchors": [
+        {
+          "mark": "pendingReason_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "failedFilter",
+      "caption": "Select <em>Failed</em>. No payments found means no saved rows match this filter.",
+      "narration": "Select Failed. No payments found means no saved rows match this filter.",
+      "anchors": [
+        {
+          "mark": "failedFilter_0",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "createdFilter",
+      "caption": "Choose <em>Created</em> to check for that exact status, separately from Pending.",
+      "narration": "Choose Created to check for that exact status, separately from Pending.",
+      "anchors": [
+        {
+          "mark": "createdFilter_0",
+          "at": 2.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "allStatus",
+      "caption": "Return to <em>All Status</em> before checking a different period.",
+      "narration": "Return to All Status before checking a different period.",
+      "anchors": [
+        {
+          "mark": "allStatus_0",
+          "at": 2.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "dateBar",
+      "caption": "Use the date controls <em>above</em> Bulk invoice download to filter payments.",
+      "narration": "Use the date controls above Bulk invoice download to filter payments.",
+      "anchors": [
+        {
+          "mark": "dateBar_0",
+          "at": 1.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "range",
+      "caption": "Enter <em>From</em> and <em>To</em> dates. Payments on both dates are included.",
+      "narration": "Enter From and To dates. Payments on both dates are included.",
+      "anchors": [
+        {
+          "mark": "range_0",
+          "at": 1.3
+        },
+        {
+          "mark": "range_1",
+          "at": 3.7
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "week",
+      "caption": "For a quick check, click <em>Last 7D</em> and watch the dates change.",
+      "narration": "For a quick check, click Last 7D and watch the dates change.",
+      "anchors": [
+        {
+          "mark": "week_0",
+          "at": 1.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "month",
+      "caption": "Choose <em>Last 30D</em> to widen the range and compare the payment count.",
+      "narration": "Choose Last 30D to widen the range and compare the payment count.",
+      "anchors": [
+        {
+          "mark": "month_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "quarter",
+      "caption": "Choose <em>Last 90D</em> for a longer view of recent payments.",
+      "narration": "Choose Last 90D for a longer view of recent payments.",
+      "anchors": [
+        {
+          "mark": "quarter_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "thisMonth",
+      "caption": "Select <em>This Month</em>, then check the starting date before reporting totals.",
+      "narration": "Select This Month, then check the starting date before reporting totals.",
+      "anchors": [
+        {
+          "mark": "thisMonth_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "correct",
+      "caption": "Here <em>From</em> includes the previous month's last day. Change it to the first.",
+      "narration": "Here From includes the previous month's last day. Change it to the first.",
+      "anchors": [
+        {
+          "mark": "correct_0",
+          "at": 2.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "allDates",
+      "caption": "Choose <em>All</em> to clear both dates. Other filters stay in place.",
+      "narration": "Choose All to clear both dates. Other filters stay in place.",
+      "anchors": [
+        {
+          "mark": "allDates_0",
+          "at": 1.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "chart",
+      "caption": "Scroll up to <em>Monthly Revenue</em>. Each bar totals Paid payments for one month.",
+      "narration": "Scroll up to Monthly Revenue. Each bar totals Paid payments for one month.",
+      "anchors": [
+        {
+          "mark": "chart_0",
+          "at": 2.1
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "barTip",
+      "caption": "Hover over a bar to see the month and its exact revenue.",
+      "narration": "Hover over a bar to see the month and its exact revenue.",
+      "anchors": [
+        {
+          "mark": "barTip_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "year",
+      "caption": "With dates cleared, select <em>1Y</em> to compare twelve months of revenue.",
+      "narration": "With dates cleared, select 1Y to compare twelve months of revenue.",
+      "anchors": [
+        {
+          "mark": "year_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "six",
+      "caption": "Switch back to <em>6M</em>. The chart can cover fewer months than Total Revenue.",
+      "narration": "Switch back to 6M. The chart can cover fewer months than Total Revenue.",
+      "anchors": [
+        {
+          "mark": "six_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "donut",
+      "caption": "The <em>Payment Status</em> ring groups transactions. Read the counts and percentages beside it.",
+      "narration": "The Payment Status ring groups transactions. Read the counts and percentages beside it.",
+      "anchors": [
+        {
+          "mark": "donut_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "legend",
+      "caption": "Here <em>Pending</em> counts Created payments only. Expired plans do not enter the chart.",
+      "narration": "Here Pending counts Created payments only. Expired plans do not enter the chart.",
+      "anchors": [
+        {
+          "mark": "legend_0",
+          "at": 1.3
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "narrow",
+      "caption": "Search for <em>Sunrise</em> again. Both charts redraw using only matching payments.",
+      "narration": "Search for Sunrise again. Both charts redraw using only matching payments.",
+      "anchors": [
+        {
+          "mark": "narrow_0",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "unchanged",
+      "caption": "Compare <em>Total Payments</em> with the ring. <em>Free Trial</em> still shows the original count.",
+      "narration": "Compare Total Payments with the ring. Free Trial still shows the original count.",
+      "anchors": [
+        {
+          "mark": "unchanged_0",
+          "at": 1.1
+        },
+        {
+          "mark": "unchanged_1",
+          "at": 3.9
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "export",
+      "caption": "Keep the search in place and open <em>Export</em> for the filtered rows.",
+      "narration": "Keep the search in place and open Export for the filtered rows.",
+      "anchors": [
+        {
+          "mark": "export_0",
+          "at": 1.8
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "excel",
+      "caption": "Choose <em>Export Excel</em> for a spreadsheet you can sort and analyze.",
+      "narration": "Choose Export Excel for a spreadsheet you can sort and analyze.",
+      "anchors": [
+        {
+          "mark": "excel_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "reopen",
+      "caption": "For a printable copy, open <em>Export</em> again without changing your filters.",
+      "narration": "For a printable copy, open Export again without changing your filters.",
+      "anchors": [
+        {
+          "mark": "reopen_0",
+          "at": 2
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "pdf",
+      "caption": "Choose <em>Export PDF</em> for a fixed report of the same transactions.",
+      "narration": "Choose Export PDF for a fixed report of the same transactions.",
+      "anchors": [
+        {
+          "mark": "pdf_0",
+          "at": 1.6
+        }
+      ]
+    },
+    {
+      "pill": "",
+      "startMark": "finish",
+      "caption": "Look for <em>Clockyn_Payments_</em> followed by the date in your browser's downloads.",
+      "narration": "Look for Clockyn_Payments_ followed by the date in your browser's downloads.",
+      "anchors": [
+        {
+          "mark": "finish_0",
+          "at": 1.5
+        }
+      ]
+    }
+  ],
+  "endMark": "done"
+}

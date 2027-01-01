@@ -5,7 +5,7 @@ category: Getting started
 audience: all
 tags: roles, permissions, super admin, role 1, role 2, staff, operator, admin, access, cannot see button, read only, who can, add user, authorization
 page: settings.html
-updated: 2026-12-28
+updated: 2026-12-31
 related: signing-in, settings-page, referrals-c2c, referrals-b2c, video-hub, faq-hub
 ---
 
@@ -35,8 +35,8 @@ Who can do this: this table is the rule on both the page (the buttons) and the s
 | Subscriptions: plans | Add, edit and delete plans | Same |
 | Coupons | Add, edit and delete | Same |
 | Live Chat, Suggestions | Read and reply | Same |
-| Account deletion requests: delete an account | Allowed (asks for an extra e-mail code) | Same |
-| Organizations: edit, activate, deactivate or delete an organisation | Allowed (deleting asks for an extra e-mail code) | Same |
+| Account deletion requests: delete an account | Allowed (you type the organisation name to confirm) | Same |
+| Organizations: activate, deactivate, soft delete, restore or hard delete an organisation | Allowed (deleting asks you to type the organisation name) | Same |
 | Users: delete a manager or employee | Allowed (the browser asks you to confirm) | Same |
 | Referrals: change the C2C discount percent | No | Yes |
 | Referrals: void a reward | No | Yes |
