@@ -13,13 +13,51 @@ from PIL import Image
 
 from cleanup import Clip, MergeClip, export_phone_screens, run_ffmpeg
 from screen_replace import (DeviceShot, ScreenCue, ScreenEffects, ScreenLayer, ScreenRenderer, ScreenTrack,
-                            auto_track_screens, composite_frame, detect_screen, scan_screens,
+                            auto_track_screens, composite_frame, detect_screen, frame_range, scan_screens,
                             suggested_times, track_screen, validate_corners)
 from studio_project import save_project
 from test_cleanup import make_editor
 
 
+def small_phone(marks: int = 4) -> np.ndarray:
+    gray = np.full((960, 540), 200, np.uint8)
+    cv2.rectangle(gray, (166, 297), (234, 438), 20, -1)
+    cv2.line(gray, (168, 295), (232, 295), 135, 1)
+    cv2.rectangle(gray, (169, 300), (231, 435), 134, -1)
+    cv2.rectangle(gray, (191, 303), (209, 309), 21, -1)
+    for point in [(178, 312), (222, 312), (178, 423), (222, 423)][:marks]:
+        cv2.circle(gray, point, 4, 230, -1)
+    return gray
+
+
 class ScreenReplaceTests(unittest.TestCase):
+    def test_small_tilted_phone_fits_glass_not_camera_slot_and_requires_clear_marks(self) -> None:
+        self.assertIsNone(detect_screen(small_phone(0)))
+        self.assertIsNone(detect_screen(small_phone(2)))
+        phone = small_phone()
+        self.assertIsNone(detect_screen(np.minimum(phone, np.roll(phone, 130, axis=1))))
+        rotation = cv2.getRotationMatrix2D((200, 368), 17, 1)
+        tilted = cv2.warpAffine(phone, rotation, (540, 960), borderValue=200)
+        glass = np.float32([(169, 300), (231, 300), (231, 435), (169, 435)])
+        np.testing.assert_allclose(detect_screen(tilted), cv2.transform(glass[None], rotation)[0], atol=2)
+
+    def test_scan_keeps_fast_handset_lift_in_one_shot(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "lift.mp4"
+            phone = small_phone()
+            blank = np.full_like(phone, 200)
+            with av.open(str(source), "w") as video:
+                stream = video.add_stream("libx264", rate=24)
+                stream.codec_context.height, stream.codec_context.width = phone.shape
+                stream.codec_context.pix_fmt = "yuv420p"
+                for i in range(16):
+                    frame = np.roll(phone, 380 - min(i, 10) * 45, axis=0) if 2 <= i < 14 else blank
+                    for packet in stream.encode(av.VideoFrame.from_ndarray(frame, format="gray")):
+                        video.mux(packet)
+                for packet in stream.encode():
+                    video.mux(packet)
+            self.assertEqual(scan_screens(source), [DeviceShot(2 / 24, 14 / 24, False)])
+
     def test_scan_to_last_frame_after_switching_from_cleanup(self) -> None:
         editor = make_editor(self)
         with tempfile.TemporaryDirectory() as directory, patch.object(editor, "redraw"):
@@ -181,6 +219,21 @@ class ScreenReplaceTests(unittest.TestCase):
         self.assertEqual(suggested_times(image, 60), ("43", "45"))
         self.assertEqual(suggested_times(Path("ordinary-photo.jpg"), 60), ("", ""))
 
+    def test_absolute_media_names_preserve_fractional_frame_boundaries(self) -> None:
+        for name, expected in [
+            ("006.583333-009.041666-punch.png", (158, 217)),
+            ("018.833333-020-chat.png", (452, 480)),
+            ("020-025-attendance.png", (480, 600)),
+            ("025-030-salary.png", (600, 720)),
+            ("020-030-phone.mp4", (480, 720)),
+        ]:
+            with self.subTest(name=name):
+                start, end = suggested_times(Path(name), 30)
+                self.assertEqual(frame_range(float(start), float(end), 30, 24), expected)
+        self.assertEqual(suggested_times(Path("000-003-intro.png"), 120), ("0", "3"))
+        self.assertEqual(suggested_times(Path("020-019-backwards.png"), 30), ("", ""))
+        self.assertEqual(suggested_times(Path("020-030.1-too-long.mp4"), 30), ("", ""))
+
     def test_auto_reacquires_after_cut_and_exports_adjacent_screens_with_gaps(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -336,6 +389,16 @@ class ScreenReplaceTests(unittest.TestCase):
         result = composite_frame(frame, image, corners, 1, ScreenEffects(protect_fingers=True))
         np.testing.assert_array_equal(result[225, 60], frame[225, 60])
         np.testing.assert_array_equal(result[90, 90], (0, 0, 255))
+
+    def test_finger_protection_ignores_broad_dissolve_tint_but_keeps_a_hand(self) -> None:
+        frame = np.full((300, 200, 3), 20, np.uint8)
+        frame[30:270, 40:160] = 125
+        corners = ((40, 30), (160, 30), (160, 270), (40, 270))
+        image = Image.new("RGB", (120, 240), "blue")
+        for color, expected in [((145, 132, 128), (0, 0, 255)), ((185, 121, 91), (185, 121, 91))]:
+            frame[75:192, :98] = color
+            result = composite_frame(frame, image, corners, 1, ScreenEffects(protect_fingers=True))
+            np.testing.assert_array_equal(result[110, 80], expected)
 
     def test_grey_display_inside_bezel_keeps_photo_proportions(self) -> None:
         gray = np.full((640, 360), 225, dtype=np.uint8)

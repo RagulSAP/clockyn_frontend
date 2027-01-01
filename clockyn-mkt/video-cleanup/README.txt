@@ -126,7 +126,22 @@ For 01-09-12-video-hub.png, Studio suggests 9 to 12. For 02-05-08-working-staff.
 it suggests 5 to 8 in clip 02, or 20 to 23 in a merged 60s ad. Select only the
 matching images for a single clip, or all 13 for the complete ad.
 
+For absolute times on any video, use SSS-EEE-description with at least
+three digits per time. Decimal seconds are supported. For example,
+006.583333-009.041666-punch-confirmed.png covers frames 158 through 216
+at 24 fps (counting from zero). Invalid or out-of-bounds times stay blank.
+
+For sample-video-silk.mp4, use Add image / MP4 with all four PNGs from
+the flow-30s-silk folder next to video-cleanup. Or add only the first two
+PNGs and 020-030-clockyn-phone.mp4. The recording replaces BOTH final
+stills, showing attendance, leave and payroll before the download card
+at 27 to 30 seconds. Do not add the overlapping stills and MP4 together.
+
 Click Detect screens & preview. Auto looks for one display with a dark bezel.
+For small phones, a flat grey screen with contrasting tracking marks near
+all four corners helps Auto follow fast lifts and distinguish the glass
+from camera cutouts and reflections. Check the fit during motion blur and
+dissolves: Studio replaces only one display at a time.
 For plain grey screens it can recover a corner hidden by a hand if enough of
 all four edges remain visible. It locates the inner glass to subpixel
 precision and filters out movement from fingers crossing the bezel.

@@ -30,6 +30,12 @@ class ScreenCue:
 
 
 def suggested_times(path: Path, duration: float) -> tuple[str, str]:
+    absolute = re.fullmatch(r"(\d{3,}(?:\.\d+)?)-(\d{3,}(?:\.\d+)?)-.+", path.stem)
+    if absolute:
+        first, stop = absolute.groups()
+        if 0 <= float(first) < float(stop) <= duration:
+            return re.sub(r"^0+(?=\d)", "", first), re.sub(r"^0+(?=\d)", "", stop)
+        return "", ""
     match = re.fullmatch(r"0([1-4])-(\d{2})-(\d{2})-.+", path.stem)
     if not match:
         return "", ""
@@ -251,37 +257,68 @@ def _fit_edges(samples: np.ndarray, valid: np.ndarray) -> np.ndarray | None:
     return cross[:, :2] / cross[:, 2:]
 
 
-def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False) -> tuple[np.ndarray, float] | None:
+def _edge_quad(gray: np.ndarray, points: np.ndarray, *, tracking: bool = False,
+               plate: bool = False) -> tuple[np.ndarray, float] | None:
     """Refine rounded contour corners using the straight glass-to-bezel transitions."""
     edges = np.roll(points, -1, axis=0) - points
     lengths = np.linalg.norm(edges, axis=1)
     normals = np.column_stack((-edges[:, 1], edges[:, 0])) / lengths[:, None]
-    radius = max(5, round(min(lengths) * (.04 if tracking else .095)))
-    offsets = np.arange(-radius, radius + 4, dtype=np.float32)
+    radius = (max(13, round(min(lengths) * .18)) if plate
+              else max(5, round(min(lengths) * (.04 if tracking else .095))))
+    depth = max(6, min(13, round(.08 * min(lengths)))) if plate else 6
+    offsets = np.arange(-radius, radius + depth - 2, dtype=np.float32)
     samples = points[:, None, :] + edges[:, None, :] * np.linspace(.09, .91, 40)[None, :, None]
     grid = samples[:, :, None, :] + normals[:, None, None, :] * offsets[None, None, :, None]
     values = cv2.remap(gray, grid.reshape(-1, len(offsets), 2).astype(np.float32), None,
                        cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
     # Require the light side to continue into the display, not just a narrow metal highlight.
-    inside = np.minimum(values[:, 3:-3], values[:, 6:])
-    contrast = (inside - values[:, :-6]).reshape(4, -1, len(offsets) - 6)
+    count = len(offsets) - depth
+    inside = np.minimum(values[:, 3:3+count], values[:, 6:6+count])
+    top = slice(0, samples.shape[1])
+    for step in range(7, depth + 1):
+        inside[top] = np.minimum(inside[top], values[top, step:step+count])
+    contrast = (inside - values[:, :count]).reshape(4, -1, count)
     # Prefer the closest strong edge when refining an already located bezel.
-    distance = np.abs(offsets[:-6] + 1.5)
-    strongest = (contrast - distance * (3 if tracking else 0)).argmax(axis=2)
+    distance = np.abs(offsets[:count] + 1.5)
+    if plate:
+        # A shiny outer rim can have more contrast than the glass. Prefer the edge that
+        # leads into the flat screen, not a bright reflection or a corner marker.
+        x, y = points.mean(0).astype(int)
+        shade = np.median(gray[max(0, y-10):y+10, max(0, x-10):x+10])
+        score = contrast - distance * 1.4 - .9 * np.abs(inside.reshape(contrast.shape) - shade)
+        score[0] -= distance * (depth - 6) * 2
+        strongest = score.argmax(axis=2)
+    else:
+        strongest = (contrast - distance * (3 if tracking else 0)).argmax(axis=2)
     outside = np.take_along_axis(values, strongest.reshape(-1, 1), axis=1).reshape(4, -1)
     # Locate the contrast peak between samples so the fit doesn't hop between whole pixels.
     neighbors = np.clip(strongest[:, :, None] + [-1, 0, 1], 0, contrast.shape[2] - 1)
     left, strength, right = np.moveaxis(np.take_along_axis(contrast, neighbors, axis=2), 2, 0)
-    valid = (strength >= (16 if tracking else 24)) & (outside < 105)
+    if plate:
+        valid = (strength > 9) & (outside < 124)
+    else:
+        valid = (strength >= (16 if tracking else 24)) & (outside < 105)
     support = valid.mean()
-    if valid.mean(axis=1).min() < .5 or support < .72:
+    if valid.mean(axis=1).min() < (.15 if plate else .5) or support < (.55 if plate else .72):
         return None
     curvature = 2 * strength - left - right
     delta = np.divide(.5 * (right - left), curvature, out=np.zeros_like(strength), where=curvature > 0)
     peak = offsets[strongest] + 1.5 + np.clip(delta, -.5, .5)
     boundary = samples + normals[:, None, :] * peak[:, :, None]
-    # A notch is not part of the top edge. Fit across the two outer sections.
-    if valid[0, :10].sum() >= 5 and valid[0, -10:].sum() >= 5:
+    if plate:
+        # Ignore the camera slot and tracking dots when a straight edge spans the glass.
+        for side in (0, 2):
+            median = np.median(peak[side, valid[side]])
+            aligned = valid[side] & (np.abs(peak[side] - median) < 3)
+            if aligned.sum() <= 10:
+                continue
+            indices = np.flatnonzero(aligned)
+            if indices[0] >= len(aligned) // 2 or indices[-1] < len(aligned) // 2:
+                # With glare over half an edge, don't extrapolate a slope across the hidden half.
+                boundary[side] = samples[side] + normals[side] * median
+            elif np.ptp(indices) > 16:
+                valid[side] = aligned
+    elif valid[0, :10].sum() >= 5 and valid[0, -10:].sum() >= 5:
         valid[0, 10:-10] = False
     fitted = _fit_edges(boundary, valid)
     if (fitted is None or np.max(np.linalg.norm(fitted - points, axis=1)) > 2 * radius
@@ -297,14 +334,74 @@ def _landscape(points: np.ndarray) -> bool:
     return bool(sides[0] + sides[2] > sides[1] + sides[3])
 
 
+def _marked_phone(original: np.ndarray, gray: np.ndarray, scale: float) -> np.ndarray | None:
+    """Find small, tilted tracking plates even when the thin bezel blurs into a hand."""
+    gradient = cv2.morphologyEx(gray, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+    flat = cv2.inRange(gradient, 0, 7) & cv2.inRange(gray, 55, 210)
+    flat = cv2.morphologyEx(flat, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    found = None
+    for contour in cv2.findContours(flat, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0]:
+        area = -cv2.contourArea(contour, oriented=True)
+        if not .008 * gray.size < area < .085 * gray.size:
+            continue
+        rect = cv2.minAreaRect(contour)
+        if area < .7 * rect[1][0] * rect[1][1] or min(rect[1]) < 24:
+            continue
+        points = cv2.boxPoints(rect) / scale
+        top = np.argmin((points + np.roll(points, -1, axis=0))[:, 1])
+        points = np.roll(points, -int(top), axis=0)
+        width, height = np.linalg.norm(np.diff(points[:3], axis=0), axis=1)
+        if not .30 < width / height < .67:
+            continue
+        result = _edge_quad(original, points, plate=True)
+        fitted = result[0] if result is not None else None
+        if fitted is None or np.linalg.norm((fitted[1] - fitted[0]) - (fitted[2] - fitted[3])) > .22 * width:
+            # During a fast lift the narrow ends blur first. Use their flat interior
+            # only if the enclosing quadrilateral is tight and all four dots survive.
+            hull = cv2.convexHull(contour)
+            if len(hull) < 4:
+                continue
+            quad = cv2.approxPolyN(hull, 4).reshape(4, 2).astype(np.float32)
+            if area < .82 * cv2.contourArea(quad):
+                continue
+            top = np.argmin((quad + np.roll(quad, -1, axis=0))[:, 1])
+            fitted = np.roll(quad, -int(top), axis=0) / scale
+            if (fitted.min() < 1 or (fitted >= np.array(original.shape[::-1]) - 1).any()
+                    or _landscape(fitted)):
+                continue
+            result = None
+        target = np.float32([(0, 0), (63, 0), (63, 127), (0, 127)])
+        patch = cv2.warpPerspective(original, cv2.getPerspectiveTransform(fitted, target), (64, 128))
+        center = patch[14:-14, 10:-10]
+        shade = np.median(center)
+        deviation = np.abs(center - shade)
+        if shade < 75 or np.median(deviation) > 5 or (deviation < 12).mean() < .83:
+            continue
+        # Require three distinct marks: one may disappear behind glare or a fingertip.
+        corners = [patch[y:y+17, x:x+14] for y in (4, 107) for x in (4, 46)]
+        dark, mid, light = np.percentile(corners, [5, 50, 95], axis=(1, 2))
+        marks = np.where(np.abs(mid - shade) < 25, light - dark, 0)
+        if marks.min() <= 18 and (result is None or (marks > 27).sum() < 3):
+            continue
+        if found is not None:
+            return None
+        found = fitted
+    return found
+
+
 def detect_screen(gray: np.ndarray, landscape: bool | None = False,
                   previous: np.ndarray | None = None) -> np.ndarray | None:
     """Find one unambiguous, light or grey display inside a contrasting dark bezel."""
     height, width = gray.shape
+    original = gray
     scale = min(1., 960 / max(width, height))
     if scale < 1:
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    if not landscape and (previous is None or cv2.contourArea(previous) < .1 * original.size):
+        plate = _marked_phone(original, gray, scale)
+        if plate is not None:
+            return plate
     if previous is not None:
         result = _edge_quad(gray, previous * scale, tracking=True)
         if result is not None:
@@ -312,6 +409,11 @@ def detect_screen(gray: np.ndarray, landscape: bool | None = False,
             if not _landscape(fitted):
                 _refine_phone_top(gray, fitted)
             return fitted / scale
+        if scale < 1 and cv2.contourArea(previous) < .1 * original.size:
+            # A thin bezel may be lost to downsampling during a dissolve.
+            result = _edge_quad(original, previous, tracking=True)
+            if result is not None:
+                return result[0]
     candidates: list[tuple[float, np.ndarray]] = []
     edges = cv2.dilate(cv2.Canny(gray, 35, 70), np.ones((3, 3), np.uint8))
     local = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
@@ -408,11 +510,14 @@ def scan_screens(path: Path, progress: Callable[[float], None] | None = None) ->
             # Similar views can still be separate shots of the same device.
             cut = view is not None and cv2.absdiff(view, current).mean() > 15
             points = detect_screen(gray, None, None if cut else previous)
-            if previous is not None and (cut or points is None or _landscape(previous) != _landscape(points)
-                                         or np.linalg.norm(points - previous, axis=1).max()
-                                         > .35 * math.sqrt(cv2.contourArea(previous))):
-                finish(number)
-                previous = None
+            if previous is not None:
+                area = cv2.contourArea(previous)
+                # A small handset being lifted can travel most of its width in a frame.
+                travel = (.65 if area < .1 * gray.size and not _landscape(previous) else .35) * math.sqrt(area)
+                if (cut or points is None or _landscape(previous) != _landscape(points)
+                        or np.linalg.norm(points - previous, axis=1).max() > travel):
+                    finish(number)
+                    previous = None
             if previous is None:
                 first = number
             previous, view, stop = points, current, number + 1
@@ -683,20 +788,29 @@ def _finger_mask(frame: np.ndarray, target: np.ndarray) -> np.ndarray:
     patch = frame[top:y+h+pad, left:x+w+pad]
     glass = np.zeros(patch.shape[:2], np.uint8)
     cv2.fillConvexPoly(glass, np.rint(target - (left, top)).astype(np.int32), 1)
-    foreground = cv2.inRange(cv2.cvtColor(patch, cv2.COLOR_RGB2YCrCb), (22, 134, 67), (250, 183, 129))
+    colors = cv2.cvtColor(patch, cv2.COLOR_RGB2YCrCb)
+    foreground = cv2.inRange(colors, (22, 134, 67), (250, 183, 129))
+    strong = colors[:, :, 1] > 140
     # A light sleeve or glove can also cross a plain grey tracking screen.
     step = max(1, min(w, h) // 24)
     samples = patch[::step, ::step][glass[::step, ::step] != 0]
     if samples.size:
         shade = float(np.median(samples))
         if 60 < shade < 205 and (np.abs(samples - shade).max(axis=1) < 14).mean() > .7:
-            foreground |= cv2.inRange(patch, (shade + 20,) * 3, (255,) * 3)
+            sleeve = cv2.inRange(patch, (shade + 20,) * 3, (255,) * 3)
+            foreground |= sleeve
+            strong |= sleeve != 0
     kernel = np.ones((3, 3), np.uint8)
     foreground = cv2.morphologyEx(foreground, cv2.MORPH_OPEN, kernel)
     count, labels = cv2.connectedComponents(foreground)
     outside = np.bincount(labels[cv2.dilate(glass, kernel) == 0], minlength=count)
     inside = np.bincount(labels[glass != 0], minlength=count)
-    keep = (outside >= pad) & (inside >= pad) & (inside < glass.sum() * .45)
+    area = glass.sum()
+    keep = (outside >= pad) & (inside >= pad) & (inside < area * .45)
+    # A dissolve can tint most of the glass without a real hand crossing it.
+    if (keep & (inside > area * .1)).any():
+        core = np.bincount(labels[strong & (glass != 0)], minlength=count)
+        keep &= (inside <= area * .1) | (core >= inside * .1)
     keep[0] = False
     mask = cv2.GaussianBlur(keep[labels].astype(np.float32), (5, 5), 1)
     return mask[y-top:y-top+h, x-left:x-left+w]
